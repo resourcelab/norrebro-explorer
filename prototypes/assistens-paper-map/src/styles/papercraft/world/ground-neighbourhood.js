@@ -7,6 +7,7 @@
  *   3. street names along every named street, repeated along long ones
  * See world/ground.js for the drawing context `k`.
  */
+import { printCars } from '../pieces/cars.js';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { PALETTE as C } from '../settings.js';
 import { besideSegment } from '../../../core/map/math.js';
@@ -53,6 +54,7 @@ export function printNeighbourhoodGround(k, map) {
   printStreets(k, roads, streets.filter((s) => s.width < ROAD_MIN_WIDTH));
   printBuildings(k, map.features('buildings').map((b) => b.pts));
   printMarkings(k, map);
+  for (const tile of map.tiles()) printCars(k, tile.plan?.parking ?? []); // the parked cars from above
   printStreetNames(k, [...roads, ...contextRoads.filter((s) => !s.pts.every(([x, z]) => inside(REGION, x, z)))]);
 }
 

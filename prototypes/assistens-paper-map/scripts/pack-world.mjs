@@ -18,7 +18,7 @@
  *   world/manifest.json      origin, bbox, tile size, grid, margin, the tile list, source and licence
  *   world/overview.json      { bounds, streets, areas, buildings, landmarks }
  *   world/addresses.json     { street: [[house number, x, z], ...] } (rounded to half metres), for "where do you live?"
- *   world/tiles/<i>_<j>.json { i, j, buildings, streets, areas, barriers, trees, props, pois }
+ *   world/tiles/<i>_<j>.json { i, j, buildings, streets, areas, barriers, trees, props, pois, parking }
  *                            areas carry `sport` for pitches; barriers are fences, hedges and walls (lines);
  *                            props: [x, z, kind] or, for ones mapped as a strip, [x, z, kind, angle, length]
  *                            pois: [x, z, name, category, type] (type: bakery, cafe, hairdresser... from the OSM tags),
@@ -30,6 +30,7 @@ import { readFileSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'node
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANDMARKS } from '../src/data/landmarks.js';
+import { ASSISTENS } from '../src/data/sites/assistens.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [srcArg, outArg] = process.argv.slice(2);
@@ -119,6 +120,86 @@ for (const key of manifest.tiles) {
   }
 }
 
+// ---- Copenhagen's street register (data/world/kk.json, tools/import-kk.mjs) ---------------------------------------------
+// Where the city has registered trees, benches, bins, bike racks and play equipment, its positions (to the half metre)
+// and species win; OpenStreetMap's are kept only where the register has nothing near. Parking stretches come only from
+// the register. Inside Assistens Kirkegård, trees, benches and hedges go to the cemetery's own plan instead
+// (src/data/sites/assistens-kk.js, written below).
+const kkFile = join(SRC, 'kk.json');
+const kk = existsSync(kkFile) ? JSON.parse(readFileSync(kkFile, 'utf8')) : null;
+const half = (v) => Math.round(v * 2) / 2;
+let parking = [];
+if (kk) {
+  const grid = (pts, cell = 10) => { const m = new Map(); for (const p of pts) { const k = `${Math.floor(p[0] / cell)},${Math.floor(p[1] / cell)}`; (m.get(k) ?? m.set(k, []).get(k)).push(p); } return m; };
+  const nearIn = (m, x, z, r, cell = 10) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of m.get(`${Math.floor(x / cell) + a},${Math.floor(z / cell) + b}`) ?? []) if (Math.hypot(p[0] - x, p[1] - z) < r) return true; return false; };
+  const kkTrees = grid(kk.trees);
+  for (const [k, [x, z]] of all.trees) if (nearIn(kkTrees, x, z, 3)) all.trees.delete(k);
+  // [x, z, species, crown, guessed]: guessed = 1 when the species is the nearest named neighbour's (tools/import-kk.mjs)
+  for (const [x, z, species, crown, , guess] of kk.trees) {
+    const sp = species ?? guess ?? null;
+    all.trees.set(`kk${x},${z}`, sp || crown ? [half(x), half(z), sp, crown, species ? 0 : 1] : [half(x), half(z)]);
+  }
+  // street furniture: the register's kind replaces OpenStreetMap's of the same kind nearby
+  const reg = { bench: [], picnic: [], bin: [], bikes: [], play: [] };
+  for (const [x, z, kind] of kk.benches) reg[kind].push([half(x), half(z), kind]);
+  for (const [x, z] of kk.bins) reg.bin.push([half(x), half(z), 'bin']);
+  // a rack: its length from its places (0.7 m a bike, both sides share), its direction from the kerb in the game
+  for (const [x, z, n, , sides] of kk.racks) reg.bikes.push([half(x), half(z), 'bikes', null, Math.max(1.5, Math.round(((n * 0.7) / sides) * 2) / 2)]);
+  // play equipment: the register rarely says what a piece is, so only the ones it names join OpenStreetMap's (which
+  // usually does say: swing, slide...); OpenStreetMap's are kept
+  for (const [x, z, kind, comment] of kk.play) { const k = playKind(kind, comment); if (k) reg.play.push([half(x), half(z), `play:${k}`]); }
+  const regGrid = Object.fromEntries(Object.entries(reg).map(([k, v]) => [k, grid(v)]));
+  const REACH = { bench: 4, picnic: 4, bin: 4, bikes: 6, play: 0 };
+  all.props = all.props.filter(([x, z, kind]) => {
+    const k = kind.startsWith('play:') ? 'play' : kind;
+    return !regGrid[k] || !nearIn(regGrid[k], x, z, REACH[k]);
+  });
+  for (const list of Object.values(reg)) all.props.push(...list);
+  parking = kk.parking.map((p) => ({ pts: p.pts.map(([x, z]) => [half(x), half(z)]), n: p.n, a: p.angle })).map((p) => ({ ...p, box: boxOf(p.pts) }));
+}
+// the cemetery's own: trees (species, crown), benches and the clipped hedges round the grave plots, inside its outline
+if (kk) {
+  const inside = (x, z, poly = ASSISTENS.outline) => {
+    let c = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+      const [xi, zi] = poly[i];
+      const [xj, zj] = poly[j];
+      if ((zi > z) !== (zj > z) && x < ((xj - xi) * (z - zi)) / (zj - zi) + xi) c = !c;
+    }
+    return c;
+  };
+  const r = (v) => Math.round(v * 10) / 10;
+  const site = {
+    trees: kk.trees.filter(([x, z]) => inside(x, z)).map(([x, z, species, crown, , guess]) => [r(x), r(z), species ?? guess ?? null, crown ?? null, species ? 0 : 1]),
+    benches: kk.benches.filter(([x, z]) => inside(x, z)).map(([x, z, kind]) => [r(x), r(z), kind]),
+    bins: kk.bins.filter(([x, z]) => inside(x, z)).map(([x, z]) => [r(x), r(z)]),
+    hedges: kk.hedges.filter((h) => h.pts.some(([x, z]) => inside(x, z))).map((h) => [h.h, h.pts.map(([x, z]) => [r(x), r(z)])]),
+  };
+  const js = `// Assistens Kirkegård from Copenhagen Municipality's street register (Københavns Kommune, KBH Kort, wfs-kbhkort.kk.dk):
+// the real trees ([x, z, species, crown m, guessed]: guessed 1 = the nearest named neighbour's species), benches and
+// tables, and the clipped hedges round the grave plots
+// ([height m, pts]). The world frame, metres, like assistens.js. Written by scripts/pack-world.mjs from
+// data/world/kk.json (tools/import-kk.mjs): don't edit by hand.
+export const ASSISTENS_KK = {
+trees:${JSON.stringify(site.trees)},
+benches:${JSON.stringify(site.benches)},
+bins:${JSON.stringify(site.bins)},
+hedges:${JSON.stringify(site.hedges)},
+};
+`;
+  writeFileSync(join(root, 'src', 'data', 'sites', 'assistens-kk.js'), js);
+  console.log(`assistens-kk: ${site.trees.length} trees, ${site.benches.length} benches, ${site.bins.length} bins, ${site.hedges.length} hedges`);
+}
+
+/** The register's play pieces by what its note says (Danish), as OpenStreetMap's playground=* kinds. */
+function playKind(kind, comment) {
+  if (kind !== 'kit' || !comment) return null;
+  const c = comment.toLowerCase();
+  for (const [re, k] of [[/gynge/, 'swing'], [/rutsje/, 'slide'], [/vippe(?!dyr)/, 'seesaw'], [/karrusel|drejeskive/, 'roundabout'], [/sandkasse|sand/, 'sandpit'],
+    [/fjeder|vippedyr|træhest|hest/, 'springy'], [/legehus|hus/, 'playhouse'], [/klatre|net|tårn/, 'climbingframe'], [/svævebane/, 'zipwire']]) if (re.test(c)) return k;
+  return null;
+}
+
 // ---- simplify ---------------------------------------------------------------------------------------------------------
 const buildings = all.buildings
   .map((b) => ({ id: b.id, pts: rounded(simplifyRing(b.pts, EPS.building)), levels: b.levels ?? null, kind: b.kind ?? null, name: b.name ?? null }))
@@ -157,6 +238,8 @@ for (let i = 0; i < NX; i++) {
       trees: [...all.trees.values()].filter(owns),
       props: all.props.filter(owns),
       pois: all.pois.filter(near), // with the margin: shopfronts on one block are planned together (core/plan/shops.js)
+      // parking stretches that reach into the tile or its margin (the game parks the cars it owns: core/plan/parking.js)
+      parking: parking.filter(touches).map(strip),
     };
     if (!tile.buildings.length && !tile.streets.length && !tile.areas.length && !tile.trees.length) continue;
     const key = `${i}_${j}`;
@@ -198,7 +281,6 @@ writeFileSync(join(OUT, 'manifest.json'), JSON.stringify({
 }, null, 1));
 
 // the address points, read only when a player types where they live
-const half = (v) => Math.round(v * 2) / 2;
 const addressesIn = existsSync(join(SRC, 'addresses.json')) ? JSON.parse(readFileSync(join(SRC, 'addresses.json'), 'utf8')) : {};
 const addresses = Object.fromEntries(Object.entries(addressesIn).map(([street, list]) => [street, list.map(([nr, x, z]) => [nr, half(x), half(z)])]));
 writeFileSync(join(OUT, 'addresses.json'), JSON.stringify(addresses));

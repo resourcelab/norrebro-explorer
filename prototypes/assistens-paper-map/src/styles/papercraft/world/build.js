@@ -21,6 +21,7 @@ import { cornerSign } from '../pieces/signs.js';
 import { shopfront, onFoldedFacade } from '../pieces/shopfront.js';
 import { MORE_PLAYGROUND, SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable, fencePaint } from '../pieces/kids.js';
 import { printOnce } from './popup.js';
+import { createCarTemplates, CAR_HEIGHT } from '../pieces/cars.js';
 
 const WALL = { h: WALL_HEIGHT, t: 0.5 };
 const HEDGE = { h: HEDGE_HEIGHT, t: 0.6 };
@@ -45,6 +46,7 @@ export function createMakers(H, popup, { onCritter }) {
   const shared = Object.fromEntries(Object.entries({ flagpole, trafficLight, busStop, crossingSign, bin, picnicTable }).map(([k, make]) => [k, printOnce(H, make())]));
   const stand = (p, t, scale, yaw = t.yaw ?? 0) => popup(p.pts, null, { x: t.x, z: t.z, materials: p.mat, scale, yaw });
   const rack = printOnce(H, bikeRack());
+  const cars = createCarTemplates(H);
   const wallLid = lidPaint(P2.shade(C.wall, -0.08));
 
   const piece = {
@@ -56,7 +58,8 @@ export function createMakers(H, popup, { onCritter }) {
     'gate-post': (t) => gatePost(H, popup, t.x, t.z, GATE_POST_SCALE),
     tree: (t) => {
       const v = treeVariant(t.species, t.seed % VARIANTS_PER_KIND);
-      return popup(v.pts, null, { x: t.x, z: t.z, cross: true, materials: v.mat, sway: t.species === 'yew' ? 0.2 : 0.5, scale: S.tree * t.size, solid: 0.35 });
+      const conifer = ['yew', 'thuja', 'pine', 'spruce'].includes(t.species);
+      return popup(v.pts, null, { x: t.x, z: t.z, cross: true, materials: v.mat, sway: conifer ? 0.2 : 0.5, scale: S.tree * t.size, solid: 0.35 });
     },
     grave: (t) => {
       const v = plotPrints[t.variant % plotPrints.length];
@@ -85,6 +88,8 @@ export function createMakers(H, popup, { onCritter }) {
       x: t.x + Math.cos(t.angle) * (t.length / 2 + 0.3), z: t.z + Math.sin(t.angle) * (t.length / 2 + 0.3),
     }, S.crossingSign, 0)),
     fence: (t) => { const y = YARD[t.style] ?? YARD.fence; return placeRun(H, popup, [t.a, t.b], { h: y.h, t: y.t, wall: t.style === 'hedge' ? hedgePaint : fencePaint(t.style), lid: t.style === 'hedge' ? hedgePaint : fencePaint(t.style) }); },
+    // a parked car: a little paper car copied from its colour's template (from afar it is printed on the street too)
+    car: (t) => popup(null, null, { node: cars[t.paint % cars.length].clone(), height: CAR_HEIGHT * t.len, x: t.x, z: t.z, yaw: -t.yaw, scale: t.len, level: true }),
     'bike-rack': (t) => popup(rack.pts, null, { x: t.x, z: t.z, materials: rack.mat, scale: S.bikeRack, yaw: t.yaw ?? 0, solid: 0.6 }),
     church: (t) => church(H, popup, { id: t.landmarkId, pts: t.pts, tower: t.tower, name: t.name }),
     flag: (t) => popup(...flag(t.color), { x: t.x, z: t.z, scale: TOY.landmark * 0.8, yaw: 0.05, sway: 0.15 }),

@@ -1,0 +1,44 @@
+// Copenhagen's street register in the game (tools/import-kk.mjs -> data/world/kk.json): the trees, benches, bins and
+// parked cars stand where the city says they are, so a child walking the game learns the real street.
+//   npm test   (packs the world first)
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { REGION, SCALE } from '../src/config.js';
+import { SPECIES } from '../src/core/trees.js';
+import { onRoad } from '../src/core/plan/street.js';
+import { headlessGame } from './helpers.mjs';
+
+const kk = JSON.parse(readFileSync(new URL('../../../data/world/kk.json', import.meta.url), 'utf8'));
+const { game } = await headlessGame({ pins: REGION });
+const inside = ([x, z]) => x * SCALE > REGION.x0 + 1 && x * SCALE < REGION.x1 - 1 && z * SCALE > REGION.z0 + 1 && z * SCALE < REGION.z1 - 1;
+/** Share of the register's points (metres) with a game thing of these kinds within `m` metres. */
+function within(src, kinds, m) {
+  const got = game.things.filter((t) => kinds.includes(t.kind));
+  const pts = src.filter(inside);
+  return pts.filter(([x, z]) => got.some((t) => Math.abs(t.x / SCALE - x) < m && Math.abs(t.z / SCALE - z) < m && Math.hypot(t.x / SCALE - x, t.z / SCALE - z) <= m)).length / pts.length;
+}
+
+test('the register\'s trees stand where they are (cemetery too), each a species the styles draw', () => {
+  assert.ok(within(kk.trees, ['tree'], 5) > 0.85, 'nearly every registered tree has a tree within 5 m');
+  const trees = game.things.filter((t) => t.kind === 'tree');
+  assert.ok(trees.every((t) => SPECIES[t.species]), 'every tree is a known species');
+  assert.ok(trees.filter((t) => t.named).length > 600, 'hundreds carry the register\'s own species');
+  assert.ok(trees.filter((t) => t.area === 'cemetery').length > 1200, 'the cemetery\'s trees are its real ones');
+});
+
+test('benches, tables and bins from the register are there, near where they are registered', () => {
+  assert.ok(within(kk.benches, ['bench', 'picnic-table'], 5) > 0.75, 'benches and tables');
+  assert.ok(within(kk.bins, ['bin'], 5) > 0.75, 'bins');
+});
+
+test('cars are parked on the roads, along the register\'s parking stretches, most spaces taken', () => {
+  const cars = game.things.filter((t) => t.kind === 'car');
+  const spaces = kk.parking.filter((p) => p.pts.some(inside)).reduce((s, p) => s + p.n, 0);
+  assert.ok(cars.length > spaces * 0.6, `${cars.length} cars for ${spaces} spaces`);
+  const idx = game.map.store.index;
+  assert.ok(cars.every((c) => onRoad(idx, c.x, c.z)), 'every car on a road');
+  const lines = kk.parking.filter((p) => p.pts.some(inside));
+  const nearLine = (c) => lines.some((p) => p.pts.some(([x, z]) => Math.hypot(x * SCALE - c.x, z * SCALE - c.z) < 4));
+  assert.ok(cars.filter(nearLine).length / cars.length > 0.95, 'and beside a parking stretch');
+});

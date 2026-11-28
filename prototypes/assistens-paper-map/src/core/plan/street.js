@@ -18,7 +18,7 @@ export const ROADS = new Set(['primary', 'secondary', 'tertiary', 'tertiary_link
 const KERB = 0.25; // units out from the drawn road edge that a moved thing stands
 const MOVE_REACH = 2.5; // units: further than this from where it was mapped, a thing is dropped instead
 /** How close two of the same kind may stand (units): benches in a row, racks along a wall. */
-const SPACING = { bench: 0.9, bikes: 0.9, bin: 1.5, picnic: 1.6, tap: 1.5, lamp: 2, 'bus-stop': 4 };
+const SPACING = { bench: 0.6, bikes: 0.9, bin: 1.5, picnic: 1.6, tap: 1.5, lamp: 2, 'bus-stop': 4 };
 
 /** True when (x, z) is on a road's drawn width (a spatial index's view: no planning context needed). */
 export function onRoad(index, x, z) {
@@ -30,7 +30,7 @@ export function onRoad(index, x, z) {
 }
 
 /** The nearest road segment at (x, z), with the distance from its drawn edge (negative: on it). */
-function roadAt(t, x, z, reach = 4) {
+export function roadAt(t, x, z, reach = 4) {
   let best = null;
   for (const s of t.tile.index.streetsIn(x - reach, z - reach, x + reach, z + reach)) {
     if (!ROADS.has(s.kind)) continue;
@@ -77,7 +77,9 @@ export function planStreetFurniture(t) {
     if (!spot || out[kind].some((q) => Math.hypot(q.x - spot[0], q.z - spot[1]) < SPACING[kind])) return;
     out[kind].push({ x: spot[0], z: spot[1], yaw: yaw ?? streetYaw(t, ...spot) });
   };
-  for (const [x, z, kind, angle, length] of t.tile.props) {
+  for (const [x, z, kind, mappedAngle, length] of t.tile.props) {
+    // a rack from Copenhagen's register has its length but no direction: it runs along the kerb beside it
+    const angle = mappedAngle ?? (length !== undefined ? kerbAngle(t, x, z) : undefined);
     if (kind === 'bikes' && length > 3 * SCALE) {
       const n = Math.max(2, Math.round(length / (2.5 * SCALE)));
       for (let k = 0; k < n; k++) {
@@ -88,6 +90,14 @@ export function planStreetFurniture(t) {
     else place(kind, x, z, angle === undefined ? undefined : Math.atan2(-Math.sin(angle), Math.cos(angle)));
   }
   return { benches: out.bench, racks: out.bikes, bins: out.bin, picnics: out.picnic, taps: out.tap, lamps: out.lamp, busStops: out['bus-stop'] };
+}
+
+/** The direction (radians, in the x-z plane) of the nearest road at (x, z), or 0 when no road is near. */
+function kerbAngle(t, x, z) {
+  const road = roadAt(t, x, z, 6);
+  if (!road) return 0;
+  const [a, b] = [road.s.pts[road.i], road.s.pts[road.i + 1]];
+  return Math.atan2(b[1] - a[1], b[0] - a[0]);
 }
 
 /** A card's facing beside the nearest road: its face along the road, toward the camera (south). 0 if no road. */

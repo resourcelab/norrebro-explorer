@@ -1,5 +1,5 @@
 /**
- * The cut-away: a block standing between the camera and the walker folds down toward the page while he is behind it,
+ * The cut-away: a block (or a tree) standing between the camera and the walker folds down toward the page while he is behind it,
  * and rises again once he walks out, so the walker (3.5 m, under the shop signs) is never lost behind a five-storey
  * block. Every CHECK seconds it looks along the line from the walker toward the camera, as far as the tallest block
  * could hide him, a little wider than he is, and tells the presenter which blocks are in the way.

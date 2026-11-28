@@ -51,6 +51,7 @@ import { rng, seedOf } from './random.js';
 import { planStreetTrees, planPlaygrounds, planCornerSigns, freeGround } from './plan/neighbourhood.js';
 import { planPlaygroundKit, planSchoolyards, planPitchKit, planFences } from './plan/play.js';
 import { planStreetFurniture, planCrossings, onRoad } from './plan/street.js';
+import { planParking } from './plan/parking.js';
 import { planShopfronts } from './plan/shops.js';
 
 export { KINDS };
@@ -79,7 +80,6 @@ export function thingMaker(prefix, tile) {
 export function describeTile(tile, inRegion) {
   const rnd = rng(seedOf(tile.key));
   const t = { tile, rnd, inRegion };
-  const between = (a, b) => a + rnd() * (b - a);
   const streetTrees = planStreetTrees(t);
   const playgrounds = planPlaygrounds(t);
   const playgroundKit = planPlaygroundKit(t, playgrounds);
@@ -88,6 +88,7 @@ export function describeTile(tile, inRegion) {
   const fences = planFences(t);
   const furniture = planStreetFurniture(t);
   const crossings = planCrossings(t);
+  const parking = planParking({ ...t, crossings });
   const cornerSigns = planCornerSigns(t);
   const shopfronts = planShopfronts(t);
 
@@ -100,10 +101,7 @@ export function describeTile(tile, inRegion) {
     if (x < tile.rect.x0 || x >= tile.rect.x1 || z < tile.rect.z0 || z >= tile.rect.z1 || !inRegion(x, z)) continue;
     add('block', { x, z, pts: b.pts, levels: b.levels, buildingId: b.id });
   }
-  for (const s of streetTrees) {
-    const size = between(0.85, 1.05);
-    add('tree', { x: s.x, z: s.z, species: s.kind, size, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'street' });
-  }
+  for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'street' });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {
     add('playground', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, mapped: e.mapped, solid: SOLID.kit[e.kind] || undefined });
   }
@@ -124,8 +122,19 @@ export function describeTile(tile, inRegion) {
   }
   for (const s of cornerSigns) add('corner-sign', { x: s.x, z: s.z, names: s.names, solid: SOLID.sign });
   for (const f of shopfronts) add('shopfront', f); // on the block's wall: the block is the solid part
-  const things = spreadOut(made, (x, z) => freeGround(t, x, z, 0.2) && !onRoad(tile.index, x, z));
-  return { plan: { streetTrees, playgrounds, playgroundKit, schoolyards, pitchKit, fences, furniture, crossings, cornerSigns, shopfronts }, things };
+  const spread = spreadOut(made, (x, z) => freeGround(t, x, z, 0.2) && !onRoad(tile.index, x, z));
+  // parked cars last: one that would stand against a rack, a tree or a sign at the kerb, or on another car, is left out
+  const solids = spread.filter((s) => s.solid);
+  const parked = [];
+  for (const c of parking) {
+    if (solids.some((s) => Math.hypot(s.x - c.x, s.z - c.z) < (s.solid + SOLID.car) * 0.9)) continue;
+    if (parked.some((p) => Math.hypot(p.x - c.x, p.z - c.z) < SOLID.car * 2)) continue;
+    parked.push(c);
+  }
+  const before = made.length;
+  for (const c of parked) add('car', { x: c.x, z: c.z, yaw: c.yaw, len: c.len, wid: c.wid, paint: c.paint, solid: SOLID.car });
+  const things = [...spread, ...made.slice(before)];
+  return { plan: { streetTrees, playgrounds, playgroundKit, schoolyards, pitchKit, fences, furniture, crossings, parking: parked, cornerSigns, shopfronts }, things };
 }
 
 /** Which solid things give way to which when two crowd each other: earlier in the list stays put. */

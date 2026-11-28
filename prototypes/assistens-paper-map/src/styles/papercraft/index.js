@@ -5,8 +5,9 @@
  * The harness runs in "drive" mode: the game core moves the walker and decides what blocks him; the harness only
  * animates his stride and turn, frames him with its camera window and sight assist, and draws.
  */
+import { SPECIES } from '../../core/trees.js';
 import { createHarness } from 'papercraft/harness.js';
-import { START, WALK } from '../../config.js';
+import { START, WALK, SCALE } from '../../config.js';
 import { PALETTE, LENS, scaleOf } from './settings.js';
 import { printGround } from './world/ground.js';
 import { createPopup, printOnce } from './world/popup.js';
@@ -23,6 +24,13 @@ const RIDER_LOOKS = 5;
 const SHEET_MARGIN = 46;
 
 /** @param game from core/game.js: { things, state, map, place, reset, settings } */
+/** The part of a tree that hides the walker behind it, as a small octagon round its trunk (units). */
+function treeFootprint(t) {
+  const S = SPECIES[t.species] ?? SPECIES.linden;
+  const r = Math.max(0.4, Math.min(1.1, (S.height * S.crown * t.size * SCALE) / 3));
+  return Array.from({ length: 8 }, (_, k) => [t.x + Math.cos((k / 8) * 2 * Math.PI) * r, t.z + Math.sin((k / 8) * 2 * Math.PI) * r]);
+}
+
 export function createPapercraftStyle(game) {
   const REGION = game.map.region;
   const B = game.map.bounds;
@@ -58,7 +66,13 @@ export function createPapercraftStyle(game) {
       printGround(H, game.map);
       const creatures = [];
       const makePieces = createMakers(H, popup, { onCritter: (h, behaviour) => creatures.push([h, behaviour]) });
-      makeFor = (things) => { for (const t of things) if (t.kind === 'block') blocks.set(t.id, t.pts); return makePieces(things); };
+      makeFor = (things) => {
+        for (const t of things) {
+          if (t.kind === 'block') blocks.set(t.id, t.pts);
+          else if (t.kind === 'tree') blocks.set(t.id, treeFootprint(t)); // a tree in front of him folds away too
+        }
+        return makePieces(things);
+      };
       const makers = makeFor(game.things);
 
       // the walker: a small 3D paper model; the game moves him, the harness swings his limbs by his stride

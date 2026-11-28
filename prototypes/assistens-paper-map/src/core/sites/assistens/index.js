@@ -14,7 +14,7 @@
  */
 import { inPolygon, centroid } from '../../map/math.js';
 import { OUTLINE, BOUNDS, insideCemetery, wallBlocks, hedgeBlocks, wallDistance, PATHS, CHAPEL, CHAPEL_CENTRE, SHEDS } from './map.js';
-import { planNotableGraves, planTrees, planPlots, planBenches, planLamps } from './plan.js';
+import { planNotableGraves, planTrees, planPlots, planBenches, planBins, planLamps } from './plan.js';
 import { describeAssistens } from './things.js';
 
 const inBuilding = (x, z) => inPolygon(x, z, CHAPEL) || SHEDS.some((pts) => inPolygon(x, z, pts));
@@ -54,10 +54,12 @@ export const assistens = {
     for (const pts of SHEDS) keep.add(...centroid(pts), 1.6);
     const notable = planNotableGraves(keep);
     const trees = planTrees(keep, rnd);
+    // the real benches and bins before the grave plots (which are filled in, not mapped): the graves make way for them
+    const benches = planBenches(keep);
+    const bins = planBins(keep);
     const plots = planPlots(keep);
-    const benches = planBenches();
     const lamps = planLamps(keep);
-    return { notable, trees, plots, benches, lamps, clear: keep.clear };
+    return { notable, trees, plots, benches, bins, lamps, clear: keep.clear };
   },
   things: describeAssistens,
 };

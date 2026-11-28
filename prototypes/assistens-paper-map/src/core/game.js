@@ -111,6 +111,8 @@ export async function createGame({ loader, input = null } = {}) {
    * other things that are always there.
    */
   const SITE_FIXED = new Set(['wall', 'chapel', 'shed']);
+  /** Within 3 units of a tile's edge (inside or out). */
+  const edgeNear = (tile, t) => { const r = tile.rect; return t.x > r.x0 - 3 && t.x < r.x1 + 3 && t.z > r.z0 - 3 && t.z < r.z1 + 3 && (t.x < r.x0 + 3 || t.x > r.x1 - 3 || t.z < r.z0 + 3 || t.z > r.z1 - 3); };
   function givesWay(t, tile) {
     if (t.solid && always.some((a) => a.solid && Math.hypot(a.x - t.x, a.z - t.z) < (a.solid + t.solid) * 0.85)) return true;
     if (t.tile === tile.key && !t.id.includes(`-${tile.key}-`) && !SITE_FIXED.has(t.kind)) {
@@ -119,13 +121,23 @@ export async function createGame({ loader, input = null } = {}) {
     return false;
   }
 
+  /**
+   * A tile's own solid thing near its edge also gives way to a solid thing already standing just across it (a
+   * neighbouring tile's, or a site's): each tile plans alone, so two trees mapped a metre apart on either side of a
+   * tile line would otherwise both stand.
+   */
+  const crowds = (t, others) => t.solid && others.some((o) => o !== t && o.solid && Math.abs(o.x - t.x) < 3 && Math.abs(o.z - t.z) < 3 && Math.hypot(o.x - t.x, o.z - t.z) < (o.solid + t.solid) * 0.85);
+
   /** New tiles: plan them, add their things (and the site things waiting for them), tell the style. */
   function attachTiles(tiles) {
     const added = [];
     for (const tile of tiles) {
       const { plan, things } = describeTile(tile, inRegion);
       tile.plan = plan;
-      tile.things = [...things, ...(waiting.get(tile.key) ?? [])].filter((t) => !givesWay(t, tile));
+      const site = (waiting.get(tile.key) ?? []).filter((t) => !givesWay(t, tile));
+      const near = [...site, ...added, ...[...live.values()].filter((o) => o.solid && edgeNear(tile, o))];
+      const own = things.filter((t) => !givesWay(t, tile) && !(edgeNear(tile, t) || site.length ? crowds(t, near) : false));
+      tile.things = [...own, ...site];
       added.push(...tile.things);
     }
     addThings(added);

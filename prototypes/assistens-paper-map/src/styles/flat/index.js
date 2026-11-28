@@ -7,14 +7,22 @@
  * so the map view stays readable. Tiles: where a tile is loaded its outlines are drawn; everywhere else the world's
  * overview is. It pins no tiles, so it streams as you walk.
  */
-import { ZOOMS } from '../../config.js';
+import { ZOOMS, SCALE } from '../../config.js';
+import { SPECIES } from '../../core/trees.js';
 
 const COLOURS = {
   paper: '#f2ede1', veil: 'rgba(242,237,225,0.5)', lawn: '#cfd8ad', park: '#bfd39b', grass: '#c9d9a8', garden: '#bcd29c',
   pitch: '#a9cf92', playground: '#f0d58f', square: '#e6dfcd', schoolyard: '#e8dfc9', parking: '#ddd8cc', wood: '#a6c48b',
   scrub: '#b3c896', flowerbed: '#e3b9c3', cemetery: '#c6d6a2', forecourt: '#ddd2b8', water: '#9ccbe0', road: '#ffffff', casing: '#c9c0ad',
   footway: '#f7f1e3', path: '#eadfc4', block: '#e0c1a3', blockEdge: '#b68b6a', far: '#e8d6c3', wall: '#d9a94a', hedge: '#6e8f55',
-  tree: { linden: '#9cbf5a', chestnut: '#7fa84e', maple: '#b7c25a', beech: '#8fae55', yew: '#4f7a4f', poplar: '#a6b85e' },
+  // by species (core/trees.js): the broadleaves in their own greens, fruit trees warmer, conifers dark
+  tree: {
+    linden: '#9cbf5a', maple: '#b7c25a', chestnut: '#7fa84e', oak: '#86a34c', plane: '#9db45e', beech: '#8fae55', elm: '#95b856',
+    ash: '#a8c46a', hornbeam: '#93b252', robinia: '#b9cc72', walnut: '#7f9c4a', willow: '#a9c27a', ginkgo: '#c9cf5a',
+    poplar: '#a6b85e', birch: '#c2d27e', fruit: '#b4b866', cherry: '#d3a3a0', rowan: '#c09a5a',
+    pine: '#4f7a5a', spruce: '#3f6a4c', thuja: '#5f8048', yew: '#4f7a4f',
+  },
+  cars: ['#f1efe8', '#c9cbcc', '#8d9196', '#2f3236', '#2c4a6e', '#b33a2c', '#8fb3c9', '#4f6b4c', '#e8e2d0'],
   grave: '#a8a49b', notable: '#6d6a64', bench: '#7b5a3c', lamp: '#4a4a46', tap: '#4b8fb8', kit: '#e0703c', rack: '#5a6470',
   brick: '#b5523a', copper: '#5f9a86', chapel: '#c9694c', shed: '#b9a58e', ink: '#2e241c', hero: '#d6452f',
   shop: { food: '#b8432f', shop: '#2f6b62', everyday: '#2f4f7a', culture: '#6b3f6e' },
@@ -192,6 +200,15 @@ export function createFlatStyle(game) {
     drawHero();
   }
 
+  /** A w × d rectangle (units) centred on (x, z), turned by angle (radians). */
+  function turnedRect(x, z, angle, w, d) {
+    g.save();
+    g.translate(sx(x), sz(z));
+    g.rotate(angle);
+    g.fillRect((-w / 2) * ppu, (-d / 2) * ppu, w * ppu, d * ppu);
+    g.restore();
+  }
+
   function drawThing(t) {
     const r = 3; // cull with a generous radius
     if (sx(t.x) < -r * ppu - 80 || sx(t.x) > W + r * ppu + 80 || sz(t.z) < -r * ppu - 80 || sz(t.z) > Hh + r * ppu + 80) return;
@@ -202,10 +219,29 @@ export function createFlatStyle(game) {
         trace([t.a, t.b], false);
         g.stroke();
         break;
-      case 'tree':
-        dot(t.x, t.z, 1.7 * t.size, COLOURS.tree[t.species] ?? COLOURS.tree.linden);
-        dot(t.x - 0.4, t.z - 0.4, 0.8, 'rgba(255,255,255,0.18)');
+      case 'tree': { // its real crown: the species' grown crown times this tree's size
+        const S = SPECIES[t.species] ?? SPECIES.linden;
+        const r = Math.max(0.35, (S.height * S.crown * t.size * SCALE) / 2);
+        dot(t.x, t.z, r, COLOURS.tree[t.species] ?? COLOURS.tree.linden);
+        dot(t.x - r * 0.25, t.z - r * 0.25, r * 0.45, 'rgba(255,255,255,0.18)');
+        if (t.species === 'birch' || t.species === 'cherry') dot(t.x, t.z, 0.12, '#f4f0e6'); // the white trunk / blossom
         break;
+      }
+      case 'car': { // a car seen from above, at its real angle
+        g.save();
+        g.translate(sx(t.x), sz(t.z));
+        g.rotate(t.yaw);
+        const [L, Wd] = [t.len * ppu, t.wid * ppu];
+        g.fillStyle = 'rgba(40, 30, 20, 0.25)';
+        g.fillRect(-L / 2 + 1, -Wd / 2 + 1.5, L, Wd);
+        g.fillStyle = COLOURS.cars[t.paint % COLOURS.cars.length];
+        g.beginPath(); g.roundRect(-L / 2, -Wd / 2, L, Wd, Wd * 0.28); g.fill();
+        g.fillStyle = 'rgba(120, 150, 165, 0.85)';
+        g.fillRect(L * 0.06, -Wd * 0.38, L * 0.12, Wd * 0.76);
+        g.fillRect(-L * 0.36, -Wd * 0.36, L * 0.08, Wd * 0.72);
+        g.restore();
+        break;
+      }
       case 'grave':
         g.fillStyle = COLOURS.grave;
         g.fillRect(sx(t.x) - 0.35 * ppu, sz(t.z) - 0.18 * ppu, 0.7 * ppu, 0.36 * ppu);
@@ -214,9 +250,9 @@ export function createFlatStyle(game) {
         dot(t.x, t.z, 0.55, COLOURS.notable);
         dot(t.x, t.z, 0.25, '#f2d27a');
         break;
-      case 'bench':
+      case 'bench': // turned the way it faces
         g.fillStyle = COLOURS.bench;
-        g.fillRect(sx(t.x) - 0.5 * ppu, sz(t.z) - 0.15 * ppu, 1.0 * ppu, 0.3 * ppu);
+        turnedRect(t.x, t.z, -(t.yaw ?? 0), 1.0, 0.3);
         break;
       case 'lamp': dot(t.x, t.z, 0.18, COLOURS.lamp); break;
       case 'tap': dot(t.x, t.z, 0.25, COLOURS.tap); break;
@@ -237,15 +273,20 @@ export function createFlatStyle(game) {
         g.stroke();
         break;
       case 'bin': dot(t.x, t.z, 0.18, '#2f5a3a'); break;
-      case 'picnic-table': g.fillStyle = COLOURS.bench; g.fillRect(sx(t.x) - 0.45 * ppu, sz(t.z) - 0.3 * ppu, 0.9 * ppu, 0.6 * ppu); break;
+      case 'picnic-table': g.fillStyle = COLOURS.bench; turnedRect(t.x, t.z, -(t.yaw ?? 0), 0.9, 0.6); break;
       case 'bus-stop': g.fillStyle = '#f5c400'; g.fillRect(sx(t.x) - 0.3 * ppu, sz(t.z) - 0.3 * ppu, 0.6 * ppu, 0.6 * ppu); break;
       case 'traffic-light': dot(t.x, t.z, 0.2, COLOURS.ink); dot(t.x, t.z, 0.1, '#3ac46a'); break;
       case 'crossing': break; // painted with the ground (drawMarkings)
-      case 'bike-rack':
+      case 'bike-rack': { // hoops across the rack, the rack along its yaw
+        g.save();
+        g.translate(sx(t.x), sz(t.z));
+        g.rotate(-(t.yaw ?? 0));
         g.strokeStyle = COLOURS.rack;
         g.lineWidth = Math.max(1, 0.12 * ppu);
-        for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(sx(t.x + k * 0.5), sz(t.z - 0.4)); g.lineTo(sx(t.x + k * 0.5), sz(t.z + 0.4)); g.stroke(); }
+        for (let k = -1; k <= 1; k++) { g.beginPath(); g.moveTo(k * 0.5 * ppu, -0.4 * ppu); g.lineTo(k * 0.5 * ppu, 0.4 * ppu); g.stroke(); }
+        g.restore();
         break;
+      }
       case 'chapel': g.fillStyle = COLOURS.chapel; trace(t.pts); g.fill(); break;
       case 'shed': g.fillStyle = COLOURS.shed; trace(t.pts); g.fill(); break;
       case 'block': break; // drawn with the map

@@ -4,12 +4,28 @@
  */
 import { rng, tileNoise } from '../../random.js';
 import { ASSISTENS as OSM } from '../../../data/sites/assistens.js';
+import { ASSISTENS_KK as KK } from '../../../data/sites/assistens-kk.js';
+import { guessSpecies, treeSize } from '../../trees.js';
 import { toUnits } from '../../geo.js';
 import { inPolygon, polylineDistance, besideSegment, centroid } from '../../map/math.js';
 import { OUTLINE, BOUNDS, insideCemetery, AVENUES, pathDistance, wallDistance } from './map.js';
 
-/** Broadleaf mix for trees that are not on Poppelalléen (linden is the cemetery's commonest). */
-const TREE_MIX = ['linden', 'linden', 'linden', 'chestnut', 'maple', 'beech', 'yew'];
+/**
+ * The paths are drawn wider than life: a thing mapped at a path's edge that now falls on its drawn width steps out to
+ * the verge, `room` units from the path (gradient ascent on path distance). Returns [x, z].
+ */
+function toVerge(x, z, room) {
+  for (let it = 0; it < 6 && pathDistance(x, z) < room - 0.05; it++) {
+    const e = 0.08;
+    const gx = pathDistance(x + e, z) - pathDistance(x - e, z);
+    const gz = pathDistance(x, z + e) - pathDistance(x, z - e);
+    const n = Math.hypot(gx, gz) || 1;
+    const step = room - pathDistance(x, z);
+    x += (gx / n) * step;
+    z += (gz / n) * step;
+  }
+  return [x, z];
+}
 
 /** Notable graves at their mapped positions: [{ x, z, name }]. */
 export function planNotableGraves(keep) {
@@ -22,48 +38,31 @@ export function planNotableGraves(keep) {
 }
 
 /**
- * Trees: the ~377 mapped trees (the Poppelalléen line becomes poplars), thinned so crowns don't stack, then filler
- * trees in the parts of the cemetery where nothing is mapped. Returns [{ x, z, kind }].
+ * Trees: every tree Copenhagen's register has inside the walls (about 2,900, with species and crown where it knows
+ * them; data/sites/assistens-kk.js), plus OpenStreetMap's where the register has none near. Where they stand, not
+ * filled in. The paths are drawn wider than life, so a tree on a path's drawn width steps out onto the verge. Only
+ * trees closer than TREE_GAP to one already placed are left out. Returns [{ x, z, kind, size, named }].
  */
+const TREE_GAP = 0.65; // units (3.2 m)
 export function planTrees(keep, rnd) {
-  const poplarAvenue = AVENUES[1].pts;
   const trees = [];
-  const tooClose = (x, z, r) => trees.some((t) => Math.hypot(t.x - x, t.z - z) < r);
+  const tooClose = (x, z, r) => trees.some((t) => Math.abs(t.x - x) < r && Math.abs(t.z - z) < r && Math.hypot(t.x - x, t.z - z) < r);
   const [cx, cz] = centroid(OUTLINE); // the outline, a little larger (4 % from its centre): trees on the wall line
   const grown = OUTLINE.map(([px, pz]) => [cx + (px - cx) * 1.04, cz + (pz - cz) * 1.04]);
+  const kkSpots = KK.trees.map(([x, z]) => toUnits([x, z]));
+  const fromOsm = OSM.trees.filter((m) => { const [x, z] = toUnits(m); return !kkSpots.some(([kx, kz]) => Math.hypot(kx - x, kz - z) < 0.6); });
+  const all = [...KK.trees.map(([x, z, species, crown, guessed]) => ({ at: [x, z], species, crown, guessed })), ...fromOsm.map((at) => ({ at, species: null, crown: null, guessed: false }))];
+  const poplarAvenue = AVENUES[1].pts;
 
-  for (const mapped of OSM.trees) {
-    let [x, z] = toUnits(mapped);
-    // the paths are drawn wider than life, so step avenue trees out onto the verge (gradient ascent on path distance)
-    for (let it = 0; it < 6 && pathDistance(x, z) < 0.35; it++) {
-      const e = 0.08;
-      const gx = pathDistance(x + e, z) - pathDistance(x - e, z);
-      const gz = pathDistance(x, z + e) - pathDistance(x, z - e);
-      const n = Math.hypot(gx, gz) || 1;
-      const step = 0.4 - pathDistance(x, z);
-      x += (gx / n) * step;
-      z += (gz / n) * step;
-    }
+  for (const { at, species, crown, guessed } of all) {
+    const [x, z] = toVerge(...toUnits(at), 0.35);
     if (!insideCemetery(x, z) && !inPolygon(x, z, grown)) continue;
-    const poplar = polylineDistance(x, z, poplarAvenue) < 2.2;
-    if (tooClose(x, z, poplar ? 2.4 : 3.0) || pathDistance(x, z) < 0.3 || !keep.clear(x, z, 0.4)) continue;
-    trees.push({ x, z, kind: poplar ? 'poplar' : null });
+    if (tooClose(x, z, TREE_GAP) || pathDistance(x, z) < 0.2 || !keep.clear(x, z, 0.35)) continue;
+    // Poppelalléen is poplars (the register agrees where it names them)
+    const kind = species ?? (polylineDistance(x, z, poplarAvenue) < 2.2 ? 'poplar' : guessSpecies('cemetery', rnd));
+    trees.push({ x, z, kind, size: treeSize(kind, crown, null, rnd), named: Boolean(species) && !guessed });
   }
-
-  // filler: a jittered 3.4-unit grid, kept off paths and walls and well away from other trees
-  const fill = rng(17);
-  for (let x = BOUNDS.x0; x < BOUNDS.x1; x += 3.4) {
-    for (let z = BOUNDS.z0; z < BOUNDS.z1; z += 3.4) {
-      const px = x + (fill() - 0.5) * 2.6;
-      const pz = z + (fill() - 0.5) * 2.6;
-      if (!insideCemetery(px, pz) || pathDistance(px, pz) < 0.6 || wallDistance(px, pz) < 1.4) continue;
-      if (!keep.clear(px, pz, 1) || tooClose(px, pz, 6.2) || fill() < 0.45) continue;
-      trees.push({ x: px, z: pz, kind: null });
-    }
-  }
-
-  for (const t of trees) if (!t.kind) t.kind = TREE_MIX[Math.floor(rnd() * TREE_MIX.length)];
-  for (const t of trees) keep.add(t.x, t.z, 0.7);
+  for (const t of trees) keep.add(t.x, t.z, 0.3); // graves may stand under the crowns, not on the trunk
   return trees;
 }
 
@@ -93,14 +92,26 @@ export function planPlots(keep) {
   return plots;
 }
 
-/** Benches: the mapped ones inside the walls, thinned to one per 2.4 units. Returns [[x, z]]. */
-export function planBenches() {
+/**
+ * Benches and tables: Copenhagen's register inside the walls, plus OpenStreetMap's where it has none near, a bench
+ * pair kept as a pair (only ones closer than 0.7 units are left out). Returns [[x, z, kind]] (kind: bench | picnic).
+ */
+export function planBenches(keep) {
   const benches = [];
-  for (const b of OSM.benches) {
-    const [x, z] = toUnits(b);
-    if (insideCemetery(x, z) && benches.every((q) => Math.hypot(q[0] - x, q[1] - z) > 2.4)) benches.push([x, z]);
+  const kk = KK.benches.map(([x, z, kind]) => [...toVerge(...toUnits([x, z]), 0.3), kind]);
+  const osm = OSM.benches.map((b) => [...toUnits(b), 'bench']).filter(([x, z]) => !kk.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.5));
+  for (const [x, z, kind] of [...kk, ...osm]) {
+    if (insideCemetery(x, z) && benches.every((q) => Math.hypot(q[0] - x, q[1] - z) > 0.7)) benches.push([x, z, kind]);
   }
+  for (const [x, z] of benches) keep.add(x, z, 0.5);
   return benches;
+}
+
+/** The bins inside the walls (Copenhagen's register). Returns [[x, z]]. */
+export function planBins(keep) {
+  const bins = KK.bins.map((b) => toVerge(...toUnits(b), 0.15)).filter(([x, z]) => insideCemetery(x, z) && pathDistance(x, z) > 0.1);
+  for (const [x, z] of bins) keep.add(x, z, 0.3);
+  return bins;
 }
 
 /** Copenhagen park lamps every 9 units along the two asphalt avenues, alternating sides. Returns [[x, z]]. */

@@ -22,7 +22,6 @@ const CRITTER_TRIES = 26;
  * @param add (kind, fields) -> thing
  */
 export function describeAssistens(plan, rnd, add) {
-  const between = (a, b) => a + rnd() * (b - a);
   add('chapel', { x: CHAPEL_CENTRE[0], z: CHAPEL_CENTRE[1], pts: CHAPEL, yaw: CHAPEL_YAW, always: true });
   for (const pts of SHEDS) {
     const x = pts.reduce((s, p) => s + p[0], 0) / pts.length;
@@ -39,18 +38,38 @@ export function describeAssistens(plan, rnd, add) {
   }
   for (const t of plan.trees) {
     if (posts.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < (SOLID.gatePost + SOLID.tree) * 0.9)) continue; // not in a gateway
-    const size = between(0.88, 1.1);
-    add('tree', { x: t.x, z: t.z, species: t.kind, size, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'cemetery' });
+    add('tree', { x: t.x, z: t.z, species: t.kind, size: t.size, named: t.named, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'cemetery' });
   }
   for (const p of plan.plots) {
     const size = 1 + (p.variant % 7) * 0.045;
     add('grave', { x: p.x, z: p.z, variant: p.variant, size, solid: SOLID.grave * size });
   }
   plan.notable.forEach((n, index) => add('notable-grave', { x: n.x, z: n.z, name: n.name, index, tall: TALL_GRAVES.test(n.name), solid: SOLID.notable }));
-  for (const [x, z] of plan.benches) {
-    if (plan.clear(x, z, 0) && pathDistance(x, z) > 0.1) add('bench', { x, z, solid: SOLID.bench }); // not on the widened paths
+  for (const [x, z, kind] of plan.benches) {
+    if (pathDistance(x, z) <= 0.1) continue; // not on the widened paths
+    const crowded = (list, r) => list.some((q) => Math.hypot(q.x - x, q.z - z) < r);
+    if (crowded(plan.trees, (SOLID.tree + SOLID.bench) * 0.85) || crowded(plan.plots, (SOLID.grave + SOLID.bench) * 0.85)) continue; // never on a trunk or a grave
+    if (kind === 'picnic') add('picnic-table', { x, z, yaw: pathYaw(x, z), solid: SOLID.picnic });
+    else add('bench', { x, z, yaw: pathYaw(x, z), solid: SOLID.bench });
   }
   for (const [x, z] of plan.lamps) add('lamp', { x, z, solid: SOLID.lamp });
+  // a bin usually stands right by a bench: at this scale the bench is bigger, so the bin moves out to the bench's end
+  const placedBenches = [];
+  const placedBins = [];
+  for (const [x, z, kind] of plan.benches) placedBenches.push({ x, z, r: kind === 'picnic' ? SOLID.picnic : SOLID.bench });
+  for (let [x, z] of plan.bins) {
+    const b = placedBenches.find((q) => Math.hypot(q.x - x, q.z - z) < (q.r + SOLID.bin) * 0.9);
+    if (b) {
+      const d = Math.hypot(x - b.x, z - b.z);
+      const [ux, uz] = d > 0.01 ? [(x - b.x) / d, (z - b.z) / d] : [1, 0];
+      [x, z] = [b.x + ux * (b.r + SOLID.bin) * 0.95, b.z + uz * (b.r + SOLID.bin) * 0.95];
+    }
+    if (plan.trees.some((q) => Math.hypot(q.x - x, q.z - z) < (SOLID.tree + SOLID.bin) * 0.85)) continue;
+    if (placedBins.some((q) => Math.hypot(q.x - x, q.z - z) < SOLID.bin * 2)) continue; // the same bin twice
+    if (placedBenches.some((q) => Math.hypot(q.x - x, q.z - z) < (q.r + SOLID.bin) * 0.85)) continue;
+    placedBins.push({ x, z });
+    add('bin', { x, z, solid: SOLID.bin });
+  }
   for (const f of OSM.fountains) {
     const [x, z] = toUnits(f);
     add('tap', { x, z, solid: SOLID.tap });
@@ -64,6 +83,19 @@ export function describeAssistens(plan, rnd, add) {
     if (!insideCemetery(x, z) || pathDistance(x, z) < 0) continue;
     add('critter', { x, z, species: k % 3 === 0 ? 'squirrel' : 'crow' });
   }
+}
+
+/**
+ * A bench's facing: square to the nearest path (the way the path-distance falls), turned to face the camera's side
+ * like the street benches (core/plan/street.js), so its seat shows.
+ */
+function pathYaw(x, z) {
+  const e = 0.1;
+  let nx = pathDistance(x - e, z) - pathDistance(x + e, z);
+  let nz = pathDistance(x, z - e) - pathDistance(x, z + e);
+  if (!nx && !nz) return 0;
+  if (nz < 0) [nx, nz] = [-nx, -nz];
+  return Math.max(-1.2, Math.min(1.2, Math.atan2(nx, nz)));
 }
 
 /** A pair of gate posts at each gate in a wall, set along the wall. */

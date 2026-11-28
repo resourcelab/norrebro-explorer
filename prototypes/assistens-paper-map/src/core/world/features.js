@@ -84,9 +84,12 @@ export function prepareTile(raw, { landmarkIds, insideSite }) {
   const barriers = (raw.barriers ?? []).map((b) => ({ id: b.id, kind: b.kind, pts: b.pts.map(toUnits) }));
   return {
     buildings, streets, areas, barriers,
-    trees: raw.trees.map(toUnits),
-    // [x, z, kind, angle?, length?]: angle in radians, length in units, for props mapped as a strip
-    props: raw.props.map(([x, z, kind, angle, length]) => (angle === undefined ? [...toUnits([x, z]), kind] : [...toUnits([x, z]), kind, angle, length * SCALE])),
+    // [x, z, species?, crown m?]: species and crown from Copenhagen's register (core/trees.js), where it has them
+    trees: raw.trees.map(([x, z, species, crown, guessed]) => [...toUnits([x, z]), species ?? null, crown ?? null, Boolean(guessed)]),
+    // [x, z, kind, angle?, length?]: angle in radians (null: along the kerb), length in units, for props with a length
+    props: raw.props.map(([x, z, kind, angle, length]) => (length === undefined ? [...toUnits([x, z]), kind] : [...toUnits([x, z]), kind, angle, length * SCALE])),
+    // parking stretches along the kerbs: { pts (units), n spaces, a: angle to the kerb in degrees } (core/plan/parking.js)
+    parking: (raw.parking ?? []).map((p) => ({ pts: p.pts.map(toUnits), n: p.n, a: p.a })),
     pois: raw.pois.map(([x, z, name, category, type]) => ({ x: x * SCALE, z: z * SCALE, name, category, type: type ?? null })),
   };
 }

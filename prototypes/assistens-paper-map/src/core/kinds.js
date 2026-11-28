@@ -12,8 +12,9 @@
  *   animal     birds, squirrels                       sign      words on a post: names, directions
  *   place      a shop, café or other named place on a ground floor (name, category of place)
  *   marking    paint on the ground (a zebra crossing): a style may print it rather than stand it up
+ *   vehicle    a parked car (len, wid, yaw, paint): a style that doesn't know it may draw it as a prop
  */
-export const CATEGORIES = ['building', 'landmark', 'barrier', 'tree', 'monument', 'prop', 'animal', 'sign', 'place', 'marking'];
+export const CATEGORIES = ['building', 'landmark', 'barrier', 'tree', 'monument', 'prop', 'animal', 'sign', 'place', 'marking', 'vehicle'];
 
 export const KIND_CATEGORY = {
   chapel: 'building', shed: 'building', block: 'building',
@@ -26,6 +27,7 @@ export const KIND_CATEGORY = {
   critter: 'animal',
   'corner-sign': 'sign', fingerpost: 'sign', 'traffic-light': 'sign', 'bus-stop': 'sign',
   crossing: 'marking',
+  car: 'vehicle',
   shopfront: 'place',
 };
 

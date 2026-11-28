@@ -102,6 +102,7 @@ npm run dev        # pack the world, serve this folder, then open http://localho
 npm test           # pack the world, then the core, map, wayfinding, shop and style tests (Node, no browser)
 npm run build      # pack the world, then dist/index.html + dist/world/ (hosted) and the offline single file
 npm run pack-world # ../../data/world (full detail) -> world/ (what the game loads); dev, test and build run it first
+node ../../tools/import-kk.mjs ../../data/raw/2026-11-28-kk-street-data.json   # the city's register -> data/world/kk.json
 node tools/audit.mjs # placement audit: anything in a building, on a road, in water, or on top of another thing
 npm run capture    # headless overview frames into docs/frames/ (needs Python + Playwright); any style:
                    # python3 tools/capture.py . overview "bakery:stand=104.2,53" --style flat
@@ -214,9 +215,25 @@ scripts/
 ## Notes on accuracy
 
 - Placed from OpenStreetMap: the outline, the yellow wall and inner section walls (open at the 13 gates and where paths
-  cross), ~75 paths, the chapel's footprint and angle, benches, hedges, notable graves.
-- Trees: the 377 mapped trees (mostly the avenues; Poppelalléen as poplars) thinned so crowns don't stack, plus filler
-  trees where nothing is mapped. Ordinary grave plots are placed procedurally; only notable graves are at real spots.
+  cross), ~75 paths, the chapel's footprint and angle, hedges, notable graves.
+- Trees, benches, bins, bike racks and parked cars come from Copenhagen Municipality's street register (Københavns
+  Kommune's open data; `tools/import-kk.mjs`), with OpenStreetMap's only where the register has none near:
+  - **Trees** stand where they are, inside the cemetery too (about 2,900 in the play area), each drawn as its species
+    (linden, chestnut, maple, birch, poplar, oak, fruit trees, pines and more: `src/core/trees.js`), sized from its
+    registered crown. Where the register leaves the species blank, the nearest named tree's species is used (rows are
+    planted alike), else a likely one for the spot; such trees are marked `named: false`. Trees closer than 3 m to
+    another are left out so trunks don't stand in each other's crown.
+  - **Benches, tables and bins** at their registered spots (a bin next to a bench moves to the bench's end, as the
+    bench is drawn twice life size); cemetery benches face the nearest path, street benches the street.
+  - **Bike racks** run along the kerb beside their spot, as long as their places need.
+  - **Parked cars** along each registered parking stretch: the register's count of spaces, along the kerb or at its
+    marked angle (45°, 60°, 75°, 90°), about four in five spaces taken, across the street as far out as the stretch
+    lies (stretched like the drawn street). None in junctions or on crossings. Cars are a little over life size, so
+    they fit the real spaces.
+  - Measured against the register (`npm test`, tests/register.test.mjs): about 90 % of its trees and over 80 % of its
+    benches and bins have their game piece within 5 m. Racks moved off the parking lane onto the pavement are further.
+- Ordinary grave plots are still placed procedurally (a staggered grid between the real trees, benches and paths);
+  only notable graves are at real spots. Play equipment is OpenStreetMap's (the register rarely says what a piece is).
 - Compressed: 1 world unit = 5 m; paths are drawn wider than life so the toy-scale walker fits.
 - The chapel is a generic Danish chapel, not a likeness.
 - Round the walls (about 860 × 870 m): every street, building footprint, park, pitch and playground from OpenStreetMap.
@@ -225,5 +242,6 @@ scripts/
 
 ## Credits
 
-Map data © OpenStreetMap contributors (ODbL). Papercraft style and harness: [xikhar/papercraft](https://github.com/xikhar/papercraft)
+Map data © OpenStreetMap contributors (ODbL). Trees, benches, bins, bike racks and parking: Københavns Kommune (open
+data, KBH Kort).  Papercraft style and harness: [xikhar/papercraft](https://github.com/xikhar/papercraft)
 (MIT), vendored in `vendor/papercraft/`. three.js (MIT).

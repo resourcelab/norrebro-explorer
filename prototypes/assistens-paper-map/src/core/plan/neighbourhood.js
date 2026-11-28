@@ -12,14 +12,14 @@
  *   t.rnd           the tile's random stream
  *   t.inRegion      (x, z) -> inside the play area
  */
-import { polylineDistance, segmentIntersection, segmentDistance, centroid } from '../map/math.js';
+import { polylineDistance, segmentIntersection, segmentDistance, centroid, inPolygon } from '../map/math.js';
 import { lonLatToUnits, unitsOf } from '../geo.js';
 import { PLAYGROUND_POINTS } from '../../data/landmarks.js';
 import { siteAt, siteEdgeDistance } from '../sites/index.js';
 import { axisOf } from '../world/features.js';
 import { toPavement } from './street.js';
+import { guessSpecies, treeSize } from '../trees.js';
 
-const STREET_TREE_KINDS = ['linden', 'linden', 'maple', 'chestnut'];
 
 const owns = ({ rect }, x, z) => x >= rect.x0 && x < rect.x1 && z >= rect.z0 && z < rect.z1;
 
@@ -33,20 +33,26 @@ const inReach = ({ reach }, x, z) => x >= reach.x0 && x <= reach.x1 && z >= reac
 export const freeGround = (t, x, z, r = 0.6) => inReach(t.tile, x, z) && t.inRegion(x, z) && !siteAt(x, z) && !t.tile.index.buildingAt(x, z, r) && siteEdgeDistance(x, z) > 1.2;
 
 /**
- * Mapped street and park trees, thinned to 2 units apart. A tree mapped on the kerb that falls on a road's drawn
- * width is moved out onto the pavement (plan/street.js toPavement). Returns [{ x, z, kind }].
+ * The street and park trees where they stand, each its own species and size (Copenhagen's register, else
+ * OpenStreetMap). A tree on the kerb that falls inside a road's drawn (widened) width is moved out onto the pavement
+ * (plan/street.js toPavement); only trees closer than TREE_GAP to one already placed are left out, so a double row
+ * stays a double row. Returns [{ x, z, kind, size, named }] (named: the register gave its species).
  */
+const TREE_GAP = 0.65; // units (3.2 m): closer than this, two trunks would stand in one another's crown at this scale
 export function planStreetTrees(t) {
   const trees = [];
-  for (const [mx, mz] of t.tile.trees) {
-    const spot = toPavement(t, mx, mz, 0.6);
+  for (const [mx, mz, species, crown, guessed] of t.tile.trees) {
+    const spot = toPavement(t, mx, mz, 0.35);
     if (!spot) continue;
     const [x, z] = spot;
-    if (trees.some((q) => Math.hypot(q.x - x, q.z - z) < 2)) continue;
-    trees.push({ x, z, kind: STREET_TREE_KINDS[Math.floor(t.rnd() * STREET_TREE_KINDS.length)] });
+    if (trees.some((q) => Math.hypot(q.x - x, q.z - z) < TREE_GAP)) continue;
+    const where = t.tile.areas.some((a) => (a.kind === 'park' || a.kind === 'grass') && inBox(a.box, x, z) && inPolygon(x, z, a.pts)) ? 'park' : 'street';
+    const kind = species ?? guessSpecies(where, t.rnd);
+    trees.push({ x, z, kind, size: treeSize(kind, crown, null, t.rnd), named: Boolean(species) && !guessed });
   }
   return trees;
 }
+const inBox = (b, x, z) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3];
 
 /**
  * Playgrounds owned by this tile (their middle is in it): every mapped play area in the play area, plus the ones
