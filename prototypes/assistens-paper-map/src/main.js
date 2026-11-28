@@ -23,6 +23,7 @@ import { attachZoomButton } from './ui/zoom-button.js';
 import { isCaptureMode } from './ui/overlay.js';
 import { createRound } from './core/round.js';
 import { attachRound } from './ui/round.js';
+import { attachSoundButton } from './ui/sound-button.js';
 
 // the world: baked into the page (the offline file), or fetched tile by tile from beside it (the hosted game, dev)
 const worldUrl = new URL(document.querySelector('meta[name=world]')?.content ?? './world/', location.href);
@@ -53,6 +54,7 @@ attachPlaceLabels(game);
 attachStreetSign(game);
 attachMinimap(game);
 if (!isCaptureMode()) attachZoomButton(game);
+attachSoundButton(style);
 
 // find your way home: the corner button starts a round (type your address, start somewhere else, walk back)
 const round = createRound(game);

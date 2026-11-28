@@ -25,3 +25,6 @@ keys and does no collision: each step the game calls `H.drive({ x, z, heading, m
 hook, which runs before the harness's own step) and the harness animates the stride, lean and turn and frames him with
 its camera window and sight assist as before. `__papercraft.place(x, z)` asks `H.placeHook(x, z)` (the game) whether
 he may stand there.
+
+Local change (2026-11-28): `flags.QUIET_FOLDS` silences the card flaps, `flags.NO_CLICK_FOLD` stops a click folding
+the whole world down, and `H.sound` (the `PaperSound` engine) is reachable so the game can play its own footsteps.

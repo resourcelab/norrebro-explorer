@@ -375,6 +375,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
 
     // choreography: the nearest card lies on top of the flat stack, so it rises first; closing is the exact reverse
     const sound = new PaperSound();
+    H.sound = sound; // local change: the game plays its own footsteps through the same engine
     let up = false;
     function setOpen(open) {
       up = open;
@@ -382,7 +383,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       for (const h of hinges) {
         const k = open ? h.order : maxOrder - h.order;
         h.set(open ? 1 : 0, 0.1 + k * (open ? 0.09 : 0.045) + h.jit);   // fixed per-piece jitter: replays are identical
-        h.onStart = (hh) => sound.flap({ size: hh.size, up: open, key: hh.id });  // a number per piece: the engine groups by key
+        h.onStart = flags.QUIET_FOLDS ? null : (hh) => sound.flap({ size: hh.size, up: open, key: hh.id });  // local change: flags.QUIET_FOLDS silences the flaps
       }
     }
     // camera: looking down into the world (40-55 deg), long lens, gentle drift; drag to look around
@@ -395,7 +396,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       view.tyaw = THREE.MathUtils.clamp(view.tyaw - e.movementX * 0.15, -12, 12);      // the world is filled where the camera
       view.tpitch = THREE.MathUtils.clamp(view.tpitch + e.movementY * 0.12, view.pitchMin ?? 40, view.pitchMax ?? 55);  // looks; never so low the far edge shows (local change: range on view)
     });
-    addEventListener('pointerup', () => { if (drag && drag.moved < 6) setOpen(!up); drag = null; });
+    addEventListener('pointerup', () => { if (drag && drag.moved < 6 && !flags.NO_CLICK_FOLD) setOpen(!up); drag = null; }); // local change: flags.NO_CLICK_FOLD keeps the world up on a click
 
     // walking (?walk): WASD / arrows move the hero over the walk field; the camera follows and refits the shadow map.
     // Movement as the source game moves its player: velocity approaches the wanted one at a constant rate (a snappy

@@ -5,6 +5,7 @@
  * The harness runs in "drive" mode: the game core moves the walker and decides what blocks him; the harness only
  * animates his stride and turn, frames him with its camera window and sight assist, and draws.
  */
+import { createFootsteps } from './world/footsteps.js';
 import { SPECIES } from '../../core/trees.js';
 import { createHarness } from 'papercraft/harness.js';
 import { START, WALK, SCALE } from '../../config.js';
@@ -49,16 +50,22 @@ export function createPapercraftStyle(game) {
     walkArea: { ...REGION },
     heroHeight: WALK.heroHeight,
   });
+  // no flaps when pieces rise, and a click doesn't fold the world down (local changes in the harness)
+  H.flags.QUIET_FOLDS = true;
+  H.flags.NO_CLICK_FOLD = true;
   const popup = createPopup(H);
   const camera = createCamera(H, game.state.zoom);
   let presenter = null;
   let makeFor = null;
   const blocks = new Map(); // block id -> footprint, for the cut-away
   let riders = [];
+  let soundOn = true;
 
   return {
     name: 'papercraft',
     harness: H,
+    /** Sound on or off (the footsteps): ui/sound-button.js. */
+    setSound(on) { soundOn = on; H.sound?.setMuted(!on); },
     pins: REGION, // the ground sheet is printed once, so every tile of the play area must be loaded first
 
     build(nearIds) {
@@ -92,6 +99,7 @@ export function createPapercraftStyle(game) {
       });
 
       if (!H.flags.TEST) startLife(H, creatures);
+      createFootsteps(H, game, () => soundOn);
       H.placeHook = (x, z) => game.place(x, z); // __papercraft.place (reviews, captures) moves the game's walker
       H.onRestart(() => game.reset());
     },
