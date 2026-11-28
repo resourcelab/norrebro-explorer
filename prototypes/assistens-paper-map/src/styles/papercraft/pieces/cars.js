@@ -86,7 +86,6 @@ export function createCarTemplates(H) {
     return g;
   });
 }
-export const CAR_HEIGHT = ROOF;
 
 /**
  * The cars seen from above, printed on the ground: { g, X, Z, ppu } is the ground print's canvas and projection;

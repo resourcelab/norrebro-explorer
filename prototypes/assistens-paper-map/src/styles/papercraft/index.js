@@ -5,6 +5,8 @@
  * The harness runs in "drive" mode: the game core moves the walker and decides what blocks him; the harness only
  * animates his stride and turn, frames him with its camera window and sight assist, and draws.
  */
+import { createTreeLayer } from './world/trees.js';
+import { createCarLayer } from './world/cars.js';
 import { createFootsteps } from './world/footsteps.js';
 import { SPECIES } from '../../core/trees.js';
 import { createHarness } from 'papercraft/harness.js';
@@ -87,9 +89,11 @@ export function createPapercraftStyle(game) {
       const hero = popup(null, null, { node: doll, height: 3.1, x: START[0], z: START[1], sway: 0.2, scale: scaleOf('walker') });
       H.setHero(hero, { stride: doll.userData.stride });
 
-      presenter = createPresenter(H, makers);
+      presenter = createPresenter(H, makers, { zoom: () => game.state.zoom, radius: game.settings.nearby.radius });
       presenter.start(nearIds, game.settings.nearby.radius);
-      createCutaway(H, presenter, blocks);
+      const trees = createTreeLayer(H, game);
+      createCutaway(H, [presenter, trees], blocks);
+      createCarLayer(H, game);
 
       // cyclists: a few printed riders shared by all, moved to where the game says each frame
       const looks = Array.from({ length: RIDER_LOOKS }, (_, k) => printOnce(H, cyclist(k + 3)));
@@ -138,5 +142,6 @@ export function createPapercraftStyle(game) {
     jumped(x, z) { window.__papercraft?.place(x, z); },
     stats: () => presenter?.stats(),
     heights: () => presenter?.heights(),
+    pieces: () => presenter?.pieces(),
   };
 }

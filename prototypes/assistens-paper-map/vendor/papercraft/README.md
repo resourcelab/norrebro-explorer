@@ -28,3 +28,7 @@ he may stand there.
 
 Local change (2026-11-28): `flags.QUIET_FOLDS` silences the card flaps, `flags.NO_CLICK_FOLD` stops a click folding
 the whole world down, and `H.sound` (the `PaperSound` engine) is reachable so the game can play its own footsteps.
+
+Local change (2026-11-28, speed): `makeCard` cuts its geometry from a simplified outline (Douglas-Peucker at 0.4 % of
+the card's size; the print keeps every point) and stamped cards (`materials`) share one geometry per outline;
+`crossCard` reuses the same cut halves; the harness skips hidden hinges in its per-frame update.

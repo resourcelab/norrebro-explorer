@@ -6,6 +6,10 @@
  *   - a thing's paper pieces are only built the first time it comes near, nearest first, a few per frame within a
  *     small time budget, so the load stays quick and walking into a new street never stutters
  *   - things arrive and leave with their tiles (add, remove); a removed thing's pieces leave the scene
+ *   - small things stand only nearer than the game's "near" (REACH below, by kind, wider at the higher zooms): a parked
+ *     car 150 m off is a speck the printed street already shows, and every standing piece costs a frame
+ *   - a piece that has been out of reach for a while is taken apart (its geometry and prints freed) and built again if
+ *     the walker comes back, so a long walk doesn't pile up thousands of hidden pieces
  */
 import { Box3 } from 'three';
 import { BUILD } from '../settings.js';
@@ -13,14 +17,26 @@ import { BUILD } from '../settings.js';
 const UP = 1;
 const DOWN = 0;
 const FOLDING = 2;
-const CUT = 3; // folded down out of the way of the camera (cutaway.js), still shown
+const CUT = 3; // out of the way of the camera (cutaway.js): not shown while he is behind it
+
+/** How near (units, at the street zoom) a thing must be to stand, by kind; anything else: the game's near radius. */
+const REACH = {
+  car: 18, bench: 26, bin: 24, 'bike-rack': 26, 'picnic-table': 28, lamp: 28, tap: 24, critter: 26, 'traffic-light': 28,
+  'corner-sign': 32, 'bus-stop': 32, grave: 32, 'notable-grave': 40, playground: 36, 'sport-kit': 36, flagpole: 40,
+  fence: 36, shopfront: 34, tree: 32,
+};
+/** The higher zooms see further, so things stand from further away. */
+const ZOOM_REACH = { street: 1, neighbourhood: 1.35, map: 2.2 };
+const FREE_AFTER = 6; // seconds out of reach before a piece is taken apart
+const FREE_MARGIN = 12; // ...and only once it is this much further than its reach
 
 /**
  * @param makers Map id -> { x, z, node, make: () => hinge | hinge[] | null }
  */
-export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, budgetMs = BUILD.budgetMs } = {}) {
-  const items = new Map(); // id -> { ...maker, hinges, state, wanted }
-  const take = (list) => { for (const [id, m] of list) if (!items.has(id)) items.set(id, { ...m, id, hinges: null, state: DOWN, wanted: false }); };
+export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, budgetMs = BUILD.budgetMs, zoom = () => 'street', radius = 60 } = {}) {
+  const items = new Map(); // id -> { ...maker, hinges, state, wanted (the game says near), inReach (near enough to stand) }
+  const take = (list) => { for (const [id, m] of list) if (!items.has(id)) items.set(id, { ...m, id, maker: m.make, hinges: null, state: DOWN, wanted: false, inReach: true, away: 0 }); };
+  const reachOf = (it) => Math.min(radius, (REACH[it.kind] ?? radius) * (ZOOM_REACH[zoom()] ?? 1));
   take(makers);
   const queue = [];
   let started = false;
@@ -56,7 +72,7 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
     for (let n = 0; n < buildPerStep && queue.length && (n === 0 || performance.now() - t0 < budgetMs); n++) {
       const it = queue.pop();
       it.queued = false;
-      if (!it.wanted || it.hinges) continue; // went far again before its turn
+      if (!it.wanted || !it.inReach || it.hinges) continue; // went far again before its turn
       build(it);
       it.state = DOWN;
       if (it.wanted) raise(it);
@@ -73,6 +89,52 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
     }
   }
 
+  /** Stand it up, or lay it down, by whether it is both near (the game) and within its reach (here). */
+  function apply(it) {
+    const want = it.wanted && it.inReach;
+    if (want) {
+      if (it.hinges) { if (it.state !== UP && it.state !== CUT) raise(it); } else if (!it.queued) { it.queued = true; queue.push(it); }
+    } else if (it.hinges && (it.state === UP || it.state === CUT) && started) lower(it);
+  }
+
+  /** Every so often: who is within reach now (the walker moved, the zoom changed), and what can be taken apart. */
+  const dead = new Set();
+  function reach(dt) {
+    const p = heroAt();
+    for (const it of items.values()) {
+      const r = reachOf(it);
+      const d = dist(it, p);
+      const inReach = d <= r;
+      if (inReach !== it.inReach) { it.inReach = inReach; apply(it); }
+      if (it.hinges && it.state === DOWN && (!it.wanted || !inReach) && d > r + FREE_MARGIN) {
+        it.away += dt;
+        if (it.away > FREE_AFTER) takeApart(it);
+      } else it.away = 0;
+    }
+    if (dead.size) {
+      const kept = H.hinges.filter((h) => !dead.has(h)); // the harness animates every hinge in this list
+      H.hinges.length = 0;
+      H.hinges.push(...kept);
+      dead.clear();
+    }
+  }
+  /** Free a piece's geometry and its own prints (shared prints and geometries stay); it is built again if wanted. */
+  function takeApart(it) {
+    for (const h of it.hinges) {
+      h.group.removeFromParent();
+      h.group.traverse((o) => {
+        if (!o.isMesh) return;
+        if (!o.geometry.userData.shared && it.kind !== 'car') o.geometry.dispose();
+        if (o.userData.ownMaterials) for (const m of [].concat(o.material)) { for (const k of ['map', 'emissiveMap']) m[k]?.dispose(); m.dispose(); }
+      });
+      dead.add(h);
+    }
+    it.hinges = null;
+    it.make = it.maker;
+    it.state = DOWN;
+    it.away = 0;
+  }
+
   return {
     /**
      * Before H.start(): build what is near now and close to the walker (so the opening frame is complete); the rest
@@ -84,6 +146,8 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
         const it = items.get(id);
         if (!it) continue;
         it.wanted = true;
+        it.inReach = dist(it, p) <= reachOf(it);
+        if (!it.inReach && !it.eager) continue;
         if (dist(it, p) < radius * BUILD.startShare || it.eager) { build(it); it.state = UP; } else { it.queued = true; queue.push(it); }
       }
       // pieces built for other reasons (eager critters) that are far: hidden
@@ -94,23 +158,25 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
       H.onStep((t, dt) => {
         buildSome();
         since += dt;
-        if (since > 0.3) { since = 0; tidy(); }
+        if (since > 0.3) { reach(since); since = 0; tidy(); }
       });
       started = true;
     },
     /** The game's near/far changes: { came: ids, went: ids }. */
     update({ came, went }) {
+      const p = heroAt();
       for (const id of came) {
         const it = items.get(id);
         if (!it) continue;
         it.wanted = true;
-        if (it.hinges) { if (it.state !== UP) raise(it); } else if (!it.queued) { it.queued = true; queue.push(it); }
+        it.inReach = dist(it, p) <= reachOf(it);
+        apply(it);
       }
       for (const id of went) {
         const it = items.get(id);
         if (!it) continue;
         it.wanted = false;
-        if (it.hinges && (it.state === UP || it.state === CUT) && started) lower(it);
+        apply(it);
       }
     },
     /**
@@ -148,6 +214,17 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
       H.hinges.length = 0;
       H.hinges.push(...kept);
       for (let i = queue.length - 1; i >= 0; i--) if (!items.has(queue[i].id)) queue.splice(i, 1);
+    },
+    /** What stands now, by kind: { kind: { pieces, meshes } } (window.__style.pieces() in the console: for tuning). */
+    pieces() {
+      const out = {};
+      for (const it of items.values()) {
+        if (!it.hinges || (it.state !== UP && it.state !== FOLDING)) continue;
+        const o = (out[it.kind] ??= { pieces: 0, meshes: 0 });
+        o.pieces++;
+        for (const h of it.hinges) h.group.traverse((m) => { if (m.isMesh) o.meshes++; });
+      }
+      return out;
     },
     /**
      * How tall the built pieces stand, by kind, in world units: { kind: { n, min, max } }. For tuning toy scale

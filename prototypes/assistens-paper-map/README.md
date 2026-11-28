@@ -212,6 +212,19 @@ scripts/
 └── build.mjs                esbuild bundle → dist/ (hosted page + tiles, and the offline single file)
 ```
 
+## Keeping it smooth
+
+The papercraft style keeps what it draws small, so walking stays smooth on an ordinary laptop:
+- **Trees and parked cars are instances** (`src/styles/papercraft/world/trees.js`, `cars.js`): each tree variant and
+  each car colour is cut once and drawn many times in one go, a few dozen draw calls for a whole park or street.
+- **Things stand only within reach** (`REACH` in `world/presenter.js`, wider at the higher zooms): a bench 150 m off
+  isn't built; the printed ground shows the streets and cars beyond.
+- **Far pieces are taken apart** after a few seconds out of reach and built again if you come back, so a long walk
+  doesn't pile up hidden pieces; hidden pieces cost nothing per frame.
+- **Cut cards are simpler than their prints**: the outline cut is simplified (the edge you see is printed), and
+  identical cards share one geometry (local changes in `vendor/papercraft`, listed in its README).
+- `window.__style.pieces()` in the console lists what stands now, by kind.
+
 ## Notes on accuracy
 
 - Placed from OpenStreetMap: the outline, the yellow wall and inner section walls (open at the 13 gates and where paths

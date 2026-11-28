@@ -10,8 +10,11 @@ const CHECK = 0.2; // seconds
 const REACH = 12; // units toward the camera: a tall block this far off can still hide him at the street zoom
 const SIDES = [-0.45, 0, 0.45]; // units either side of the line (his width, and a little room)
 
-/** @param blocks Map id -> footprint pts (units) of the blocks that may fold */
-export function createCutaway(H, presenter, blocks) {
+/**
+ * @param targets what to tell: [{ cutAway(ids) }] (the presenter for blocks, the tree layer for trees)
+ * @param blocks Map id -> footprint pts (units) of the blocks and trees that may hide him
+ */
+export function createCutaway(H, targets, blocks) {
   let since = 0;
   H.onStep((t, dt) => {
     since += dt;
@@ -33,6 +36,6 @@ export function createCutaway(H, presenter, blocks) {
         if (hit) { inWay.add(id); break; }
       }
     }
-    presenter.cutAway(inWay);
+    for (const t of targets) t.cutAway(inWay);
   });
 }

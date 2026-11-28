@@ -600,6 +600,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       time += dt;
       for (const fn of H.beforeStepHooks) fn(time, dt);   // local change: the game's own step runs first
       for (const h of hinges) {
+        if (!h.group.visible && !h.pending) continue; // local change: a hidden piece costs nothing per frame
         h.update(dt);
         h.sway = h.swayAmp ? windSway(time, h.x, h.z, { amp: 1.6 * h.swayAmp, heroHeight }) : 0; // about the fold line
       }

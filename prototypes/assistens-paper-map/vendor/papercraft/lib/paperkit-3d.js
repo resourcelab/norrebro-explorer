@@ -127,6 +127,29 @@ export function edgeColorFor(printColor, core = '#f4e6c8') {
  *  contact    darkening toward the fold line { amount 0.1-0.14, height in units }: the card visibly touches the page
  *  back       'kraft' (55 % front colour + 45 % kraft), 'mirror' (same print mirrored, like a real die-cut) or a paint fn
  */
+/** local change: stamped cards' geometries, by outline (the same array) and thickness. */
+const GEO_CACHE = new WeakMap();
+/**
+ * local change: an outline with fewer points for the geometry: Douglas-Peucker at 0.4 % of its size (a hand-cut edge
+ * is printed on the card, so the cut can be coarser than the print without it showing).
+ */
+function simplifyOutline(pts) {
+  if (pts.length < 48) return pts;
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [x, y] of pts) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  const tol = Math.max(x1 - x0, y1 - y0) * 0.004;
+  const keep = new Uint8Array(pts.length); keep[0] = keep[pts.length - 1] = 1;
+  const stack = [[0, pts.length - 1]];
+  while (stack.length) {
+    const [a, b] = stack.pop(); const [ax, ay] = pts[a], [bx, by] = pts[b]; const dx = bx - ax, dy = by - ay, L = Math.hypot(dx, dy) || 1e-9;
+    let best = -1, bi = -1;
+    for (let i = a + 1; i < b; i++) { const d = Math.abs((pts[i][0] - ax) * dy - (pts[i][1] - ay) * dx) / L; if (d > best) { best = d; bi = i; } }
+    if (best > tol) { keep[bi] = 1; stack.push([a, bi], [bi, b]); }
+  }
+  const out = pts.filter((_, i) => keep[i]);
+  return out.length >= 3 ? out : pts;
+}
+
 export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth = 0.06, edgeColor = 'auto', ink = '#3a291c', keyline = false, contact = { amount: 0.12, height: 0.4 }, pxPerUnit = 64, backRes = 0.5, seed = 1, back = 'kraft', tone = 0.04, geomPts = null, materials = null, folds = ['bottom'], rimLight = [-0.55, 0.83], glowColor = '#ffc45a', glow = 2.2, effects = 1, holes = null } = {}) {
   // effects: 0 = print the layers flat (pieces the lens blurs: far rows, big foreground cards); builds much faster
   // rimLight: direction toward the key in the print (x right, y up): the side of the cut edge that gets the pale
@@ -138,10 +161,13 @@ export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth
   // materials: reuse the printed materials of another card cut from the same print (no second print)
   // holes: outlines cut through the card, inside its outline (a door to walk through, windows, gaps between rungs or
   // spokes): cut in the geometry, their walls get the side colour, the print rims them like the outline
-  const shapeTHREE = new THREE.Shape((geomPts || pts).map(([x, y]) => new THREE.Vector2(x, y)));
-  if (holes && holes.length) shapeTHREE.holes = holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
-  const geo = new THREE.ExtrudeGeometry(shapeTHREE, { depth: thickness, bevelEnabled: false, curveSegments: 1 });
-  geo.translate(0, 0, -thickness / 2);
+  // local change (norrebro-explorer, 2026-11-28): the cut outline is simplified for the geometry (the print keeps every
+  // point: the edge you see is printed), and a stamped card (materials) shares one geometry with every card cut from
+  // the same outline, so a forest of 3,000 trees is ~100 small geometries, not 3,000 large ones
+  const outline = geomPts || pts;
+  const stamped = materials && !holes;
+  const cacheKey = `${thickness}|${materials ? materials.length : 0}`;
+  let geo = stamped ? GEO_CACHE.get(outline)?.get(cacheKey) : null;
   const splitLids = () => { // ExtrudeGeometry: back lid first, then front lid; sides last
     const lids = geo.groups.find((g) => g.materialIndex === 0), sides = geo.groups.find((g) => g.materialIndex === 1);
     geo.clearGroups();
@@ -149,8 +175,15 @@ export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth
     geo.addGroup(lids.start + lids.count / 2, lids.count / 2, 0);
     geo.addGroup(sides.start, sides.count, 1);
   };
+  if (!geo) {
+    const shapeTHREE = new THREE.Shape(simplifyOutline(outline).map(([x, y]) => new THREE.Vector2(x, y)));
+    if (holes && holes.length) shapeTHREE.holes = holes.map((h) => new THREE.Path(h.map(([x, y]) => new THREE.Vector2(x, y))));
+    geo = new THREE.ExtrudeGeometry(shapeTHREE, { depth: thickness, bevelEnabled: false, curveSegments: 1 });
+    geo.translate(0, 0, -thickness / 2);
+    if (materials && materials.length > 2) splitLids();
+    if (stamped) { geo.userData.shared = true; if (!GEO_CACHE.has(outline)) GEO_CACHE.set(outline, new Map()); GEO_CACHE.get(outline).set(cacheKey, geo); }
+  }
   if (materials) {
-    if (materials.length > 2) splitLids();
     const m = new THREE.Mesh(geo, materials); m.castShadow = m.receiveShadow = true;
     return m;
   }
@@ -202,6 +235,7 @@ export function makeCard(pts, { paint = null, paper, thickness = 0.08, edgeWidth
     splitLids();
   }
   const mesh = new THREE.Mesh(geo, mats);
+  mesh.userData.ownMaterials = true; // local change: its prints are its own (a presenter may dispose them)
   mesh.castShadow = true;
   mesh.receiveShadow = true;
   mesh.userData.card = { thickness, box: front.box, color: avg };
@@ -297,6 +331,8 @@ export function clipBelow(pts, ymax) {
  * Without its own pts or paint, the second plane is A's print cut to the half and tinted a step darker: ONE print per
  * cross (a second print of the same art doubled the cost of every tree, lamp and post).
  */
+const CUT_MEMO = new WeakMap();
+const memoCut = (pts, key, make) => { if (!CUT_MEMO.has(pts)) CUT_MEMO.set(pts, new Map()); const m = CUT_MEMO.get(pts); if (!m.has(key)) m.set(key, make()); return m.get(key); };
 export function crossCard(pts, opts = {}) {
   opts = { back: 'mirror', halves: 'both', main: 'full', angle: 90, ...opts };   // a slotted card is printed on both faces: a kraft back reads as a brown blade
   const group = new THREE.Group();
@@ -310,8 +346,12 @@ export function crossCard(pts, opts = {}) {
   let shared = own ? null : a.material.map((mat) => { const c = cloneMaterial(mat); c.color.multiplyScalar(0.92); return c; });
   const setGlow = (v) => { if (shared && shared[0].emissiveMap) shared[0].emissiveIntensity = v; };
   const halves = sides.map((side) => {
-    let geom = clipHalf(bPts, side);
-    if (bOpts.ymax != null) geom = clipBelow(geom, own ? bOpts.ymax : bOpts.ymax / bs);
+    // local change: the same outline cut the same way gives the same array, so its geometry is shared (makeCard)
+    let geom = memoCut(bPts, `${side}|${bOpts.ymax ?? ''}|${own}|${bs}`, () => {
+      let g = clipHalf(bPts, side);
+      if (bOpts.ymax != null) g = clipBelow(g, own ? bOpts.ymax : bOpts.ymax / bs);
+      return g;
+    });
     const m = makeCard(bPts, { ...bOpts, geomPts: geom, materials: shared });  // a second half reuses the first half's print
     if (!shared) { shared = m.material; for (const mat of shared) mat.color.multiplyScalar(0.92); }
     if (!own) m.scale.set(bs, bs, 1);                       // A's print at A's scale, the cut card scaled (UVs stay in A's units)
