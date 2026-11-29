@@ -212,6 +212,21 @@ scripts/
 └── build.mjs                esbuild bundle → dist/ (hosted page + tiles, and the offline single file)
 ```
 
+## Sidewalks, cycle tracks and a clear way
+
+Every ordinary street (primary to residential) has a sidewalk on both sides unless OpenStreetMap says a side has none
+(`sidewalk=*`); service roads, living streets (*sivegader*) and pedestrian streets are shared space and get none. Where
+OpenStreetMap tags a cycle track (`cycleway=track`, as on Nørrebrogade and Jagtvej) it is drawn as the road's outer strip,
+blue, kerbed off from the cars, with a white bike every few metres; painted cycle lanes get a strip and a white line.
+Parked cars stand inside the track, as in Copenhagen.
+
+After a tile's things are placed, `src/core/plan/walkway.js` keeps the way clear: nothing solid stands on a cycle
+track, and every quarter unit along every sidewalk, where the map leaves a walker's width between the kerb and the house
+fronts, there must be room for him to get past. Where there isn't, the smallest things give way first: a bike rack or a
+bus stop moves to the carriageway's edge (the parking lane), a sign or a tree moves to the kerb, and a bin or bench that
+still blocks the way is left out. Signs, traffic lights and bus stops are moved but never removed, because they help a child find the way.
+`tests/walkway.test.mjs` checks all of it, and checks that every open sidewalk can be reached from the start.
+
 ## Keeping it smooth
 
 The papercraft style keeps what it draws small, so walking stays smooth on an ordinary laptop:

@@ -28,7 +28,9 @@ test('the register\'s trees stand where they are (cemetery too), each a species 
 });
 
 test('benches, tables and bins from the register are there, near where they are registered', () => {
-  assert.ok(within(kk.benches, ['bench', 'picnic-table'], 5) > 0.75, 'benches and tables');
+  // a bench that would close a sidewalk (the streets are drawn wider than life, so some sidewalks are narrow) is left
+  // out (core/plan/walkway.js): about a third of the register's street benches
+  assert.ok(within(kk.benches, ['bench', 'picnic-table'], 5) > 0.65, 'benches and tables');
   assert.ok(within(kk.bins, ['bin'], 5) > 0.75, 'bins');
 });
 

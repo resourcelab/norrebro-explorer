@@ -9,11 +9,12 @@
  */
 import { ZOOMS, SCALE } from '../../config.js';
 import { SPECIES } from '../../core/trees.js';
+import { sideBand } from '../../core/map/sides.js';
 
 const COLOURS = {
   paper: '#f2ede1', veil: 'rgba(242,237,225,0.5)', lawn: '#cfd8ad', park: '#bfd39b', grass: '#c9d9a8', garden: '#bcd29c',
   pitch: '#a9cf92', playground: '#f0d58f', square: '#e6dfcd', schoolyard: '#e8dfc9', parking: '#ddd8cc', wood: '#a6c48b',
-  scrub: '#b3c896', flowerbed: '#e3b9c3', cemetery: '#c6d6a2', forecourt: '#ddd2b8', water: '#9ccbe0', road: '#ffffff', casing: '#c9c0ad',
+  scrub: '#b3c896', flowerbed: '#e3b9c3', cemetery: '#c6d6a2', forecourt: '#ddd2b8', water: '#9ccbe0', road: '#ffffff', casing: '#c9c0ad', sidewalk: '#ece5d5', cycle: '#a9c4d6',
   footway: '#f7f1e3', path: '#eadfc4', block: '#e0c1a3', blockEdge: '#b68b6a', far: '#e8d6c3', wall: '#d9a94a', hedge: '#6e8f55',
   // by species (core/trees.js): the broadleaves in their own greens, fruit trees warmer, conifers dark
   tree: {
@@ -93,11 +94,26 @@ export function createFlatStyle(game) {
   /** Roads, footways and areas of one layer set. */
   function drawGround(L) {
     for (const { f, box } of L.areas) if (visible(box)) { g.fillStyle = COLOURS[f.kind] ?? COLOURS.square; trace(f.pts); g.fill(); }
+    // sidewalks and cycle tracks beside the roads (core/world/features.js sidesOf), then footways and cycleways
+    for (const { f, box } of L.streets) {
+      if (!visible(box) || !f.sides) continue;
+      f.sides.forEach((side, i) => {
+        if (side.sidewalk) { g.fillStyle = COLOURS.sidewalk; trace(sideBand(f.pts, i, f.half - 0.02, f.half + side.sidewalk)); g.fill(); }
+      });
+    }
     for (const { f, box } of L.streets) {
       if (!visible(box)) continue;
       const road = f.width >= 5;
-      g.strokeStyle = road ? COLOURS.casing : COLOURS.path;
+      if (road && f.sides) continue;
+      g.strokeStyle = road ? COLOURS.casing : f.kind === 'cycleway' ? COLOURS.cycle : COLOURS.path;
       g.lineWidth = Math.max(1, (f.half * 2 + (road ? 0.5 : 0)) * ppu);
+      trace(f.pts, false);
+      g.stroke();
+    }
+    for (const { f, box } of L.streets) {
+      if (!visible(box) || !f.sides) continue;
+      g.strokeStyle = COLOURS.casing; // the kerb
+      g.lineWidth = Math.max(1, (f.half * 2 + 0.12) * ppu);
       trace(f.pts, false);
       g.stroke();
     }
@@ -107,6 +123,14 @@ export function createFlatStyle(game) {
       g.lineWidth = Math.max(1, f.half * 2 * ppu);
       trace(f.pts, false);
       g.stroke();
+      (f.sides ?? []).forEach((side, i) => { // the cycle track (the road's outer strip) or a painted lane
+        if (!side.track && !side.lane) return;
+        g.fillStyle = COLOURS.cycle;
+        const edge = f.half - side.track;
+        trace(side.track ? sideBand(f.pts, i, edge, f.half) : sideBand(f.pts, i, edge - 0.32, edge));
+        g.fill();
+        if (side.track) { g.strokeStyle = COLOURS.casing; g.lineWidth = 1; trace(sideBand(f.pts, i, edge, edge + 0.001), false); g.stroke(); }
+      });
     }
   }
 

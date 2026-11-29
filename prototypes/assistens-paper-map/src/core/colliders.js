@@ -42,5 +42,7 @@ export function createColliders(mapBlocks, radius) {
     },
     /** True where the walker cannot stand. */
     blocked: (x, z) => mapBlocks(x, z) || solidAt(x, z) !== null,
+    /** True where the map alone stops him (buildings, water, walls), whatever stands there. */
+    mapBlocks,
   };
 }

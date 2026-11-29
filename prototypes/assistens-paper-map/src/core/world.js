@@ -52,6 +52,7 @@ import { planStreetTrees, planPlaygrounds, planCornerSigns, freeGround } from '.
 import { planPlaygroundKit, planSchoolyards, planPitchKit, planFences } from './plan/play.js';
 import { planStreetFurniture, planCrossings, onRoad } from './plan/street.js';
 import { planParking } from './plan/parking.js';
+import { keepWayClear } from './plan/walkway.js';
 import { planShopfronts } from './plan/shops.js';
 
 export { KINDS };
@@ -122,7 +123,7 @@ export function describeTile(tile, inRegion) {
   }
   for (const s of cornerSigns) add('corner-sign', { x: s.x, z: s.z, names: s.names, solid: SOLID.sign });
   for (const f of shopfronts) add('shopfront', f); // on the block's wall: the block is the solid part
-  const spread = spreadOut(made, (x, z) => freeGround(t, x, z, 0.2) && !onRoad(tile.index, x, z));
+  const spread = keepWayClear(t, spreadOut(made, (x, z) => freeGround(t, x, z, 0.2) && !onRoad(tile.index, x, z)));
   // parked cars last: one that would stand against a rack, a tree or a sign at the kerb, or on another car, is left out
   const solids = spread.filter((s) => s.solid);
   const parked = [];

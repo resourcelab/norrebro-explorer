@@ -27,7 +27,7 @@
  */
 import { HOME_PLACES } from '../data/home-places.js';
 import { lonLatToUnits } from './geo.js';
-import { onRoad } from './plan/street.js';
+import { onRoad, onCarriageway } from './plan/street.js';
 import { nearestOnPolyline } from './map/math.js';
 import { rng, seedOf } from './random.js';
 import { REGION } from '../config.js';
@@ -134,7 +134,9 @@ export function createRound(game) {
     sinceRoad += dt;
     if (sinceRoad >= ROAD_CHECK) {
       sinceRoad = 0;
-      const road = onRoad(game.map.store.index, hero.x, hero.z);
+      // a step onto the carriageway (a cycle track at its side is no road to cross)
+      const tile = game.map.tiles().find((tl) => hero.x >= tl.rect.x0 && hero.x < tl.rect.x1 && hero.z >= tl.rect.z0 && hero.z < tl.rect.z1);
+      const road = tile ? onCarriageway({ tile }, hero.x, hero.z) : onRoad(game.map.store.index, hero.x, hero.z);
       const atCrossing = game.things.some((t) => t.kind === 'crossing' && Math.hypot(t.x - hero.x, t.z - hero.z) < CROSSING_NEAR + t.length / 2);
       if (road && !onRoadNow && !atCrossing) { round.jaywalks++; round.lastJaywalk = state.time; }
       onRoadNow = road;

@@ -32,6 +32,29 @@ const MAX_RAISED_CORNERS = 40;
 export const drawnHalf = (widthMetres) => (widthMetres * SCALE * TOY.streetWiden) / 2;
 
 /**
+ * What runs along a road's sides: [left, right] (left and right of the way's direction, x east and z south), each
+ * { track, lane, sidewalk } in units. A raised cycle track (Copenhagen's usual kind) is the outer `track` of the road's
+ * drawn width, kerbed off from the carriageway (OpenStreetMap's road width includes it); a cycle lane is painted on the
+ * carriageway's edge; the sidewalk runs outside the drawn width.
+ * From OpenStreetMap's sidewalk and cycleway tags (tools/import-osm.mjs); where nothing is tagged, a street has
+ * sidewalks on both sides and no cycle track, a service road (a yard, a driveway) and a living street have none.
+ * null for paths, footways and cycleways (they are their own way).
+ */
+export const CYCLE_TRACK = 0.5; // units (about 2 m, widened like the streets)
+export const SIDEWALK = 0.7; // units (about 2.5 m)
+const WITH_SIDEWALKS = new Set(['primary', 'secondary', 'tertiary', 'tertiary_link', 'residential', 'unclassified', 'busway']);
+const ROAD_KINDS = new Set([...WITH_SIDEWALKS, 'service', 'living_street', 'pedestrian']);
+export function sidesOf(s) {
+  if (!ROAD_KINDS.has(s.kind)) return null;
+  const usual = WITH_SIDEWALKS.has(s.kind) ? 'yes' : 'no';
+  return [0, 1].map((k) => {
+    const sw = s.sidewalk?.[k] ?? usual;
+    const cy = s.cycleway?.[k] ?? null;
+    return { track: cy === 'track' ? CYCLE_TRACK : 0, lane: cy === 'lane', sidewalk: sw === 'yes' ? SIDEWALK : 0 };
+  });
+}
+
+/**
  * The smallest box round a shape, turned to fit it (tried along each edge's direction): { x, z, angle, length,
  * width }, with length along `angle` and length >= width.
  */
@@ -75,7 +98,7 @@ export function prepareTile(raw, { landmarkIds, insideSite }) {
   const streets = raw.streets.map((s) => {
     const pts = s.pts.map(toUnits);
     const half = drawnHalf(s.width);
-    return { type: 'street', id: s.id, name: s.name, kind: s.kind, width: s.width, pts, box: box(pts), half };
+    return { type: 'street', id: s.id, name: s.name, kind: s.kind, width: s.width, pts, box: box(pts), half, sides: sidesOf(s) };
   });
   const areas = raw.areas.filter((a) => a.kind !== 'cemetery').map((a) => {
     const pts = a.pts.map(toUnits);

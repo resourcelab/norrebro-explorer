@@ -9,7 +9,7 @@
 import { siteBlocks } from '../sites/index.js';
 
 /** How far the walker keeps from a building's wall (units). */
-const BUILDING_CLEARANCE = 0.3;
+export const BUILDING_CLEARANCE = 0.3;
 
 /**
  * @param store the world store (core/world/store.js)

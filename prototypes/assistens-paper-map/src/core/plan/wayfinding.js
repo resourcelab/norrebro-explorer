@@ -2,6 +2,7 @@
  * The plans that span the whole map, made once from the world's overview (so they never wait for a tile): fingerposts
  * to the far places, and the streets the cyclists ride.
  */
+import { CYCLE_TRACK } from '../world/features.js';
 import { SCALE } from '../../config.js';
 import { siteAt, siteEdgeDistance } from '../sites/index.js';
 
@@ -21,7 +22,7 @@ export function createWayfinding({ overview, overviewIndex, inRegion }) {
         const px = x + Math.cos((k / 16) * 2 * Math.PI) * r;
         const pz = z + Math.sin((k / 16) * 2 * Math.PI) * r;
         const d = overviewIndex.streetDistance(px, pz);
-        if (free(px, pz, 0.4) && d > 0 && d < 1.5) return [px, pz];
+        if (free(px, pz, 0.4) && d > CYCLE_TRACK + 0.15 && d < 1.5) return [px, pz]; // past any cycle track, on the sidewalk
       }
     }
     return null;

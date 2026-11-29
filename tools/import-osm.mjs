@@ -126,6 +126,22 @@ const PROP = (t) => (t.amenity === 'bench' ? 'bench' : t.amenity === 'bicycle_pa
  * the direction and length of their long side, [x, z, kind, angle, length].
  */
 const AREA_PROP = (t) => (t.amenity === 'bicycle_parking' ? 'bikes' : t.playground ? `play:${t.playground}` : t.amenity === 'bench' ? 'bench' : t.leisure === 'picnic_table' ? 'picnic' : null);
+/**
+ * What runs along a road on each side (left and right of the way's direction): sw = 'yes' | 'no' (a sidewalk; one
+ * mapped as its own footway counts as yes), cy = 'track' (a raised cycle track, Copenhagen's usual) | 'lane' (painted on
+ * the road) | undefined. Only what is tagged; the game fills in the usual where nothing is.
+ */
+function sides(t) {
+  const sw = (side) => { const v = t[`sidewalk:${side}`] ?? t['sidewalk:both'] ?? (t.sidewalk === 'both' || t.sidewalk === side ? 'yes' : t.sidewalk === 'no' || t.sidewalk === 'none' ? 'no' : t.sidewalk === 'left' || t.sidewalk === 'right' ? 'no' : t.sidewalk === 'separate' ? 'yes' : undefined); return v === 'separate' ? 'yes' : v; };
+  const cy = (side) => { const v = t[`cycleway:${side}`] ?? t['cycleway:both'] ?? t.cycleway; return v === 'track' || v === 'separate' || v === 'opposite_track' ? 'track' : v === 'lane' || v === 'opposite_lane' ? 'lane' : v === 'no' || v === 'shared_lane' ? 'no' : undefined; };
+  const out = {};
+  const [swL, swR, cyL, cyR] = [sw('left'), sw('right'), cy('left'), cy('right')];
+  // a plain cycleway=track on a two-way street is on both sides; on a one-way street, on the right
+  const plainCy = t.cycleway && !t['cycleway:left'] && !t['cycleway:right'] && !t['cycleway:both'];
+  if (swL || swR) out.sidewalk = [swL ?? null, swR ?? null];
+  if (cyL || cyR) out.cycleway = plainCy && t.oneway === 'yes' && cyR === 'track' ? [null, 'track'] : [cyL ?? null, cyR ?? null];
+  return out;
+}
 const KEEP_TAGS = ['amenity', 'shop', 'tourism', 'historic', 'leisure', 'cuisine', 'opening_hours', 'website', 'wikipedia', 'wikidata', 'addr:street', 'addr:housenumber', 'start_date', 'description', 'name:en', 'artist_name'];
 const pick = (t) => Object.fromEntries(Object.entries(t).filter(([k]) => KEEP_TAGS.includes(k)));
 
@@ -143,7 +159,7 @@ for (const way of ways.values()) {
   } else if (AREA_KIND(t) && isClosed(way)) {
     features.areas.push({ id: `w${way.id}`, kind: AREA_KIND(t), name: t.name, sport: t.sport, surface: t.surface, of: AREA_KIND(t) === 'schoolyard' ? t.amenity : undefined, pts });
   } else if (t.highway && STREET_WIDTH[t.highway] !== undefined) {
-    features.streets.push({ id: `w${way.id}`, kind: t.highway, name: t.name, width: STREET_WIDTH[t.highway], surface: t.surface, oneway: t.oneway === 'yes' || undefined, pts });
+    features.streets.push({ id: `w${way.id}`, kind: t.highway, name: t.name, width: STREET_WIDTH[t.highway], surface: t.surface, oneway: t.oneway === 'yes' || undefined, ...sides(t), pts });
   } else if (t.barrier && ['wall', 'fence', 'hedge', 'retaining_wall', 'city_wall'].includes(t.barrier)) {
     features.barriers.push({ id: `w${way.id}`, kind: t.barrier, pts });
   } else if (t.natural === 'tree_row') {

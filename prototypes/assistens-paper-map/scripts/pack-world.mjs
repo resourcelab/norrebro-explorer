@@ -205,7 +205,7 @@ const buildings = all.buildings
   .map((b) => ({ id: b.id, pts: rounded(simplifyRing(b.pts, EPS.building)), levels: b.levels ?? null, kind: b.kind ?? null, name: b.name ?? null }))
   .filter((b) => b.pts.length >= 3);
 const streets = all.streets
-  .map((s) => ({ id: s.id, name: s.name ?? null, kind: s.kind, width: s.width, pts: rounded(douglasPeucker(s.pts, EPS.street)) }))
+  .map((s) => ({ id: s.id, name: s.name ?? null, kind: s.kind, width: s.width, ...(s.sidewalk ? { sidewalk: s.sidewalk } : {}), ...(s.cycleway ? { cycleway: s.cycleway } : {}), pts: rounded(douglasPeucker(s.pts, EPS.street)) }))
   .filter((s) => s.pts.length >= 2);
 const areas = all.areas
   .map((a) => ({ id: a.id, kind: a.kind, name: a.name ?? null, ...(a.sport ? { sport: a.sport } : {}), ...(a.of ? { of: a.of } : {}), pts: rounded(simplifyRing(a.pts, EPS.area)) }))

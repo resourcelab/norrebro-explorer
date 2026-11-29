@@ -43,6 +43,29 @@ export function roadAt(t, x, z, reach = 4) {
 }
 
 /**
+ * The width (units) of the cycle track on the side of road `road` (from roadAt) that (x, z) is on, or 0. The track is
+ * the outer strip of the drawn road: from road.d = -track to 0.
+ */
+export function trackBeside(road, x, z) {
+  if (!road.s.sides) return 0;
+  const [a, b] = [road.s.pts[road.i], road.s.pts[road.i + 1]];
+  const left = (x - a[0]) * (b[1] - a[1]) - (z - a[1]) * (b[0] - a[0]) >= 0; // left of the way's direction (x east, z south)
+  return road.s.sides[left ? 0 : 1].track;
+}
+
+/** Whether (x, z) is on a cycle track (the outer strip of a road; separate cycleways are paths you may walk across). */
+export function onCycleTrack(t, x, z) {
+  const road = roadAt(t, x, z, 2);
+  return Boolean(road) && road.d < 0 && road.d >= -trackBeside(road, x, z);
+}
+
+/** Whether (x, z) is on a carriageway: a road, not its cycle tracks (where cars drive, and where a child mustn't step). */
+export function onCarriageway(t, x, z) {
+  const road = roadAt(t, x, z, 3);
+  return Boolean(road) && road.d < -trackBeside(road, x, z) - 0.15;
+}
+
+/**
  * (x, z), or the nearest pavement spot to it if it lies on a road's drawn width: straight out from the road, to the
  * side it was mapped on. Returns [x, z] or null when there is no free ground close enough.
  */
@@ -50,7 +73,7 @@ export function toPavement(t, x, z, room = 0.3) {
   let [px, pz] = [x, z];
   for (let pass = 0; pass < 3; pass++) {
     const road = roadAt(t, px, pz);
-    if (!road || road.d >= KERB * 0.6) break;
+    if (!road || road.d >= KERB * 0.6) break; // (a cycle track is inside the road's drawn width: past the road is past it)
     const [a, b] = [road.s.pts[road.i], road.s.pts[road.i + 1]];
     const [dx, dz] = [b[0] - a[0], b[1] - a[1]];
     const L = Math.hypot(dx, dz) || 1;

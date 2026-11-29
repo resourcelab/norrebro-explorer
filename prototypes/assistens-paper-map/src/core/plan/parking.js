@@ -53,7 +53,10 @@ export function planParking(t) {
         // as far out as the register's line lies from the middle, stretched like the drawn street (TOY.streetWiden):
         // a kerbside row lands on the drawn kerb, a row down the middle of a wide street stays in the middle
         const off = (sx - cx) * nx + (sz - cz) * nz;
-        const out_ = Math.max(depth / 2, Math.min(off * TOY.streetWiden, road.s.half - depth / 2 - 0.04));
+        // never over the kerb, nor on a cycle track (the road's outer strip on that side)
+        const side = road.s.sides?.[(sx - cx) * (rb[1] - ra[1]) - (sz - cz) * (rb[0] - ra[0]) >= 0 ? 0 : 1];
+        const edge = road.s.half - (side?.track ?? 0) - (side?.track ? 0.05 : 0.12);
+        const out_ = Math.max(depth / 2, Math.min(off * TOY.streetWiden, edge - depth / 2));
         [x, z] = [cx + nx * out_, cz + nz * out_];
         heading = Math.atan2(dz, dx);
         if (angled) heading = Math.atan2(nz, nx) + (Math.PI / 2 - a); // nose in toward the kerb, all one way

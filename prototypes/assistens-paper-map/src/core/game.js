@@ -27,6 +27,7 @@ import { boundsOf } from './map/math.js';
 import { createLandmarks, LANDMARK_BUILDINGS } from './map/landmarks.js';
 import { createWalkRules } from './map/walk.js';
 import { SITES, insideSite } from './sites/index.js';
+import { keepWayClear } from './plan/walkway.js';
 import { createKeepOut } from './plan/keep-out.js';
 import { createWayfinding } from './plan/wayfinding.js';
 import { describeTile, describeSite, describeLandmarks } from './world.js';
@@ -136,7 +137,8 @@ export async function createGame({ loader, input = null } = {}) {
       tile.plan = plan;
       const site = (waiting.get(tile.key) ?? []).filter((t) => !givesWay(t, tile));
       const near = [...site, ...added, ...[...live.values()].filter((o) => o.solid && edgeNear(tile, o))];
-      const own = things.filter((t) => !givesWay(t, tile) && !(edgeNear(tile, t) || site.length ? crowds(t, near) : false));
+      // ...and the sidewalks stay open where its things meet a neighbour's or a site's (core/plan/walkway.js)
+      const own = keepWayClear({ tile, inRegion }, things.filter((t) => !givesWay(t, tile) && !(edgeNear(tile, t) || site.length ? crowds(t, near) : false)), near.filter((o) => o.solid));
       tile.things = [...own, ...site];
       added.push(...tile.things);
     }
