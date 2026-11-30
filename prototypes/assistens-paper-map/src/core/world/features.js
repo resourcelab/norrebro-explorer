@@ -2,11 +2,14 @@
  * Packed tile data (metres, see scripts/pack-world.mjs) -> map features in world units, with what the game needs to
  * know about each:
  *
- *   building  { type, id, kind, levels, name, pts, box, area, raised, landmark }
- *             raised: it stands up as a block when near (big enough, a real building, not too ragged, not a landmark);
- *             pts are wound with negative signed area, so the shape lies behind its first edge (what folds expect)
- *   street    { type, id, name, kind, width, pts, box, half }   half: the DRAWN half width (units), a little wider than
- *             life (TOY.streetWiden) so the streets read as the way through
+ *   building  { type, id, kind, levels, storeys, name, pts, box, area, raised, open, landmark }
+ *             levels: as mapped (or null); storeys: mapped or guessed (storeysOf); raised: it stands up as a block
+ *             when near (every building with walls but a landmark, which has its own piece); open: a roof without
+ *             walls (a carport), printed only, and no obstacle; pts are wound with negative signed area, so the shape
+ *             lies behind its first edge (what folds expect)
+ *   street    { type, id, name, kind, width, pts, box, half, sides, sidepath }   half: the DRAWN half width (units), a
+ *             little wider than life (TOY.streetWiden) so the streets read as the way through; sides: what runs along
+ *             a road's sides (sidesOf); sidepath: a footway or cycleway mapped along a road (drawn by the road's sides)
  *   area      { type, id, kind, name, sport, pts, box, axis }    park, grass, garden, pitch, playground, square,
  *             schoolyard, parking, flowerbed, water, wood, scrub (cemetery areas are left to the site that owns them).
  *             sport: a pitch's (soccer, basketball, table_tennis, skateboard...); of: a schoolyard's (school,
@@ -18,16 +21,32 @@
  */
 import { SCALE, TOY } from '../../config.js';
 import { toUnits } from '../geo.js';
-import { signedArea, boundsOf } from '../map/math.js';
+import { signedArea, boundsOf, segmentDistance } from '../map/math.js';
 
-/** Smallest footprint that stands up (units², 4 = 100 m²); smaller ones are sheds and booths. */
-const MIN_RAISED_AREA = 4;
-/** Untagged ("yes") buildings need this much floor (units², 250 m²) or a mapped storey count to stand up. */
-const MIN_UNTAGGED_AREA = 10;
-/** Building kinds that never stand up: outbuildings and structures without walls worth folding. */
-const NEVER_RAISED = new Set(['garage', 'garages', 'shed', 'kiosk', 'roof', 'carport', 'service', 'toilets']);
-/** Footprints with more corners than this are printed flat (prism folds of very ragged outlines look messy). */
-const MAX_RAISED_CORNERS = 40;
+/** Roofs without walls (a carport, a canopy): printed from above, and the walker goes under them. */
+const OPEN = new Set(['roof', 'carport']);
+/** Outbuildings: one low storey. */
+const LOW = new Set(['garage', 'garages', 'shed', 'kiosk', 'service', 'toilets', 'hut']);
+/** Footprints this small (units², 4 = 100 m²) are a storey high; untagged ones up to MID_AREA (250 m²) two. */
+const SMALL_AREA = 4;
+const MID_AREA = 10;
+/** Blocks without a storey count: Nørrebro's usual five or six. */
+const USUAL_STOREYS = [5, 6];
+
+/** A stable 0..1 number from a building's id, so its guessed height is the same on every load. */
+function idNoise(id) {
+  let h = 2166136261;
+  for (const ch of String(id)) h = Math.imul(h ^ ch.charCodeAt(0), 16777619);
+  return (h >>> 0) / 4294967296;
+}
+
+/** How many storeys a building has: mapped, or guessed from what it is and how big. */
+export function storeysOf({ id, kind, levels }, area) {
+  if (levels) return levels;
+  if (LOW.has(kind) || area < SMALL_AREA) return 1;
+  if (kind === 'yes' && area < MID_AREA) return 2;
+  return USUAL_STOREYS[Math.floor(idNoise(id) * USUAL_STOREYS.length)];
+}
 
 export const drawnHalf = (widthMetres) => (widthMetres * SCALE * TOY.streetWiden) / 2;
 
@@ -79,6 +98,42 @@ export function axisOf(pts) {
 }
 const box = (pts) => { const b = boundsOf(pts); return [b.x0, b.z0, b.x1, b.z1]; };
 
+/** Ways mapped beside a road as their own line: a sidewalk or a cycle track drawn as a footway or a cycleway. */
+const SIDE_KINDS = new Set(['footway', 'cycleway', 'path']);
+const SIDEPATH_REACH = 1.2; // units beyond a road's drawn edge that a parallel way counts as running along it
+const SIDEPATH_SHARE = 0.7; // ...for at least this share of its length
+
+/**
+ * Mark (sidepath: true) the footways and cycleways that run along a road, a few metres out, as OpenStreetMap often
+ * maps Copenhagen's sidewalks and cycle tracks: the road's own sides (sidesOf) already draw them, true to the widened
+ * street, so drawing the separate line too would put a second cycle track or sidewalk beside it, off by the widening.
+ */
+function markSidepaths(streets) {
+  const roads = streets.filter((r) => r.sides);
+  for (const s of streets) {
+    if (!SIDE_KINDS.has(s.kind)) continue;
+    let along = 0;
+    let total = 0;
+    for (let i = 0; i < s.pts.length - 1; i++) {
+      const [a, b] = [s.pts[i], s.pts[i + 1]];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 1e-6) continue;
+      const [ux, uz] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      const [mx, mz] = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      total += L;
+      const beside = roads.some((r) => r.pts.some((p, k) => {
+        const q = r.pts[k + 1];
+        if (!q) return false;
+        const R = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1;
+        if (Math.abs(ux * (q[0] - p[0]) / R + uz * (q[1] - p[1]) / R) < 0.9) return false; // not parallel
+        return segmentDistance(mx, mz, p, q) < r.half + SIDEPATH_REACH;
+      }));
+      if (beside) along += L;
+    }
+    if (total > 0 && along / total >= SIDEPATH_SHARE) s.sidepath = true;
+  }
+}
+
 /**
  * @param raw a packed tile
  * @param ctx { landmarkIds: Set, insideSite(pts) -> boolean }
@@ -90,16 +145,19 @@ export function prepareTile(raw, { landmarkIds, insideSite }) {
     if (signedArea(pts) > 0) pts = pts.slice().reverse();
     if (insideSite(pts)) continue;
     const area = Math.abs(signedArea(pts));
-    const bigEnough = area >= MIN_RAISED_AREA && (b.kind !== 'yes' || b.levels || area >= MIN_UNTAGGED_AREA);
     const landmark = landmarkIds.has(b.id);
-    const raised = !landmark && bigEnough && !NEVER_RAISED.has(b.kind) && pts.length <= MAX_RAISED_CORNERS;
-    buildings.push({ type: 'building', id: b.id, kind: b.kind, levels: b.levels, name: b.name, pts, box: box(pts), area, raised, landmark });
+    const open = OPEN.has(b.kind);
+    // every building with walls stands up when near, so what the walker bumps into is always there to see; a
+    // landmark stands as its own piece (a church), an open roof stays printed
+    const raised = !landmark && !open;
+    buildings.push({ type: 'building', id: b.id, kind: b.kind, levels: b.levels ?? null, storeys: storeysOf(b, area), name: b.name, pts, box: box(pts), area, raised, open, landmark });
   }
   const streets = raw.streets.map((s) => {
     const pts = s.pts.map(toUnits);
     const half = drawnHalf(s.width);
     return { type: 'street', id: s.id, name: s.name, kind: s.kind, width: s.width, pts, box: box(pts), half, sides: sidesOf(s) };
   });
+  markSidepaths(streets);
   const areas = raw.areas.filter((a) => a.kind !== 'cemetery').map((a) => {
     const pts = a.pts.map(toUnits);
     return { type: 'area', id: a.id, kind: a.kind, name: a.name, sport: a.sport ?? null, of: a.of ?? null, pts, box: box(pts), axis: axisOf(pts) };

@@ -41,13 +41,13 @@ the easiest way to work on a drawing.
 | **Trees** | A **slotted cross**: two cards through each other, so a tree has volume from any angle. The silhouette comes from the kit's tree shape, tuned per species in `SHAPE` (round, broad, column, slender, small) and coloured in `LOOK` (leaf, trunk, berries). Species and heights are in `core/trees.js`. Each species is printed in 5 variants, and all the trees in the game are drawn together as instances, so 200 trees cost a few dozen draw calls. | `pieces/trees.js`, `world/trees.js` |
 | **Bench, lamp, tap** | Drawn cards. The bench (`parkBench`) is a Copenhagen park bench: dark green cast-iron ends with scrolled armrests, hardwood slats with grain and screws. | `pieces/props.js` |
 | **Bin, bus stop, traffic light, picnic table, flagpole, crossing sign** | Drawn cards (`drawnPiece`). | `pieces/kids.js` |
-| **Bike rack** | A drawn card with three parked bikes. | `pieces/street.js` (`bikeRack`) |
+| **Bike rack** | A drawn card: a galvanised steel rack with four parked city bikes in a staggered row, each its own colour, some with a basket or a pannier. The bikes are the cyclists' bike (`drawBike`), drawn at rack scale with bolder frames. | `pieces/street.js` (`bikeRack`, `drawBike`) |
 | **Signs** | Drawn cards with real lettering: corner signs with street names, fingerposts with distances, landmark flags. | `pieces/signs.js`, `pieces/landmarks.js`, `pieces/lettering.js` |
 | **Parked cars** | The only pieces built as small boxes: two side cards, a bonnet and a roof per car. Five kinds (`SHAPES`: hatchback, estate, saloon, small car, van with a livery stripe) in the common colours; the kind comes from the parking spot, so the 3D car and its print on the street agree. Side details: wheel arches, hub caps, door seams, handles, bumpers, a mirror. One template per kind and colour, made when first needed, drawn as instances. Far off they are printed flat on the street. | `pieces/cars.js`, `world/cars.js` |
 | **Playgrounds, sport** | Drawn cards: swings, slide, climber, seesaw, basket swing, springy, roundabout, playhouse, goals, hoops, table tennis, ramp. | `pieces/playground.js`, `pieces/kids.js` |
 | **Graves** | Drawn headstones in 14 variants; notable graves are taller, with a name. | `pieces/graves.js` |
-| **Walls, hedges, fences** | A **prism fold**: a long low box made of folding panels (`placeRun`), painted brick, hedge or railings. | `pieces/walls.js`, `fencePaint` in `pieces/kids.js` |
-| **Apartment blocks** | A prism fold of the building's real footprint (simplified to its convex outline), as tall as its storeys. The facade print (windows, ground floor, lit windows) comes from `facadePaint`. | `pieces/buildings.js` |
+| **Walls, hedges, fences** | A **prism fold**: a long low box made of folding panels (`placeRun`), painted brick, hedge or railings. Every fence, hedge and wall OpenStreetMap maps stands this way (`core/plan/barriers.js`). | `pieces/walls.js`, `fencePaint` in `pieces/kids.js` |
+| **Buildings** | Prism folds on the building's real footprint, cut into convex parts (`core/map/convex.js`) so L-shapes and courtyards keep their shape, as tall as its storeys. Blocks get a printed facade (windows, ground floor, lit windows: `facadePaint`); outbuildings a storey high get a brick or render wall with a door (`lowPaint`). | `pieces/buildings.js` |
 | **Shopfronts** | A drawn card on the facade with the shop's real name, coloured by type (food, shop, school, culture, everyday). Each shop's look comes from its name: frame colour, one to three panes, the door left or right with a fanlight and house number, a striped or scalloped awning or a hanging sign, goods in the window by type (bread, books, children's drawings, shelves, clothes), and sometimes an A-board or a plant pot. | `pieces/shopfront.js` |
 | **Church, chapel, sheds** | Prism folds (nave and tower with pyramid roofs; the chapel as a box fold with gables). | `pieces/landmarks.js`, `pieces/chapel.js`, `pieces/props.js` |
 | **Crows, squirrels** | Drawn cards, animated by the kit's paper-life (pecking, darting). | `pieces/critters.js` |
@@ -63,5 +63,5 @@ the easiest way to work on a drawing.
 - **The paper itself** (texture, edges, fold, shadows) is the vendored kit in `vendor/papercraft/`; change it with
   care, since every piece uses it.
 
-The flat style (`?style=flat`) draws the same things as simple 2D symbols in `src/styles/flat/index.js`, if a piece
+The flat style (`?style=flat`) draws the same things as simple 2D symbols in `src/styles/flat/things.js`, if a piece
 also needs a flat version.

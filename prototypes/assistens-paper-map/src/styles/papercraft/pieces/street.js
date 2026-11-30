@@ -7,27 +7,43 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 
 const D = P2.draw2;
 const TYRE = '#2b2b2b';
-const RIM = '#f1e9d8';
 const FRAME = '#3a3a36';
 const BIKE_COLOURS = ['#c4523a', '#2c3a5a', '#e8b93a', '#5f9a48', '#7a4a8a'];
 
+/**
+ * A Copenhagen bike rack: a galvanised steel rack, a long rail on low hoops, with four city bikes parked in it in a
+ * staggered row, each its own colour, some with a basket or a pannier (drawBike, at rack scale). Standing on y = 0,
+ * about 0.85 tall (BASE.bikeRack in settings.js).
+ */
 export const bikeRack = () => P2.drawnPiece((g, ink) => {
-  for (let k = 0; k < 3; k++) {
-    const x = -1.0 + k * 1.0;
-    g.fillStyle = ink(TYRE); // wheels, resting on the rack's ground strip
-    D.ell(g, x - 0.34, 0.32, 0.3, 0.3);
-    D.ell(g, x + 0.34, 0.32, 0.3, 0.3);
-    g.fillStyle = ink(BIKE_COLOURS[k]); // frame, handlebars, saddle post
-    D.poly(g, [[x - 0.34, 0.32], [x - 0.04, 0.64], [x + 0.34, 0.32], [x + 0.24, 0.32], [x - 0.04, 0.54], [x - 0.24, 0.32]]);
-    D.rect(g, x - 0.1, 0.5, 0.07, 0.28);
-    D.rect(g, x + 0.1, 0.36, 0.07, 0.44);
-    g.fillStyle = ink(RIM, 'print');
-    D.ell(g, x - 0.34, 0.32, 0.13, 0.13);
-    D.ell(g, x + 0.34, 0.32, 0.13, 0.13);
-  }
+  const r = P2.rng(4417);
+  const STEEL = '#a9adae';
+  const looks = [
+    { colour: '#2c3a5a', stepThrough: true, front: 'basket', back: 'rack' },
+    { colour: '#c4523a', stepThrough: false, front: 'none', back: 'bag' },
+    { colour: '#e6dcc4', stepThrough: true, front: 'none', back: 'rack' },
+    { colour: '#5f9a48', stepThrough: true, front: 'basket', back: 'bag' },
+  ];
+  // the rack: a ground strip, hoops for the front wheels, the rail along the top
   g.fillStyle = ink('#8a8a86');
-  D.rect(g, -1.5, 0, 3.0, 0.08);
-}, { w: 3.5, h: 0.95, name: 'bike rack' });
+  D.rect(g, -1.95, 0, 3.9, 0.05);
+  g.fillStyle = ink(STEEL);
+  for (let k = 0; k < 4; k++) {
+    const x = -1.25 + k * 0.84;
+    D.rect(g, x - 0.025, 0, 0.05, 0.3);
+  }
+  D.rect(g, -1.75, 0.27, 3.5, 0.045, 0.02);
+  // the bikes, back to front, each a little lower and further right: a row parked nose into the rack
+  looks.forEach((look, k) => {
+    g.save();
+    g.translate(-1.3 + k * 0.86, 0.02);
+    g.scale(0.6, 0.6);
+    drawBike(g, ink, { ...look, r, bold: 1.7 });
+    g.restore();
+  });
+  g.fillStyle = ink(P2.shade(STEEL, 0.25), 'print'); // the rail's shine, in front of the wheels
+  D.rect(g, -1.75, 0.3, 3.5, 0.012);
+}, { w: 4.0, h: 0.95, res: 140, name: 'bike rack' });
 
 /** A thick straight stroke from (x0, y0) to (x1, y1), as a polygon (so it cuts and prints like any other part). */
 function bar(g, x0, y0, x1, y1, w) {
@@ -36,32 +52,15 @@ function bar(g, x0, y0, x1, y1, w) {
   D.poly(g, [[x0 + nx, y0 + ny], [x1 + nx, y1 + ny], [x1 - nx, y1 - ny], [x0 - nx, y0 - ny]]);
 }
 
-const COATS = ['#2c3a5a', '#b4432f', '#4f6b4c', '#d9a33a', '#6b3f6e', '#2f3236', '#8fb3c9', '#c98a5a'];
-const TROUSERS = ['#2b2a2e', '#3a4a66', '#5a4a3c', '#24303a'];
-const SKIN = ['#f1d9b8', '#e2bb94', '#b98a64', '#8a5e40'];
-const HAIR = ['#5a3a26', '#2a1f18', '#c9a05a', '#8a4a2a', '#d8d0c4'];
-
 /**
- * A Copenhagen cyclist, sitting upright on a city bike (printed facing right; it is flipped to ride left). The seed
- * picks the look: the bike's colour and frame (step-through or crossbar), a front basket or a child seat on the
- * rack, the coat, a scarf, a helmet, a knitted hat or bare hair. The bike has mudguards, spoked wheels, a chain guard,
- * a dynamo lamp, upright bars and a sprung leather saddle; the rider has two legs on the pedals and a hand on the bars.
+ * A Copenhagen city bike, side on, front to the right, standing on y = 0 (wheels of radius 0.34; about 1.3 tall at the
+ * bars): spoked wheels, mudguards, a step-through or crossbar frame, chain guard, rear rack, leather saddle, upright
+ * bars, a dynamo lamp, the crank with both pedals, and what it carries (front: 'basket' | 'none'; back: 'rack' | 'bag'
+ * | 'child'). r: a random stream for the small choices. Returns where a rider sits and reaches: { seat, headTube, pA,
+ * pB } (pA the front pedal, pB the back one). bold thickens the frame and mudguards for a bike drawn small.
  */
-export const cyclist = (seed) => P2.drawnPiece((g, ink) => {
-  const r = P2.rng(seed * 7919 + 13);
+export function drawBike(g, ink, { colour, stepThrough = true, front = 'none', back = 'rack', r = Math.random, bold = 1 }) {
   const pick = (a) => a[Math.floor(r() * a.length)];
-  const bike = pick(BIKE_COLOURS.concat(['#2f3236', '#e6dcc4']));
-  const coat = pick(COATS);
-  const trousers = pick(TROUSERS);
-  const skin = pick(SKIN);
-  const hair = pick(HAIR);
-  const stepThrough = r() < 0.5;
-  const front = r() < 0.45 ? 'basket' : 'none';
-  const back = r() < 0.25 ? 'child' : r() < 0.5 ? 'bag' : 'rack';
-  const head = r() < 0.4 ? 'helmet' : r() < 0.6 ? 'hat' : 'hair';
-  const scarf = r() < 0.5 ? pick(['#b4432f', '#d9a33a', '#e6dcc4', '#4f6b4c']) : null;
-  const helmet = pick(['#2f3236', '#c4523a', '#e6dcc4', '#2c4a6e']);
-
   const R = [-0.56, 0.36]; // rear and front hubs, and the wheels' radius
   const F = [0.6, 0.36];
   const WR = 0.34;
@@ -83,15 +82,15 @@ export const cyclist = (seed) => P2.drawnPiece((g, ink) => {
     D.ell(g, x, y, 0.035, 0.035);
   }
   // mudguards over both wheels
-  g.fillStyle = ink(bike);
+  g.fillStyle = ink(colour);
   for (const [x, y] of [R, F]) {
     const arc = [];
     for (let k = 0; k <= 10; k++) { const a = Math.PI * (0.05 + 0.75 * (k / 10)) + (x > 0 ? -0.15 : 0.15); arc.push([x + Math.cos(a) * (WR + 0.035), y + Math.sin(a) * (WR + 0.035)]); }
-    for (let k = 10; k >= 0; k--) { const a = Math.PI * (0.05 + 0.75 * (k / 10)) + (x > 0 ? -0.15 : 0.15); arc.push([x + Math.cos(a) * (WR + 0.075), y + Math.sin(a) * (WR + 0.075)]); }
+    for (let k = 10; k >= 0; k--) { const a = Math.PI * (0.05 + 0.75 * (k / 10)) + (x > 0 ? -0.15 : 0.15); arc.push([x + Math.cos(a) * (WR + 0.035 + 0.04 * bold), y + Math.sin(a) * (WR + 0.035 + 0.04 * bold)]); }
     D.poly(g, arc);
   }
   // the frame: down tube (low on a step-through), seat tube, stays, fork, and the crossbar on a gents' bike
-  const fw = 0.055;
+  const fw = 0.055 * bold;
   bar(g, headTube[0], headTube[1], crank[0], crank[1] + (stepThrough ? 0.08 : 0), fw);
   if (stepThrough) bar(g, crank[0], crank[1] + 0.08, crank[0] + 0.02, crank[1], fw);
   else bar(g, headTube[0] - 0.02, headTube[1] - 0.02, seat[0] + 0.05, seat[1] - 0.16, fw);
@@ -100,7 +99,7 @@ export const cyclist = (seed) => P2.drawnPiece((g, ink) => {
   bar(g, seat[0] + 0.03, seat[1] - 0.16, R[0], R[1], fw * 0.8); // seat stay
   bar(g, headTube[0], headTube[1] + 0.06, F[0], F[1], fw); // fork
   // chain guard
-  g.fillStyle = ink(stepThrough ? bike : '#2f3236');
+  g.fillStyle = ink(stepThrough ? colour : '#2f3236');
   D.poly(g, [[crank[0] + 0.06, crank[1] + 0.07], [R[0] + 0.02, R[1] + 0.06], [R[0] - 0.02, R[1] - 0.02], [crank[0] + 0.03, crank[1] - 0.07]]);
   // the rack over the rear wheel, the saddle on its post, the stem and the upright bars
   g.fillStyle = ink(FRAME);
@@ -144,6 +143,37 @@ export const cyclist = (seed) => P2.drawnPiece((g, ink) => {
     g.fillStyle = ink(pick(['#c4523a', '#e8b93a', '#5f9a48']));
     D.ell(g, R[0] - 0.09, R[1] + 0.96, 0.1, 0.06);
   }
+
+  return { seat, headTube, pA, pB };
+}
+
+const COATS = ['#2c3a5a', '#b4432f', '#4f6b4c', '#d9a33a', '#6b3f6e', '#2f3236', '#8fb3c9', '#c98a5a'];
+const TROUSERS = ['#2b2a2e', '#3a4a66', '#5a4a3c', '#24303a'];
+const SKIN = ['#f1d9b8', '#e2bb94', '#b98a64', '#8a5e40'];
+const HAIR = ['#5a3a26', '#2a1f18', '#c9a05a', '#8a4a2a', '#d8d0c4'];
+
+/**
+ * A Copenhagen cyclist, sitting upright on a city bike (printed facing right; it is flipped to ride left). The seed
+ * picks the look: the bike's colour and frame (step-through or crossbar), a front basket or a child seat on the
+ * rack, the coat, a scarf, a helmet, a knitted hat or bare hair. The bike has mudguards, spoked wheels, a chain guard,
+ * a dynamo lamp, upright bars and a sprung leather saddle; the rider has two legs on the pedals and a hand on the bars.
+ */
+export const cyclist = (seed) => P2.drawnPiece((g, ink) => {
+  const r = P2.rng(seed * 7919 + 13);
+  const pick = (a) => a[Math.floor(r() * a.length)];
+  const bike = pick(BIKE_COLOURS.concat(['#2f3236', '#e6dcc4']));
+  const coat = pick(COATS);
+  const trousers = pick(TROUSERS);
+  const skin = pick(SKIN);
+  const hair = pick(HAIR);
+  const stepThrough = r() < 0.5;
+  const front = r() < 0.45 ? 'basket' : 'none';
+  const back = r() < 0.25 ? 'child' : r() < 0.5 ? 'bag' : 'rack';
+  const head = r() < 0.4 ? 'helmet' : r() < 0.6 ? 'hat' : 'hair';
+  const scarf = r() < 0.5 ? pick(['#b4432f', '#d9a33a', '#e6dcc4', '#4f6b4c']) : null;
+  const helmet = pick(['#2f3236', '#c4523a', '#e6dcc4', '#2c4a6e']);
+
+  const { seat, headTube, pA, pB } = drawBike(g, ink, { colour: bike, stepThrough, front, back, r });
 
   // the rider: the far leg (back pedal) a little darker, the body, the near leg, the arm to the bars, the head
   g.fillStyle = ink(P2.shade(trousers, -0.2));

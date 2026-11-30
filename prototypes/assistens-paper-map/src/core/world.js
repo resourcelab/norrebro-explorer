@@ -49,7 +49,8 @@ import { SOLID } from './solid.js';
 import { KINDS, KIND_CATEGORY } from './kinds.js';
 import { rng, seedOf } from './random.js';
 import { planStreetTrees, planPlaygrounds, planCornerSigns, freeGround } from './plan/neighbourhood.js';
-import { planPlaygroundKit, planSchoolyards, planPitchKit, planFences } from './plan/play.js';
+import { planPlaygroundKit, planSchoolyards, planPitchKit } from './plan/play.js';
+import { planBarriers } from './plan/barriers.js';
 import { planStreetFurniture, planCrossings, onRoad } from './plan/street.js';
 import { planParking } from './plan/parking.js';
 import { keepWayClear } from './plan/walkway.js';
@@ -86,7 +87,7 @@ export function describeTile(tile, inRegion) {
   const playgroundKit = planPlaygroundKit(t, playgrounds);
   const schoolyards = planSchoolyards(t);
   const pitchKit = planPitchKit(t);
-  const fences = planFences(t);
+  const fences = planBarriers(t);
   const furniture = planStreetFurniture(t);
   const crossings = planCrossings(t);
   const parking = planParking({ ...t, crossings });
@@ -100,7 +101,7 @@ export function describeTile(tile, inRegion) {
     const [x0, z0, x1, z1] = b.box;
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
     if (x < tile.rect.x0 || x >= tile.rect.x1 || z < tile.rect.z0 || z >= tile.rect.z1 || !inRegion(x, z)) continue;
-    add('block', { x, z, pts: b.pts, levels: b.levels, buildingId: b.id });
+    add('block', { x, z, pts: b.pts, levels: b.storeys, low: b.storeys <= 1, buildingId: b.id });
   }
   for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'street' });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {
@@ -109,7 +110,7 @@ export function describeTile(tile, inRegion) {
   const KIT = { goal: SOLID.goal, hoop: SOLID.hoop, table: SOLID.table, ramp: SOLID.ramp };
   for (const e of [...pitchKit, ...schoolyards.kit.filter((k) => k.sport)]) add('sport-kit', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, solid: KIT[e.kind] });
   for (const f of schoolyards.flagpoles) add('flagpole', { x: f.x, z: f.z, name: f.name, solid: SOLID.flagpole });
-  for (const f of fences) add('fence', { x: f.x, z: f.z, a: f.a, b: f.b, style: f.style }); // decoration: gates are rarely mapped
+  for (const f of fences) add('fence', { x: f.x, z: f.z, a: f.a, b: f.b, style: f.style, run: { a: f.a, b: f.b, half: f.half } }); // stops him: open where a way passes
   for (const r of furniture.racks) add('bike-rack', { x: r.x, z: r.z, yaw: r.yaw, solid: SOLID.rack });
   for (const b of furniture.benches) add('bench', { x: b.x, z: b.z, yaw: b.yaw, solid: SOLID.bench });
   for (const b of furniture.bins) add('bin', { x: b.x, z: b.z, solid: SOLID.bin });

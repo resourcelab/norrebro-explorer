@@ -6,7 +6,7 @@
 // home address out of the game altogether.
 //   kind: school | church | park | bakery | playground (for the picker's icon)
 export const HOME_PLACES = [
-  { id: 'norrebro-park-skole', name: 'Ved Nørrebro Park Skole', en: 'by Nørrebro Park Skole', kind: 'school', lonLat: [12.54565, 55.690221] },
+  { id: 'norrebro-park-skole', name: 'Ved Nørrebro Park Skole', en: 'by Nørrebro Park Skole', kind: 'school', lonLat: [12.545611, 55.690218] },
   { id: 'blaagaards-skole', name: 'Ved Blågårds Skole', en: 'by Blågårds Skole', kind: 'school', lonLat: [12.551291, 55.688159] },
   { id: 'stenurten', name: 'Ved børnehaven Stenurten', en: 'by Stenurten kindergarten', kind: 'school', lonLat: [12.545347, 55.687734] },
   { id: 'hellig-kors', name: 'Ved Hellig Kors Kirke', en: 'by Hellig Kors church', kind: 'church', lonLat: [12.551549, 55.687407] },

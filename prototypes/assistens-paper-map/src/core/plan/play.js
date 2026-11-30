@@ -1,5 +1,5 @@
 /**
- * Where children play: playground equipment, schoolyards, the kit on sports pitches, and the fences round them.
+ * Where children play: playground equipment, schoolyards and the kit on sports pitches (their fences: plan/barriers.js).
  * Planned per tile like the other neighbourhood rules (see plan/neighbourhood.js for the context `t`), from what
  * OpenStreetMap maps, filled in where it maps less than is really there:
  *
@@ -11,10 +11,9 @@
  *                Colleges and academies are left as they are.
  *   pitches      goals at the ends of a football pitch, hoops on a basketball court, a table on a table-tennis
  *                pitch, a ramp at a skate spot (from the pitch's mapped sport and its long axis).
- *   fences       mapped fences, hedges and walls along those places stand up; others (back yards) don't.
  */
 import { SCALE } from '../../config.js';
-import { inPolygon, polylineDistance, centroid, splitRuns } from '../map/math.js';
+import { inPolygon, polylineDistance, centroid } from '../map/math.js';
 import { SOLID } from '../solid.js';
 import { freeGround } from './neighbourhood.js';
 import { onRoad } from './street.js';
@@ -167,24 +166,6 @@ export function planPitchKit(t) {
     else if (sports.includes('basketball') && length > 2) ends(0.6, 'hoop');
     else if (sports.includes('table_tennis') && freeGround(t, x, z, 0.3)) out.push({ x, z, kind: 'table', yaw: Math.atan2(-Math.sin(angle), Math.cos(angle)) });
     else if (sports.includes('skateboard') && freeGround(t, x, z, 0.3)) out.push({ x, z, kind: 'ramp', yaw: 0 });
-  }
-  return out;
-}
-
-/**
- * Mapped fences, hedges and walls round playgrounds, schoolyards and pitches, cut into straight runs. A run belongs to
- * the tile its middle is in. Returns [{ a, b, x, z, style }].
- */
-export function planFences(t) {
-  const places = t.tile.areas.filter((a) => ['playground', 'schoolyard', 'pitch'].includes(a.kind));
-  const out = [];
-  for (const b of t.tile.barriers) {
-    for (const [a, c] of splitRuns(b.pts, { maxLen: 3 })) {
-      const [mx, mz] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
-      if (!owns(t.tile, mx, mz) || !t.inRegion(mx, mz) || t.tile.index.buildingAt(mx, mz, 0.1) || onRoad(t.tile.index, mx, mz)) continue;
-      if (!places.some((p) => inPolygon(mx, mz, p.pts) || edgeDistance(mx, mz, p.pts) < 1.2)) continue;
-      out.push({ a, b: c, x: mx, z: mz, style: b.kind });
-    }
   }
   return out;
 }

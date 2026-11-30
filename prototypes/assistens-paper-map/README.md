@@ -16,11 +16,18 @@ street you are on.
 
 ## Find your way home
 
-The game opens as a free walk. The **🏠 Find vej hjem** button in the corner starts a round: type your address (or
-pick a place you know: your school, a church, a park, a bakery, the big playground, `src/data/home-places.js`),
-choose how hard, and the game drops you at one of those known places a walk away. You walk home by reading the
-streets: street signs, shops, steeples, the playground you pass. *Stop* on the card, or *Gå rundt · Explore* at the
-end, goes back to the free walk.
+The game opens on a **first screen**: what the game is, and two ways to play it, *Find vej hjem* or *Gå på
+opdagelse · Explore*, with the rules and the keys the first time. Nothing else shows until you choose (no place
+cards, no hints). *Find vej hjem* (also the 🏠 button in the corner, any time) opens the setup card: **pick a place
+you know** first (your school, a church, a park, a bakery, the big playground: `src/data/home-places.js`), or type
+your own address, choose how hard, and the game drops you at another of those places a walk away. You walk home by
+reading the streets: street signs, shops, steeples, the playground you pass.
+
+**The rules**, said the same on the first screen and the setup card (`src/ui/round/rules.js`): you win when you reach
+home 🏠; you get three stars, and each peek at the map or arrow costs one (you always keep one); crossing at the zebra
+crossings earns the *Sikker fodgænger · Safe walker* badge; there is no time limit and you can't lose; *Stop* ends
+the walk without stars (it asks first), so you can explore or try again. During the walk the card shows the stars
+still to win, a tip at the start, and *Du er næsten hjemme · Almost home* when you are close.
 
 - **Addresses:** the map knows the address points OpenStreetMap carries for the area (`world/addresses.json`, from
   `tools/import-osm.mjs`), so there is no geocoder and nothing is sent anywhere. Suggestions appear as you type; å/ø/æ
@@ -37,9 +44,9 @@ end, goes back to the free walk.
 - **Crossing roads:** stepping onto a road away from a zebra crossing shows a nudge to cross at the crossing; a walk
   home without one earns the *Sikker fodgænger · Safe walker* badge.
 - **Home:** stars, the time, how far you walked against as the crow flies, and the route you took drawn on a map.
-- **Privacy:** the address is kept only in the browser (`localStorage`), to fill the card in next time; *Glem min
-  adresse · Forget my address* clears it. It is never sent or stored anywhere else.
-- The game logic is `src/core/round.js` (headless, tested in `tests/round.test.mjs`); the screens are `src/ui/round.js`.
+- **Privacy:** the address or place is kept only in the browser (`localStorage`), to fill the card in next time; *Glem
+  mit valg · Forget my choice* clears it. It is never sent or stored anywhere else.
+- The game logic is `src/core/round.js` (headless, tested in `tests/round.test.mjs`); the screens are `src/ui/round/`.
 
 ## Finding your way
 
@@ -166,14 +173,17 @@ src/
 │   ├── sites/assistens.js   the cemetery from OpenStreetMap: outline, paths, walls, gates, trees, benches, graves
 │   ├── landmarks.js         churches, flags and far places to steer by (longitude, latitude); point playgrounds
 │   ├── places.js            what to call shops and other places, by type (Danish · English)
+│   ├── home-places.js       the places a child can pick as home in Find vej hjem
 │   └── notable-graves.js    who rests where (label text)
 ├── core/                    the game: no graphics, no style
 │   ├── geo.js               the world frame: longitude/latitude ↔ metres ↔ units (the only place that projects)
 │   ├── world/               tiles: store (load, unload), features (packed data → units), spatial index, loaders
-│   ├── map/                 math, landmarks, the walk rules
+│   ├── map/                 math, sides (offset lines, bands along a street), convex parts of footprints, landmarks,
+│   │                        the walk rules
 │   ├── plan/                where things stand (seeded), per tile: neighbourhood (trees, playgrounds, corner signs),
-│   │                        play (equipment, schoolyards, pitches, fences), street (furniture, crossings), shops;
-│   │                        and for the whole map, wayfinding (fingerposts, cycle routes)
+│   │                        play (equipment, schoolyards, pitches), barriers (every mapped fence, hedge and wall),
+│   │                        street (furniture, crossings), parking, shops, walkway (keeps sidewalks and cycle
+│   │                        tracks clear); and for the whole map, wayfinding (fingerposts, cycle routes)
 │   ├── sites/               places with their own plan, laid over the tiles: assistens/ (map, plan, things)
 │   ├── world.js             the world as things (the contract with the styles): per tile, per site, always there
 │   ├── kinds.js             every kind of thing and its category (a style draws unknown kinds by category)
@@ -181,7 +191,9 @@ src/
 │   ├── game.js              the game: world, streaming, step and state, attach(style), game.map for drawing
 │   ├── input.js             keyboard → intent (and a scripted input for tests)
 │   ├── movement.js          walking: acceleration, turning, sliding along walls
-│   ├── colliders.js         collision: the map's rules plus round solid things
+│   ├── colliders.js         collision: the map's rules plus solid things (round ones, and runs: fences, walls)
+│   ├── round.js             Find vej hjem: homes, levels, the walk, peeks, arrows, stars
+│   ├── address.js           addresses typed the way children type, found on the map
 │   ├── nearby.js            which things are near the walker
 │   ├── traffic.js           the cyclists
 │   ├── places.js            which place and street you are at
@@ -192,11 +204,16 @@ src/
 │   ├── papercraft/          the pop-up paper diorama
 │   │   ├── index.js         the style: harness in drive mode, build, near/far, zoom
 │   │   ├── settings.js      palette, camera and lens per zoom, build budget
-│   │   ├── world/           printed ground, paper pieces per kind (build.js), presenter (near/far in paper),
-│   │   │                    camera, popup, paper-life
+│   │   ├── world/           printed ground (neighbourhood, streets, site), paper pieces per kind (build.js),
+│   │   │                    presenter (near/far in paper), cut-away, trees and cars as instances, camera, popup,
+│   │   │                    footsteps, paper-life
 │   │   └── pieces/          how each kind looks: trees, graves, walls, chapel, blocks, churches, signs, playground…
-│   └── flat/index.js        the flat top-down map (2D canvas)
-└── ui/                      overlays for every style: minimap + compass + home, place label, street sign, zoom button
+│   └── flat/                the flat top-down map (2D canvas): index (the style), painter (canvas and projection),
+│                            ground, things, labels, walker, colours
+├── ui/                      overlays for every style: minimap + compass + home, place label, street sign, zoom
+│   │                        button, sound button
+│   └── round/               Find vej hjem's screens: intro, setup, hud, finish, rules, saved choice
+└── workbench/               the asset workbench: every paper piece on its own (catalogue, layout, 3D bench, prints)
 world/                       the packed world (generated by npm run pack-world, not committed)
 tests/
 ├── helpers.mjs              the world from disk, a headless game with a null style
@@ -205,7 +222,10 @@ tests/
 ├── wayfinding.test.mjs      landmarks, corner signs, fingerposts, cyclists, wider streets, the overview
 ├── shops.test.mjs           shopfronts on street facades, not overlapping; "where am I" names the shop; toy scale
 ├── styles.test.mjs          every style draws every kind (or falls back by category); the styles index
-└── placement.test.mjs       nothing in a building, on a road, in water or on another thing; kit by size and sport
+├── placement.test.mjs       nothing in a building, on a road, in water or on another thing; kit by size and sport
+├── walkway.test.mjs         sidewalks and cycle tracks exist, nothing closes them, every sidewalk can be reached
+├── round.test.mjs           Find vej hjem: homes, addresses, walks, peeks, arrows, stars
+└── register.test.mjs        trees, benches and bins where the city's register has them
 tools/capture.py             headless review screenshots, any style (window.__capture)
 tools/audit.mjs              placement audit (the same checks as placement.test.mjs, listed per kind)
 vendor/papercraft/           the papercraft kit (MIT, see its README for the local changes, including drive mode)
@@ -257,9 +277,10 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
     bench is drawn twice life size); cemetery benches face the nearest path, street benches the street.
   - **Bike racks** run along the kerb beside their spot, as long as their places need.
   - **Parked cars** along each registered parking stretch: the register's count of spaces, along the kerb or at its
-    marked angle (45°, 60°, 75°, 90°), about four in five spaces taken, across the street as far out as the stretch
-    lies (stretched like the drawn street). None in junctions or on crossings. Cars are a little over life size, so
-    they fit the real spaces.
+    marked angle (45°, 60°, 75°, 90°), about four in five spaces taken, against the kerb on the stretch's side (or in
+    a row down the middle where the register puts one on a wide street). A lane is always left free down the middle:
+    an angled row that would block a narrow street parks along the kerb instead. None in junctions or on crossings.
+    Cars are a little under life size (`TOY.car`), in five kinds (hatchback, estate, saloon, small car, van).
   - Measured against the register (`npm test`, tests/register.test.mjs): about 90 % of its trees and over 80 % of its
     benches and bins have their game piece within 5 m. Racks moved off the parking lane onto the pavement are further.
 - Ordinary grave plots are still placed procedurally (a staggered grid between the real trees, benches and paths);
@@ -267,8 +288,13 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
 - Compressed: 1 world unit = 5 m; paths are drawn wider than life so the toy-scale walker fits.
 - The chapel is a generic Danish chapel, not a likeness.
 - Round the walls (about 860 × 870 m): every street, building footprint, park, pitch and playground from OpenStreetMap.
-  Blocks stand up on their real footprints when you are near (courtyards are filled in; height from the mapped storeys,
-  else 5–6). Facades, colours and playground equipment are generic.
+  **Everything the walker can bump into stands up**: every building with walls is a block on its real footprint,
+  folded in convex parts so L-shapes, U-shapes and courtyards keep their shape (`core/map/convex.js`); height from the
+  mapped storeys, else guessed (outbuildings and footprints under 100 m² one storey, small untagged ones two, blocks
+  5–6). Open roofs (carports) stay printed, and the walker goes under them. Every mapped fence, hedge and wall stands
+  as a run and stops him, open where a street, sidewalk or path passes (that is where the gate is). Footways and
+  cycleways mapped along a road are drawn by the road's own sidewalks and cycle tracks, not twice. Facades, colours
+  and playground equipment are generic.
 
 ## Credits
 

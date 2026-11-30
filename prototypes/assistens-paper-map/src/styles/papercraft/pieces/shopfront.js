@@ -6,7 +6,8 @@
  */
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { letter, textWidth } from './lettering.js';
-import { convexHull, segmentDistance } from '../../../core/map/math.js';
+import { segmentDistance, signedArea } from '../../../core/map/math.js';
+import { simplifyRing } from '../../../core/map/convex.js';
 
 const D = P2.draw2;
 /** Awning and fascia colours by group: food warm, shops teal, everyday blue, culture plum, schools green. */
@@ -158,14 +159,15 @@ export function shopfront(f) {
 }
 
 /**
- * Where a shopfront stands on a block as papercraft folds it: blocks fold on their convex hull (pieces/buildings.js),
- * so a front on a recessed wall of the real outline is moved out onto the hull's facade that faces the same way.
+ * Where a shopfront stands on a block as papercraft folds it: blocks fold on their tidied outline (pieces/buildings.js
+ * blockParts), so the front goes onto the nearest wall of that outline that faces the same way, a hair proud of it.
  * Returns { x, z, yaw }.
  */
 export function onFoldedFacade(f) {
   if (!f.footprint) return { x: f.x, z: f.z, yaw: f.yaw };
-  const hull = convexHull(f.footprint);
+  const hull = simplifyRing(f.footprint);
   const n = [Math.sin(f.yaw), Math.cos(f.yaw)];
+  const turn = signedArea(hull);
   let best = null;
   for (let i = 0; i < hull.length; i++) {
     const a = hull[i];
@@ -174,9 +176,7 @@ export function onFoldedFacade(f) {
     if (L < 1e-6) continue;
     const e = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
     const m = [e[1], -e[0]];
-    const cx = (a[0] + b[0]) / 2;
-    const cz = (a[1] + b[1]) / 2;
-    const out = (cx - f.x) * m[0] + (cz - f.z) * m[1] >= 0 ? m : [-m[0], -m[1]]; // the hull's outward side here
+    const out = turn < 0 ? [-m[0], -m[1]] : m; // the outline's outward side here (it is wound either way)
     if (out[0] * n[0] + out[1] * n[1] < 0.7) continue; // not the same way round
     const d = segmentDistance(f.x, f.z, a, b);
     if (best && d >= best.d) continue;

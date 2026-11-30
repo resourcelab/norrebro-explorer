@@ -29,6 +29,18 @@ export function onRoad(index, x, z) {
   return false;
 }
 
+/**
+ * Whether (x, z) is street space a fence or a wall can't stand on: a road's drawn width with its sidewalks, or a
+ * footway, a cycleway or a path (a little wider than drawn, so a gate in a fence is wide enough to walk through).
+ */
+export function onStreetSpace(t, x, z) {
+  for (const s of t.tile.index.streetsIn(x - 4, z - 4, x + 4, z + 4)) {
+    const reach = s.half + (s.sides ? Math.max(s.sides[0].sidewalk, s.sides[1].sidewalk) : 0.35) + 0.1;
+    for (let i = 0; i < s.pts.length - 1; i++) if (segmentDistance(x, z, s.pts[i], s.pts[i + 1]) < reach) return true;
+  }
+  return false;
+}
+
 /** The nearest road segment at (x, z), with the distance from its drawn edge (negative: on it). */
 export function roadAt(t, x, z, reach = 4) {
   let best = null;

@@ -32,3 +32,7 @@ the whole world down, and `H.sound` (the `PaperSound` engine) is reachable so th
 Local change (2026-11-28, speed): `makeCard` cuts its geometry from a simplified outline (Douglas-Peucker at 0.4 % of
 the card's size; the print keeps every point) and stamped cards (`materials`) share one geometry per outline;
 `crossCard` reuses the same cut halves; the harness skips hidden hinges in its per-frame update.
+
+Local change (2026-11-30): a hinge's fold side is settable (`h.flat`: −π/2 lies back, +π/2 forward), so the
+cut-away can fold a piece away from the walker; and `flags.ASSIST` widens the harness's sight assist (`yawMax`,
+`pitchMax`, `pitchCap`), so the camera looks round a tall block before it folds.

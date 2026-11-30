@@ -8,9 +8,7 @@
  * See world/ground.js for the drawing context `k`.
  */
 import { printCars } from '../pieces/cars.js';
-import { sideBand, offsetLine, alongEvery } from '../../../core/map/sides.js';
-import { PALETTE as C } from '../settings.js';
-import { besideSegment } from '../../../core/map/math.js';
+import { printStreets } from './ground-streets.js';
 
 /** Area fills, and the order they are laid down in (later ones on top). */
 const AREA_COLOURS = {
@@ -18,15 +16,7 @@ const AREA_COLOURS = {
   pitch: '#a9b97f', playground: '#e2cf9c', flowerbed: '#d7b3a6', water: '#9fbfc6',
 };
 const SANDPIT = '#e6d29e';
-const PAVEMENT = '#e2d9c4';
-const FOOTWAY = '#e9dfc7';
-const CYCLE_TRACK = '#4f7fc0'; // the cycle tracks: a soft blue-grey, so a child sees where bikes ride
-const KERB = '#efe6d0'; // a pale kerbstone edge, so the track and the sidewalk read apart
-const LANE = 0.32; // units: a painted cycle lane's width
-const BIKE_EVERY = 9; // units between the white bikes painted on a track
-const PEDESTRIAN_STREET = '#d9cfb8';
 const FLAT_ROOFS = ['#a8735e', '#8f8e8a', '#9a6a58', '#b89a72', '#9b8f85'];
-const NONE = 'rgba(0,0,0,0)';
 /** Streets at least this wide (m) are drawn as roads with kerbs; narrower ones as footway strips. */
 const ROAD_MIN_WIDTH = 5;
 
@@ -54,7 +44,7 @@ export function printNeighbourhoodGround(k, map) {
   const roads = streets.filter((s) => s.width >= ROAD_MIN_WIDTH).sort(byWidth);
   printAreas(k, map.features('areas'));
   printSandpits(k, map);
-  printStreets(k, roads, streets.filter((s) => s.width < ROAD_MIN_WIDTH));
+  printStreets(k, roads, streets.filter((s) => s.width < ROAD_MIN_WIDTH && !s.sidepath)); // sidepaths: the roads' sides draw them
   printBuildings(k, map.features('buildings').map((b) => b.pts));
   printMarkings(k, map);
   for (const tile of map.tiles()) printCars(k, tile.plan?.parking ?? []); // the parked cars from above
@@ -161,77 +151,6 @@ function printAreas(k, areas) {
 
 function printSandpits({ torn }, map) {
   for (const tile of map.tiles()) for (const pg of tile.plan.playgrounds) if (pg.sandpit) torn(pg.pts, SANDPIT);
-}
-
-/**
- * Streets as they are built: the sidewalks; the road with its kerb, and where OpenStreetMap says so (core/world/
- * features.js sidesOf) its outer strip is a raised cycle track in its own colour, kerbed off, with a white bike now
- * and then; painted cycle lanes on the carriageway's edge; separate cycleways with bikes on them, and footways.
- */
-function printStreets(k, roads, footways) {
-  const { g, ppu, X, Z, rnd, torn, bandOf, line } = k;
-  const sided = (s, fn) => (s.sides ?? []).forEach((side, i) => fn(side, i));
-  const out = (i) => (i === 0 ? 1 : -1); // which way a side lies from the middle line
-  // sidewalks first (outside the road's drawn width), then the footways and cycleways, then the roads
-  for (const s of roads) {
-    if (!s.sides) { torn(bandOf(s.pts, s.half + 0.7), PAVEMENT, NONE); continue; } // the context beyond the play area
-    sided(s, (side, i) => { if (side.sidewalk) torn(sideBand(s.pts, i, s.half - 0.02, s.half + side.sidewalk), PAVEMENT, NONE); });
-  }
-  for (const s of footways) torn(bandOf(s.pts, Math.max(0.3, s.half)), s.kind === 'cycleway' ? CYCLE_TRACK : FOOTWAY, NONE);
-  for (const s of roads) torn(bandOf(s.pts, s.half + 0.06), KERB, NONE); // the kerb
-  for (const s of roads) torn(bandOf(s.pts, s.half), s.kind === 'pedestrian' ? PEDESTRIAN_STREET : C.street, NONE);
-  // the cycle tracks: the road's outer strip on each side that has one, kerbed off from the carriageway
-  for (const s of roads) sided(s, (side, i) => {
-    if (!side.track) return;
-    torn(sideBand(s.pts, i, s.half - side.track - 0.05, s.half), KERB, NONE);
-    torn(sideBand(s.pts, i, s.half - side.track, s.half), CYCLE_TRACK, NONE);
-  });
-  // painted cycle lanes: a strip along the carriageway's edge behind a white line
-  for (const s of roads) sided(s, (side, i) => {
-    if (!side.lane) return;
-    const edge = s.half - side.track;
-    torn(sideBand(s.pts, i, edge - LANE, edge), CYCLE_TRACK, NONE);
-    line(offsetLine(s.pts, out(i) * (edge - LANE)), 0.04, 'rgba(250,246,236,0.9)');
-  });
-  // a white bike every few metres on the tracks, the lanes and the cycleways
-  const bikes = (pts, every) => alongEvery(pts, every, (x, z, ux, uz) => bike(k, x, z, Math.atan2(uz, ux)));
-  for (const s of roads) sided(s, (side, i) => {
-    if (side.track) bikes(offsetLine(s.pts, out(i) * (s.half - side.track / 2)), BIKE_EVERY);
-    else if (side.lane) bikes(offsetLine(s.pts, out(i) * (s.half - LANE / 2)), BIKE_EVERY);
-  });
-  for (const s of footways) if (s.kind === 'cycleway') bikes(s.pts, BIKE_EVERY);
-
-  // dashed centre line on the wide streets
-  g.setLineDash([0.9 * ppu, 0.9 * ppu]);
-  for (const s of roads) if (s.width >= 10) line(s.pts, 0.1, 'rgba(250,244,230,0.75)');
-  g.setLineDash([]);
-
-  // grit: six specks per unit of street length, dark and light
-  for (const s of roads) {
-    for (let i = 0; i < s.pts.length - 1; i++) {
-      const a = s.pts[i];
-      const b = s.pts[i + 1];
-      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
-      for (let n = 0; n < L * 6; n++) {
-        const [x, z] = besideSegment(a, b, rnd(), (rnd() - 0.5) * 2 * s.half);
-        g.fillStyle = rnd() < 0.5 ? 'rgba(60,55,50,0.25)' : 'rgba(240,235,225,0.3)';
-        g.fillRect(X(x), Z(z), 2, 2);
-      }
-    }
-  }
-}
-
-/** A small white bike painted on a cycle track, facing along it (the way Copenhagen marks them). */
-function bike({ g, X, Z, ppu }, x, z, angle) {
-  g.save();
-  g.translate(X(x), Z(z));
-  g.rotate(angle);
-  g.scale(ppu * 1.6, ppu * 1.6);
-  g.strokeStyle = 'rgba(250,248,240,0.95)';
-  g.lineWidth = 0.035;
-  for (const u of [-0.11, 0.11]) { g.beginPath(); g.arc(u, 0, 0.065, 0, Math.PI * 2); g.stroke(); }
-  g.beginPath(); g.moveTo(-0.11, 0); g.lineTo(-0.02, -0.0); g.lineTo(0.05, -0.09); g.lineTo(0.11, 0); g.moveTo(-0.02, 0); g.lineTo(-0.05, -0.09); g.lineTo(0.05, -0.09); g.stroke();
-  g.restore();
 }
 
 /** @param footprints polygons (units) */

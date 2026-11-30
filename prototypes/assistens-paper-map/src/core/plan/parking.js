@@ -1,9 +1,10 @@
 /**
  * Parked cars, where Copenhagen's parking register says the spaces are (p_pladser: tools/import-kk.mjs): each stretch
  * along a kerb with its number of spaces and how they are marked (along the kerb, or angled at 45°, 60°, 90°...).
- * Cars fill most of the spaces (a weekday's worth), standing where the register's line is across the street (stretched
- * like the drawn street, kept on it), nose to the kerb when angled, so the streets look the way a child walking them sees them: lined with cars where they are
- * lined, empty where they are not.
+ * Cars fill most of the spaces (a weekday's worth), against the kerb on the register line's side (or in a row down the
+ * middle of a wide street where the register puts one), nose to the kerb when angled, always leaving a lane free down
+ * the middle; an angled row that would block the street parks along the kerb instead. So the streets look the way a
+ * child walking them sees them: lined with cars where they are lined, empty where they are not.
  *
  * Returns [{ x, z, yaw, len, wid, paint }] for the cars standing in this tile (units; yaw: the car's heading, radians,
  * 0 = facing +x). A stretch is listed by every tile it reaches, and each tile keeps the cars whose middle it owns.
@@ -17,6 +18,9 @@ const CAR = { len: 4.4 * TOY.car * SCALE, wid: 1.8 * TOY.car * SCALE }; // units
 const FILLED = 0.82; // share of spaces with a car in
 const PAINTS = 9; // how many car colours a style offers; paint picks one
 const ROAD_REACH = 2.5; // units: a stretch further than this from any road is a car park off the street
+const DRIVE = 3.2 * TOY.streetWiden * SCALE; // units: the lane left free down the middle for traffic (3.2 m, widened)
+const KERB_GAP = 0.06; // units between a parked car and the kerb (or the cycle track's kerb)
+const MIDDLE = 0.3; // a register line nearer the middle than this share of the half-width is a row down the middle
 
 export function planParking(t) {
   const out = [];
@@ -37,12 +41,12 @@ export function planParking(t) {
       const len = Math.min(CAR.len, (angled ? CAR.len : pitch) * 0.92);
       const wid = Math.min(CAR.wid, angled ? pitch * Math.sin(a) * 0.88 : CAR.wid);
       // how far it reaches out from the kerb, and its heading: along the stretch, or turned in by the marked angle
-      const depth = angled ? len * Math.sin(a) + wid * Math.cos(a) : wid;
+      let depth = angled ? len * Math.sin(a) + wid * Math.cos(a) : wid;
+      let nose = angled;
       let [x, z] = [sx, sz];
       let heading = Math.atan2(uz, ux);
       const road = roadAt(t, sx, sz, ROAD_REACH);
       if (road) {
-        // onto the road's drawn edge, on the stretch's side of the middle line
         const [ra, rb] = [road.s.pts[road.i], road.s.pts[road.i + 1]];
         const L = Math.hypot(rb[0] - ra[0], rb[1] - ra[1]) || 1;
         const [dx, dz] = [(rb[0] - ra[0]) / L, (rb[1] - ra[1]) / L];
@@ -50,25 +54,45 @@ export function planParking(t) {
         const [cx, cz] = [ra[0] + dx * s, ra[1] + dz * s];
         let [nx, nz] = [-dz, dx]; // toward the stretch's side
         if ((sx - cx) * nx + (sz - cz) * nz < 0) [nx, nz] = [-nx, -nz];
-        // as far out as the register's line lies from the middle, stretched like the drawn street (TOY.streetWiden):
-        // a kerbside row lands on the drawn kerb, a row down the middle of a wide street stays in the middle
         const off = (sx - cx) * nx + (sz - cz) * nz;
-        // never over the kerb, nor on a cycle track (the road's outer strip on that side)
-        const side = road.s.sides?.[(sx - cx) * (rb[1] - ra[1]) - (sz - cz) * (rb[0] - ra[0]) >= 0 ? 0 : 1];
-        const edge = road.s.half - (side?.track ?? 0) - (side?.track ? 0.05 : 0.12);
-        const out_ = Math.max(depth / 2, Math.min(off * TOY.streetWiden, edge - depth / 2));
+        // the carriageway on each side: up to the kerb, or to the cycle track's kerb
+        const sides = road.s.sides ?? [];
+        const edgeOf = (side) => road.s.half - (side?.track ?? 0) - KERB_GAP;
+        const mine = sides[(sx - cx) * (rb[1] - ra[1]) - (sz - cz) * (rb[0] - ra[0]) >= 0 ? 0 : 1];
+        const edge = edgeOf(mine);
+        // room for a row on each side and a free lane between: an angled row that doesn't fit parks along the kerb
+        // instead, and a car that doesn't fit even so isn't drawn (the street is too narrow at this scale)
+        const room = (edgeOf(sides[0]) + edgeOf(sides[1] ?? sides[0]) - DRIVE) / 2;
+        if (depth > room && angled) { depth = wid; nose = false; }
+        if (depth > room + 0.02) continue;
+        const middle = Math.abs(off * TOY.streetWiden) < road.s.half * MIDDLE && road.s.half > 2 * depth + DRIVE;
+        const out_ = middle ? depth / 2 + DRIVE / 2 : edge - depth / 2; // against the kerb, or a row down the middle
         [x, z] = [cx + nx * out_, cz + nz * out_];
         heading = Math.atan2(dz, dx);
-        if (angled) heading = Math.atan2(nz, nx) + (Math.PI / 2 - a); // nose in toward the kerb, all one way
+        if (nose) heading = Math.atan2(nz, nx) + (Math.PI / 2 - a); // nose in toward the kerb, all one way
       } else if (t.tile.index.buildingAt(sx, sz, 0.2)) continue; // a car park under a roof: not seen
       if (crossings.some((c) => Math.hypot(c.x - x, c.z - z) < c.length / 2 + 0.7)) continue; // never on the zebra
       if (road && !onRoad(t.tile.index, x, z)) continue; // the road bends away: it would stand on the pavement
       if (t.tile.index.buildingAt(x, z, 0)) continue; // a road drawn under an arch or a passage
       if (road && inJunction(t, road.s, x, z, depth)) continue; // where another street crosses: nobody parks there
-      out.push({ x, z, yaw: heading, len, wid, paint: Math.floor(r() * PAINTS) });
+      const car = { x, z, yaw: heading, len, wid, paint: Math.floor(r() * PAINTS) };
+      if (out.some((o) => overlaps(o, car))) continue; // two register lines that land on the same kerb: one row
+      out.push(car);
     }
   }
   return out;
+}
+
+/** Whether two parked cars overlap (each a box: its length along its heading, its width across). */
+function overlaps(a, b) {
+  const [dx, dz] = [b.x - a.x, b.z - a.z];
+  const [ux, uz] = [Math.cos(a.yaw), Math.sin(a.yaw)];
+  const along = Math.abs(dx * ux + dz * uz);
+  const across = Math.abs(-dx * uz + dz * ux);
+  const turn = Math.abs(Math.sin(b.yaw - a.yaw)); // b turned across a: its length counts across, its width along
+  const bAlong = b.len * (1 - turn) + b.wid * turn;
+  const bAcross = b.wid * (1 - turn) + b.len * turn;
+  return along < (a.len + bAlong) / 2 * 0.95 && across < (a.wid + bAcross) / 2 * 0.95;
 }
 
 /** Whether a car at (x, z) would stand on another street's drawn width (a junction, a corner). */

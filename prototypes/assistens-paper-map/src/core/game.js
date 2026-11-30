@@ -136,9 +136,12 @@ export async function createGame({ loader, input = null } = {}) {
       const { plan, things } = describeTile(tile, inRegion);
       tile.plan = plan;
       const site = (waiting.get(tile.key) ?? []).filter((t) => !givesWay(t, tile));
+      // what already stands round it: the site's things, the tiles attached just before, live things across its edge
       const near = [...site, ...added, ...[...live.values()].filter((o) => o.solid && edgeNear(tile, o))];
+      const checkCrowding = site.length > 0;
+      const kept = things.filter((t) => !givesWay(t, tile) && !((checkCrowding || edgeNear(tile, t)) && crowds(t, near)));
       // ...and the sidewalks stay open where its things meet a neighbour's or a site's (core/plan/walkway.js)
-      const own = keepWayClear({ tile, inRegion }, things.filter((t) => !givesWay(t, tile) && !(edgeNear(tile, t) || site.length ? crowds(t, near) : false)), near.filter((o) => o.solid));
+      const own = keepWayClear({ tile, inRegion }, kept, near.filter((o) => o.solid));
       tile.things = [...own, ...site];
       added.push(...tile.things);
     }

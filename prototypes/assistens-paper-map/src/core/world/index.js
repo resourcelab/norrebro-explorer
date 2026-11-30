@@ -5,7 +5,7 @@
  *
  *   const idx = createSpatialIndex();
  *   idx.add(feature); idx.remove(feature);           // features from core/world/features.js (world units)
- *   idx.buildingAt(x, z, pad)                       // the building at (x, z) or within pad of it, else null
+ *   idx.buildingAt(x, z, pad)                       // the building (with walls) at (x, z) or within pad of it, else null
  *   idx.streetDistance(x, z)                        // signed distance to the nearest street edge (negative: on it)
  *   idx.nearestStreet(x, z, reach, named)           // { street, d } within reach, or null
  *   idx.inWater(x, z)
@@ -69,7 +69,7 @@ export function createSpatialIndex({ cell = CELL } = {}) {
 
   function buildingAt(x, z, pad = 0) {
     for (const { f } of around(x - pad, z - pad, x + pad, z + pad)) {
-      if (f.type !== 'building') continue;
+      if (f.type !== 'building' || f.open) continue; // a carport's roof: the walker goes under it
       const [x0, z0, x1, z1] = f.box;
       if (x < x0 - pad || x > x1 + pad || z < z0 - pad || z > z1 + pad) continue;
       if (inPolygon(x, z, f.pts)) return f;
