@@ -1,0 +1,114 @@
+/**
+ * The workbench in 3D: the shown pieces standing on a small printed sheet, made by the game's own code, under the
+ * game's light and lens, with the walker among them for scale (WASD walks him; Z steps through the game's zooms).
+ */
+import { createHarness } from 'papercraft/harness.js';
+import { PALETTE, LENS, scaleOf } from '../styles/papercraft/settings.js';
+import { createPopup, printOnce } from '../styles/papercraft/world/popup.js';
+import { createMakers } from '../styles/papercraft/world/build.js';
+import { createCamera } from '../styles/papercraft/world/camera.js';
+import { createTreePrints } from '../styles/papercraft/pieces/trees.js';
+import { createCarTemplates } from '../styles/papercraft/pieces/cars.js';
+import { createWalker } from '../styles/papercraft/pieces/walker.js';
+import { cyclist } from '../styles/papercraft/pieces/street.js';
+import { WALK, ZOOM_ORDER } from '../config.js';
+
+const LABEL_FONT = 'Georgia, serif';
+const CAR_TURN = 0.35; // radians: parked cars stand a little turned, so their side and top both show
+
+/** @param view from layout(): { shown, groups, spots, bounds }; whole: everything is shown (start further out) */
+export function showBench({ groups, spots, bounds }, { whole }) {
+  const zoom0 = whole ? 'neighbourhood' : 'street';
+  const first = spots[0] ?? { x: 4, z: 0, e: {} };
+  const start = [first.x - 0.9 - (first.e.gap ?? 0) / 2, first.z + 1.3]; // the walker: just in front of the first piece
+
+  const H = createHarness({
+    ground: PALETTE.ground,
+    mood: 'golden',
+    play: true,
+    lens: { highlightBoost: 0 },
+    view: { pitch: LENS[zoom0].pitch, dist: LENS[zoom0].dist, target: [first.x, 0.6, first.z], follow: [0, 0] },
+    bounds,
+    walkArea: { ...bounds },
+    focus: [first.x, 0.5, first.z],
+    walkSpeed: WALK.speed,
+    runFactor: WALK.runFactor,
+    heroHeight: WALK.heroHeight,
+  });
+  H.flags.QUIET_FOLDS = true;
+  H.flags.NO_CLICK_FOLD = true;
+  const camera = createCamera(H, zoom0);
+  let zoom = zoom0;
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'z' && e.key !== 'Z') return;
+    zoom = ZOOM_ORDER[(ZOOM_ORDER.indexOf(zoom) + 1) % ZOOM_ORDER.length];
+    camera.set(zoom);
+  });
+
+  printSheet(H, groups, spots, bounds);
+  const ctx = makeContext(H);
+  const doll = createWalker(H);
+  H.setHero(ctx.popup(null, null, { node: doll, height: 3.1, x: start[0], z: start[1], sway: 0.2, scale: scaleOf('walker') }), { stride: doll.userData.stride });
+
+  spots.forEach((s, i) => {
+    try {
+      for (const h of [].concat(s.e.make(ctx, s.x, s.z) ?? [])) h.set?.(1, 0.3 + (i % 40) * 0.03); // rise, in a wave
+    } catch (err) {
+      console.error(`workbench: ${s.e.name} could not be made`, err);
+    }
+  });
+  H.start();
+  return H;
+}
+
+/** The sheet: a pale strip under each row, the group's title and every piece's name. */
+function printSheet(H, groups, spots, bounds) {
+  H.printGround(({ g, X, Z, ppu }) => {
+    for (const grp of groups) {
+      g.fillStyle = 'rgba(255, 250, 238, 0.35)';
+      g.fillRect(X(bounds.x0 + 2), Z(grp.z - 2.2), (bounds.x1 - bounds.x0 - 4) * ppu, 4.4 * ppu);
+      g.fillStyle = '#4a3f33';
+      g.font = `bold ${0.9 * ppu}px ${LABEL_FONT}`;
+      g.fillText(grp.title, X(bounds.x0 + 2.4), Z(grp.z - 2.6));
+    }
+    g.font = `${0.42 * ppu}px ${LABEL_FONT}`;
+    g.textAlign = 'center';
+    g.fillStyle = '#3a3128';
+    for (const s of spots) g.fillText(s.e.name, X(s.x), Z(s.z + 1.6));
+  }, { ppu: 24 });
+}
+
+/** What catalogue entries build with (catalogue.js): the game's makers, and the pieces the game draws as instances. */
+function makeContext(H) {
+  const popup = createPopup(H);
+  const makers = createMakers(H, popup, { onCritter: () => {} });
+  const treeVariant = createTreePrints(H);
+  const cars = createCarTemplates(H);
+  const riders = new Map();
+  let n = 0;
+  return {
+    H,
+    popup,
+    piece(thing) {
+      const t = { id: `workbench-${n++}`, category: 'prop', ...thing };
+      return makers([t]).get(t.id).make();
+    },
+    tree(species, x, z) { // world/trees.js instances these same crosses
+      const v = treeVariant(species, 0);
+      return popup(v.pts, null, { x, z, materials: v.mat, cross: true, scale: scaleOf('tree') });
+    },
+    car(shape, ci, x, z) { // as world/cars.js places its templates
+      const car = cars.get(cars.looks.findIndex((l) => l.shape === shape && l.ci === ci)).clone();
+      car.position.set(x, 0.02, z);
+      car.rotation.y = CAR_TURN;
+      car.scale.setScalar(0.93);
+      H.scene.add(car);
+      return null;
+    },
+    cyclist(look, x, z) {
+      if (!riders.has(look)) riders.set(look, printOnce(H, cyclist(look)));
+      const p = riders.get(look);
+      return popup(p.pts, null, { x, z, materials: p.mat, scale: scaleOf('cyclist') });
+    },
+  };
+}

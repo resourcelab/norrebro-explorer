@@ -1,5 +1,5 @@
 /**
- * All the parked cars at once, as instances: one instanced mesh per car colour and card (the two side views, the top,
+ * All the parked cars at once, as instances: one instanced mesh per car look (kind and colour) and card (the two side views, the top,
  * the roof: pieces/cars.js), so a street lined with 150 cars costs a few dozen draw calls instead of thousands, and
  * no per-car piece is built, risen or folded. Every UPDATE seconds the cars within reach of the walker are written into
  * the instances (their real spot, angle and length); the ones further off are left to the printed street.
@@ -9,12 +9,13 @@ import { createCarTemplates } from '../pieces/cars.js';
 
 const UPDATE = 0.4; // seconds
 const REACH = { street: 30, neighbourhood: 42, map: 70 }; // units: further than this, the printed street shows them
-const CAPACITY = 600; // cars of one colour standing at once (well over a busy view)
+const CAPACITY = 240; // cars of one look standing at once (well over a busy view)
 
 export function createCarLayer(H, game) {
   const templates = createCarTemplates(H);
-  // per colour: one instanced mesh per card in its template, with that card's place in the car
-  const layers = templates.map((g) => g.children.map((card) => {
+  // per look (kind and colour), made the first time one stands: one instanced mesh per card in its template
+  const layers = new Array(templates.count).fill(null);
+  const layerOf = (i) => (layers[i] ??= templates.get(i).children.map((card) => {
     card.updateMatrix();
     const mesh = new THREE.InstancedMesh(card.geometry, card.material, CAPACITY);
     mesh.count = 0;
@@ -37,13 +38,15 @@ export function createCarLayer(H, game) {
     const counts = layers.map(() => 0);
     for (const t of game.things) {
       if (t.kind !== 'car' || Math.abs(t.x - hero.x) > r || Math.abs(t.z - hero.z) > r) continue;
-      const c = t.paint % layers.length;
+      const c = templates.lookOf(t);
+      const cards = layerOf(c);
+      counts[c] ??= 0;
       if (counts[c] >= CAPACITY) continue;
       car.compose(pos.set(t.x, 0.02, t.z), q.setFromAxisAngle(up, -t.yaw), size.setScalar(t.len));
-      for (const L of layers[c]) L.mesh.setMatrixAt(counts[c], m.multiplyMatrices(car, L.local));
+      for (const L of cards) L.mesh.setMatrixAt(counts[c], m.multiplyMatrices(car, L.local));
       counts[c]++;
     }
-    layers.forEach((cards, c) => { for (const L of cards) { L.mesh.count = counts[c]; L.mesh.visible = counts[c] > 0; L.mesh.instanceMatrix.needsUpdate = true; } });
+    layers.forEach((cards, c) => { if (cards) for (const L of cards) { const n = counts[c] ?? 0; L.mesh.count = n; L.mesh.visible = n > 0; L.mesh.instanceMatrix.needsUpdate = true; } });
   }
 
   let since = UPDATE;

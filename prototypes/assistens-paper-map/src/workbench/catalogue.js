@@ -3,13 +3,18 @@
  * where its code lives. The workbench (workbench.js) lays them out in rows; the asset guide (docs/assets.md) explains
  * how each kind is made.
  *
- * Each entry: { group, name, src, make(ctx, x, z) -> hinge | hinge[] | null }. ctx = { H, popup, piece(thing), tree,
+ * Each entry: { group, name, src, make(ctx, x, z) -> hinge | hinge[] | null, print?() -> [pts, paint] }; print, for a
+ * piece drawn as one card, gives its artwork for the flat print sheet (?prints). ctx = { H, popup, piece(thing), tree,
  * car, cyclist }: piece(thing) runs the game's own maker (world/build.js) for a made-up thing at (x, z).
  */
 import { SPECIES } from '../core/trees.js';
 import { PLAYGROUND } from '../styles/papercraft/pieces/playground.js';
 import { MORE_PLAYGROUND, SPORT } from '../styles/papercraft/pieces/kids.js';
-import { CAR_COLOURS } from '../styles/papercraft/pieces/cars.js';
+import { SHAPES, CAR_COLOURS, carSide } from '../styles/papercraft/pieces/cars.js';
+import { cyclist, bikeRack } from '../styles/papercraft/pieces/street.js';
+import { parkBench } from '../styles/papercraft/pieces/props.js';
+import { shopfront } from '../styles/papercraft/pieces/shopfront.js';
+import { busStop, trafficLight, bin, picnicTable } from '../styles/papercraft/pieces/kids.js';
 
 const P = 'src/styles/papercraft/pieces/';
 
@@ -21,7 +26,7 @@ export const GROUPS = [
   { id: 'trees', title: 'Trees (one per species; the game prints five variants of each)' },
   { id: 'street', title: 'Street furniture' },
   { id: 'signs', title: 'Signs' },
-  { id: 'cars', title: 'Parked cars (one per colour)' },
+  { id: 'cars', title: 'Parked cars (each kind in two of its colours)' },
   { id: 'play', title: 'Playgrounds and sport' },
   { id: 'cemetery', title: 'Assistens Kirkegård' },
   { id: 'walls', title: 'Walls, fences and hedges' },
@@ -31,18 +36,18 @@ export const GROUPS = [
 
 export const CATALOGUE = [
   // the walker stands at the start (workbench.js): he is the hero, so he can walk among the pieces
-  ...[3, 4, 5, 6, 7].map((k) => ({ group: 'walker', name: `cyclist ${k - 2}`, src: `${P}street.js (cyclist)`, make: (c, x, z) => c.cyclist(k, x, z) })),
+  ...[3, 4, 5, 6, 7, 8, 9, 10].map((k) => ({ group: 'walker', name: `cyclist ${k - 2}`, src: `${P}street.js (cyclist)`, make: (c, x, z) => c.cyclist(k, x, z), print: () => cyclist(k) })),
 
   ...Object.keys(SPECIES).map((s) => ({ group: 'trees', name: s, src: `${P}trees.js (LOOK, SHAPE) + core/trees.js`, gap: 1.6, make: (c, x, z) => c.tree(s, x, z) })),
 
-  { group: 'street', name: 'bench', src: `${P}props.js`, make: (c, x, z) => c.piece({ kind: 'bench', x, z, yaw: 0 }) },
+  { group: 'street', name: 'bench', src: `${P}props.js (parkBench)`, print: parkBench, make: (c, x, z) => c.piece({ kind: 'bench', x, z, yaw: 0 }) },
   { group: 'street', name: 'lamp', src: `${P}props.js`, make: (c, x, z) => c.piece({ kind: 'lamp', x, z }) },
   { group: 'street', name: 'tap', src: `${P}props.js`, make: (c, x, z) => c.piece({ kind: 'tap', x, z }) },
-  { group: 'street', name: 'bin', src: `${P}kids.js (bin)`, make: (c, x, z) => c.piece({ kind: 'bin', x, z }) },
-  { group: 'street', name: 'bike rack', src: `${P}street.js (bikeRack)`, make: (c, x, z) => c.piece({ kind: 'bike-rack', x, z, yaw: 0 }) },
-  { group: 'street', name: 'picnic table', src: `${P}kids.js (picnicTable)`, make: (c, x, z) => c.piece({ kind: 'picnic-table', x, z, yaw: 0 }) },
-  { group: 'street', name: 'bus stop', src: `${P}kids.js (busStop)`, gap: 1.6, make: (c, x, z) => c.piece({ kind: 'bus-stop', x, z, yaw: 0 }) },
-  { group: 'street', name: 'traffic light', src: `${P}kids.js (trafficLight)`, make: (c, x, z) => c.piece({ kind: 'traffic-light', x, z }) },
+  { group: 'street', name: 'bin', src: `${P}kids.js (bin)`, print: bin, make: (c, x, z) => c.piece({ kind: 'bin', x, z }) },
+  { group: 'street', name: 'bike rack', src: `${P}street.js (bikeRack)`, print: bikeRack, make: (c, x, z) => c.piece({ kind: 'bike-rack', x, z, yaw: 0 }) },
+  { group: 'street', name: 'picnic table', src: `${P}kids.js (picnicTable)`, print: picnicTable, make: (c, x, z) => c.piece({ kind: 'picnic-table', x, z, yaw: 0 }) },
+  { group: 'street', name: 'bus stop', src: `${P}kids.js (busStop)`, gap: 1.6, print: busStop, make: (c, x, z) => c.piece({ kind: 'bus-stop', x, z, yaw: 0 }) },
+  { group: 'street', name: 'traffic light', src: `${P}kids.js (trafficLight)`, print: trafficLight, make: (c, x, z) => c.piece({ kind: 'traffic-light', x, z }) },
   { group: 'street', name: 'flagpole', src: `${P}kids.js (flagpole)`, make: (c, x, z) => c.piece({ kind: 'flagpole', x, z }) },
 
   { group: 'signs', name: 'corner sign', src: `${P}signs.js`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'corner-sign', x, z, names: ['Kapelvej', 'Jagtvej'] }) },
@@ -50,7 +55,8 @@ export const CATALOGUE = [
   { group: 'signs', name: 'fingerpost', src: `${P}landmarks.js (fingerpost)`, gap: 2, make: (c, x, z) => c.piece({ kind: 'fingerpost', x, z, arms: [{ name: 'Søerne', dx: 1, metres: 600 }, { name: 'Superkilen', dx: -1, metres: 1300 }] }) },
   { group: 'signs', name: 'landmark flag', src: `${P}landmarks.js (flag)`, make: (c, x, z) => c.piece({ kind: 'flag', x, z, color: '#c4523a' }) },
 
-  ...CAR_COLOURS.map((col, i) => ({ group: 'cars', name: `car ${i + 1}`, src: `${P}cars.js + world/cars.js`, make: (c, x, z) => c.car(i, x, z) })),
+  ...Object.keys(SHAPES).flatMap((shape, k) => (SHAPES[shape].van ? [0, 4] : [k + 2, (k * 3 + 5) % 9]).map((ci, n) => ({
+    group: 'cars', name: `${shape}${n ? ' ' : ''}${n ? '2' : ''}`, src: `${P}cars.js (SHAPES) + world/cars.js`, make: (c, x, z) => c.car(shape, ci, x, z), print: () => carSide(CAR_COLOURS[ci], SHAPES[shape], ci) }))),
 
   ...Object.keys({ ...PLAYGROUND, ...MORE_PLAYGROUND }).map((k) => ({ group: 'play', name: k, src: `${P}${PLAYGROUND[k] ? 'playground.js' : 'kids.js'}`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'playground', x, z, equipment: k, yaw: 0 }) })),
   ...Object.keys(SPORT).map((k) => ({ group: 'play', name: k, src: `${P}kids.js (SPORT)`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'sport-kit', x, z, equipment: k, yaw: 0 }) })),
@@ -67,7 +73,10 @@ export const CATALOGUE = [
   ...['fence', 'hedge', 'wall'].map((s) => ({ group: 'walls', name: `yard ${s}`, src: `${P}kids.js (fencePaint) + walls.js`, gap: 3, make: (c, x, z) => c.piece({ kind: 'fence', style: s, x, z, a: [x - 2.5, z], b: [x + 2.5, z] }) })),
 
   ...[2, 5].map((levels) => ({ group: 'buildings', name: `block, ${levels} storeys`, src: `${P}buildings.js (apartmentBlock)`, gap: 6, make: (c, x, z) => c.piece({ kind: 'block', x, z, buildingId: `bench-${levels}`, levels, pts: footprint(x, z, 9, 6) }) })),
-  ...['shop', 'food', 'school', 'culture', 'everyday'].map((g) => ({ group: 'buildings', name: `shopfront: ${g}`, src: `${P}shopfront.js`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'shopfront', x, z, yaw: 0, a: [x - 1, z], b: [x + 1, z], height: 1, name: g === 'food' ? 'Bageri' : g === 'school' ? 'Skole' : g === 'culture' ? 'Bibliotek' : g === 'shop' ? 'Cykler' : 'Netto', group: g }) })),
+  ...[['food', 'Bageri'], ['food', 'Café Nørre'], ['shop', 'Cykler'], ['shop', 'Genbrug'], ['school', 'Skole'], ['culture', 'Bibliotek'], ['culture', 'Boghandel'], ['everyday', 'Netto'], ['everyday', 'Kiosk']].map(([g, name], k) => ({
+    group: 'buildings', name: `shopfront: ${name}`, src: `${P}shopfront.js`, gap: 1.4 + (k % 3) * 0.5,
+    make: (c, x, z) => { const w = 1.6 + (k % 3) * 0.5; return c.piece({ kind: 'shopfront', x, z, yaw: 0, a: [x - w / 2, z], b: [x + w / 2, z], height: 1, name, group: g }); },
+    print: () => { const w = 1.6 + (k % 3) * 0.5; return shopfront({ a: [0, 0], b: [w, 0], height: 1, name, group: g }); } })),
   { group: 'buildings', name: 'church', src: `${P}landmarks.js (church)`, gap: 8, make: (c, x, z) => c.piece({ kind: 'church', x, z, landmarkId: 'bench', name: 'Kirke', pts: footprint(x + 1, z, 7, 4), tower: [x - 3.4, z - 2] }) },
 
   { group: 'critters', name: 'crow', src: `${P}critters.js`, make: (c, x, z) => c.piece({ kind: 'critter', x, z, species: 'crow' }) },
