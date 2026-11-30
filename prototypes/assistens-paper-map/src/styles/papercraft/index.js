@@ -55,11 +55,14 @@ export function createPapercraftStyle(game) {
   // no flaps when pieces rise, and a click doesn't fold the world down (local changes in the harness)
   H.flags.QUIET_FOLDS = true;
   H.flags.NO_CLICK_FOLD = true;
+  // behind a tall block the camera swings round (up to 40 deg) and up (22 deg) to find him before the block folds
+  H.flags.ASSIST = { yawMax: 40, pitchMax: 22, pitchCap: 72 };
   const popup = createPopup(H);
   const camera = createCamera(H, game.state.zoom);
   let presenter = null;
   let makeFor = null;
   const blocks = new Map(); // block id -> footprint, for the cut-away
+  const tall = new Set(); // the blocks of three storeys and up: the camera looks round them before they fold
   let riders = [];
   let soundOn = true;
 
@@ -77,7 +80,7 @@ export function createPapercraftStyle(game) {
       const makePieces = createMakers(H, popup, { onCritter: (h, behaviour) => creatures.push([h, behaviour]) });
       makeFor = (things) => {
         for (const t of things) {
-          if (t.kind === 'block') blocks.set(t.id, t.pts);
+          if (t.kind === 'block') { blocks.set(t.id, t.pts); if (!(t.levels < 3)) tall.add(t.id); } // unknown storeys: a block of five
           else if (t.kind === 'tree') blocks.set(t.id, treeFootprint(t)); // a tree in front of him folds away too
         }
         return makePieces(things);
@@ -92,7 +95,7 @@ export function createPapercraftStyle(game) {
       presenter = createPresenter(H, makers, { zoom: () => game.state.zoom, radius: game.settings.nearby.radius });
       presenter.start(nearIds, game.settings.nearby.radius);
       const trees = createTreeLayer(H, game);
-      createCutaway(H, [presenter, trees], blocks);
+      createCutaway(H, [presenter, trees], blocks, tall);
       createCarLayer(H, game);
 
       // cyclists: a few printed riders shared by all, moved to where the game says each frame

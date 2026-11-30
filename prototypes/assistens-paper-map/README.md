@@ -63,8 +63,9 @@ look (colours, camera, lens) lives in its `settings.js`.
   racks, bins, picnic tables and drinking taps OpenStreetMap maps. Streets are drawn wider than mapped, so something
   mapped on the kerb is moved straight out onto the pavement rather than dropped; things that crowd each other are
   nudged apart.
-- **Never lost behind a block:** a block standing between the camera and the walker folds down nearly flat while
-  he is behind it, and rises again when he walks out (papercraft).
+- **Never lost behind a block:** a block, wall or tree standing between the camera and the walker folds down nearly
+  flat while he is behind it, always away from him (so it never falls over him), and rises again when he walks out
+  (papercraft).
 - **Shops on the ground floors:** every named shop, café, bakery, school and library OpenStreetMap places in a block
   (about 130 in the play area) gets a shopfront on that block's street facade: a lit window, a door, an awning
   coloured by kind (food, shops, everyday, culture) and its name on the fascia. Stand in front of one and the label

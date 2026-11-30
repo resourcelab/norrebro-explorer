@@ -487,7 +487,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     // him (2 of 3 rays: thigh, chest, hat) for 0.4 s, the lens eases a little, the gentlest of up to +10 deg of pitch and
     // +-14 deg round that clears him (under a roof, down toward 40 deg), critically damped, and eases back after 0.6 s clear. Scenery never moves aside for
     // him: no cut-out, no fade, nothing folds away (motion.md section 10).
-    const AS = { delay: 0.4, release: 0.6, pitchMax: 10, yawMax: 14, ease: 0.8, interval: 0.1, rethink: 1.2, far: 1.3 }, AS_H = [0.35, 0.65, 0.95];
+    const AS = Object.assign({ delay: 0.4, release: 0.6, pitchMax: 10, yawMax: 14, ease: 0.8, interval: 0.1, rethink: 1.2, far: 1.3, pitchCap: 62 }, flags.ASSIST || {}), AS_H = [0.35, 0.65, 0.95]; // local change: flags.ASSIST widens it
     let aYaw = 0, aPitch = 0, aYawV = 0, aPitchV = 0, gYaw = 0, gPitch = 0, occT = 0, clearT = 0, checkT = 0, heldT = 0, blockers = null, blockersT = -9;
     const _bb = new THREE.Box3();
     const sightBlockers = () => hinges.filter((h) => h.sight && h !== hero && _bb.setFromObject(h.group).max.y - _bb.min.y >= 0.9 * heroHeight)   // as they stand now
@@ -509,11 +509,11 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
       const cand = [[0, P * 0.5], [Y * 0.5, 0], [-Y * 0.5, 0], [0, P], [Y, 0], [-Y, 0], [Y * 0.5, P * 0.5], [-Y * 0.5, P * 0.5], [Y, P], [-Y, P]];
       let best = -1, bestN = baseN;
       for (let i = 0; i < cand.length; i++) {
-        if (view.pitch + cand[i][1] > 62) continue;
+        if (view.pitch + cand[i][1] > AS.pitchCap) continue;
         const n = assistBlocked(cand[i][0], cand[i][1]); if (n < bestN) { bestN = n; best = i; if (!n) break; }
       }
       if (bestN >= 1) for (const c of [[0, P * f], [Y * f, P], [-Y * f, P], [Y * f, P * f], [-Y * f, P * f]]) {   // one wider tier
-        if (view.pitch + c[1] > 62) continue;
+        if (view.pitch + c[1] > AS.pitchCap) continue;
         const n = assistBlocked(c[0], c[1]); if (n < bestN) { bestN = n; best = cand.length; cand.push(c); if (!n) break; }
       }
       const L = Math.min(7, view.pitch - 40);        // under a roof (a covered bridge, an arcade) only a lower lens looks in

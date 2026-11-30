@@ -11,13 +11,17 @@
  *   - a piece that has been out of reach for a while is taken apart (its geometry and prints freed) and built again if
  *     the walker comes back, so a long walk doesn't pile up thousands of hidden pieces
  */
-import { Box3 } from 'three';
+import { Box3, Vector3 } from 'three';
 import { BUILD } from '../settings.js';
 
 const UP = 1;
 const DOWN = 0;
 const FOLDING = 2;
-const CUT = 3; // out of the way of the camera (cutaway.js): not shown while he is behind it
+const CUT = 3; // out of the way of the camera (cutaway.js): folded down while he is behind it
+
+const FOLD_BACK = -Math.PI / 2 + 0.01; // the harness's own fold: the card lies back, away from the camera
+const FOLD_FORWARD = Math.PI / 2 - 0.01; // ...or forward, toward it
+const AT = new Vector3();
 
 /** How near (units, at the street zoom) a thing must be to stand, by kind; anything else: the game's near radius. */
 const REACH = {
@@ -47,7 +51,7 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
   // each piece's own fixed jitter (popup's h.jit, 0..0.035) staggers the folds, so a row rises like a wave
   function raise(it) {
     for (const h of it.hinges) {
-      if (!h.group.visible) { h.group.visible = true; h.reset(0); } // from flat: rise from the page
+      if (!h.group.visible) { h.flat = FOLD_BACK; h.group.visible = true; h.reset(0); } // from flat: rise from the page
       h.set(1, h.jit * 7);
     }
     it.state = UP;
@@ -180,21 +184,31 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
       }
     },
     /**
-     * The pieces standing between the camera and the walker (cutaway.js): they are simply not shown while he is behind
-     * them, and are back, standing, the moment he walks out. No fold, no motion: he is always in sight.
+     * The pieces standing between the camera and the walker (cutaway.js) fold down while he is behind them, always
+     * away from him (forward or back, whichever side he isn't on), so a folding block never falls over him; they rise
+     * again once he walks out.
      */
     cutAway(ids) {
+      const hero = heroAt();
       for (const id of ids) {
         const it = items.get(id);
         if (!it || !it.hinges || it.state !== UP) continue;
-        for (const h of it.hinges) h.group.visible = false;
+        for (const h of it.hinges) {
+          if (h.p > 0.9) { // only turn the fold's side while it stands, or it would jump
+            AT.set(hero.x, 0, hero.z);
+            h.group.worldToLocal(AT);
+            h.flat = AT.z < 0 ? FOLD_FORWARD : FOLD_BACK; // he is behind the card: it folds forward, toward the camera
+          }
+          h.group.visible = true;
+          h.set(0, h.jit * 3);
+        }
         it.state = CUT;
       }
       for (const it of items.values()) {
         if (it.state !== CUT || ids.has(it.id)) continue;
-        for (const h of it.hinges) { h.group.visible = true; h.reset(1); }
         it.state = UP;
-        if (!it.wanted) lower(it);
+        if (it.wanted && it.inReach) for (const h of it.hinges) h.set(1, h.jit * 5);
+        else lower(it);
       }
     },
     /** Things that arrived with a tile that loaded: their makers. They are built when the game says they are near. */
