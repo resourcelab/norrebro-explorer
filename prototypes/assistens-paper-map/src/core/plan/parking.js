@@ -9,9 +9,11 @@
  * Returns [{ x, z, yaw, len, wid, paint }] for the cars standing in this tile (units; yaw: the car's heading, radians,
  * 0 = facing +x). A stretch is listed by every tile it reaches, and each tile keeps the cars whose middle it owns.
  */
-import { SCALE, TOY } from '../../config.js';
+import { SCALE, TOY, WALK } from '../../config.js';
 import { roadAt, onRoad, ROADS } from './street.js';
 import { segmentDistance } from '../map/math.js';
+import { BUILDING_CLEARANCE } from '../map/walk.js';
+import { SOLID } from '../solid.js';
 import { rng, seedOf } from '../random.js';
 
 const CAR = { len: 4.4 * TOY.car * SCALE, wid: 1.8 * TOY.car * SCALE }; // units
@@ -20,8 +22,12 @@ const PAINTS = 9; // how many car colours a style offers; paint picks one
 const ROAD_REACH = 2.5; // units: a stretch further than this from any road is a car park off the street
 const DRIVE = 3.2 * TOY.streetWiden * SCALE; // units: the lane left free down the middle for traffic (3.2 m, widened)
 const KERB_GAP = 0.06; // units between a parked car and the kerb (or the cycle track's kerb)
-const MIDDLE = 0.3;
-const MIN_FIT = 0.75; // an angled row on a tight street: its cars drawn down to this share of their size, to fit // a register line nearer the middle than this share of the half-width is a row down the middle
+const MIDDLE = 0.3; // a register line nearer the middle than this share of the half-width is a row down the middle
+const MIN_FIT = 0.75; // an angled row on a tight street: its cars drawn down to this share of their size, to fit
+// the walker must always get past a parked car on the sidewalk side: his centre needs this much room between the car's
+// reach (its solid plus his radius) and where the house fronts stop him (BUILDING_CLEARANCE)
+const PASS = 0.12;
+const LOOK_OUT = 2; // units past the kerb searched for the house fronts
 
 export function planParking(t) {
   const out = [];
@@ -69,7 +75,25 @@ export function planParking(t) {
           [len, wid, depth] = [len * f, wid * f, depth * f];
         } else if (depth > room + 0.02) continue;
         const middle = Math.abs(off * TOY.streetWiden) < road.s.half * MIDDLE && road.s.half > 2 * depth + DRIVE;
-        const out_ = middle ? depth / 2 + DRIVE / 2 : edge - depth / 2; // against the kerb, or a row down the middle
+        let out_ = middle ? depth / 2 + DRIVE / 2 : edge - depth / 2; // against the kerb, or a row down the middle
+        if (!middle) {
+          // where the house fronts stand close to a widened street, the car moves out from the kerb until the walker
+          // fits between it and the houses; if the road has no room for that, the space is left empty
+          // (scanned from the middle of the road: on a widened street a house front can stand inside the drawn road)
+          // (and along the car's whole length, front to back: a house corner can stand beside one end)
+          let wall = road.s.half + LOOK_OUT;
+          for (const along of [-len / 2 - 0.2, 0, len / 2 + 0.2]) {
+            for (let d = 0; d < wall; d += 0.05) {
+              const [px, pz] = [cx + dx * along + nx * d, cz + dz * along + nz * d];
+              if (t.tile.index.buildingAt(px, pz, BUILDING_CLEARANCE) !== null || t.tile.index.inWater(px, pz)) { wall = d; break; }
+            }
+          }
+          const most = wall - SOLID.car - WALK.radius - PASS; // the furthest out the car's centre may be
+          if (out_ > most) {
+            if (most < depth / 2 + 0.1) continue; // no room for both him and a car here
+            out_ = most;
+          }
+        }
         [x, z] = [cx + nx * out_, cz + nz * out_];
         heading = Math.atan2(dz, dx);
         if (angled) heading = Math.atan2(nz, nx) + (Math.PI / 2 - a); // nose in toward the kerb, all one way

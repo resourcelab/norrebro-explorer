@@ -275,6 +275,7 @@ export function hinge(child, { at = new THREE.Vector3(), yaw = 0, open = 1, size
   const s = spring || new FlapSpring({ p: open, size });
   const h = {
     group: yawG, pivot, spring: s, delay, wait: 0, pending: false, open, onStart: null,
+    squash: false, // local change: fold by sinking (scale) rather than tipping; it clears itself once standing again
     flat, // local change: which way it lies folded (-PI/2 back, +PI/2 forward); settable, so a piece can fold away from someone
     sway: 0, // extra angle about the SAME fold line (wind): set it every frame, e.g. windSway(t, x, z, { heroHeight })
     set(o, d = h.delay) { h.open = o; h.wait = d; h.pending = true; },
@@ -283,7 +284,11 @@ export function hinge(child, { at = new THREE.Vector3(), yaw = 0, open = 1, size
     update(dt) {
       if (h.pending) { h.wait -= dt; if (h.wait <= 0) { h.pending = false; if (s.set) s.set(h.open); else s.target = h.open; if (h.onStart) h.onStart(h); } }
       const p = s.step(dt);
-      pivot.rotation.x = h.flat + (rest - h.flat) * p - h.sway * Math.min(1, Math.max(0, p));
+      if (h.squash) { // local change: sink straight down (a box collapsing) instead of tipping over onto the page
+        pivot.rotation.x = rest;
+        pivot.scale.y = Math.max(0.03, Math.min(1, p));
+        if (p > 0.995 && h.open >= 1 && !h.pending) { h.squash = false; pivot.scale.y = 1; }
+      } else pivot.rotation.x = h.flat + (rest - h.flat) * p - h.sway * Math.min(1, Math.max(0, p));
       if (child.userData.follow) child.userData.follow(p); // linked parts (slotted planes, box walls) follow the parent's p
       return p;
     },

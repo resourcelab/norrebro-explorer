@@ -36,3 +36,6 @@ the card's size; the print keeps every point) and stamped cards (`materials`) sh
 Local change (2026-11-30): a hinge's fold side is settable (`h.flat`: −π/2 lies back, +π/2 forward), so the
 cut-away can fold a piece away from the walker; and `flags.ASSIST` widens the harness's sight assist (`yawMax`,
 `pitchMax`, `pitchCap`), so the camera looks round a tall block before it folds.
+
+Local change (2026-11-30): `h.squash = true` makes a hinge fold by sinking (scaling its piece down to a sliver)
+instead of tipping onto the page; it clears itself once the piece stands again.

@@ -22,6 +22,8 @@ const CUT = 3; // out of the way of the camera (cutaway.js): folded down while h
 const FOLD_BACK = -Math.PI / 2 + 0.01; // the harness's own fold: the card lies back, away from the camera
 const FOLD_FORWARD = Math.PI / 2 - 0.01; // ...or forward, toward it
 const AT = new Vector3();
+/** Kinds that sink into their footprint when in the way, rather than folding over: a tall piece would cover the street. */
+const SINKS = new Set(['block', 'church', 'chapel', 'shed']);
 
 /** How near (units, at the street zoom) a thing must be to stand, by kind; anything else: the game's near radius. */
 const REACH = {
@@ -184,17 +186,19 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
       }
     },
     /**
-     * The pieces standing between the camera and the walker (cutaway.js) fold down while he is behind them, always
-     * away from him (forward or back, whichever side he isn't on), so a folding block never falls over him; they rise
-     * again once he walks out.
+     * The pieces standing between the camera and the walker (cutaway.js) fold down while he is behind them: a building
+     * sinks into its own footprint (it would cover the street lying down), anything else folds away from him (forward
+     * or back, whichever side he isn't on); they rise again once he walks out.
      */
     cutAway(ids) {
       const hero = heroAt();
       for (const id of ids) {
         const it = items.get(id);
         if (!it || !it.hinges || it.state !== UP) continue;
+        const sinks = SINKS.has(it.kind); // a building sinks into its own footprint, so it never lies over the street
         for (const h of it.hinges) {
-          if (h.p > 0.9) { // only turn the fold's side while it stands, or it would jump
+          if (sinks) h.squash = true;
+          else if (h.p > 0.9) { // only turn the fold's side while it stands, or it would jump
             AT.set(hero.x, 0, hero.z);
             h.group.worldToLocal(AT);
             h.flat = AT.z < 0 ? FOLD_FORWARD : FOLD_BACK; // he is behind the card: it folds forward, toward the camera

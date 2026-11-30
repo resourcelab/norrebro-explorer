@@ -31,7 +31,7 @@ export const TOY = {
   groundFloor: 1.0, // units for the shop floor (5 m): the walker (3.5 m) stands under the shop sign
   streetWiden: 1.4, // drawn street width / mapped width
   landmark: 1.3, // landmark height / true height
-  car: 0.9, // parked cars: a little under life, so they fit the real parking spaces and leave the road free (core/plan/parking.js)
+  car: 1.1, // parked cars: a little over life beside the toy-scale walker, still fitting the real spaces (core/plan/parking.js)
   /** Drawn heights in metres: built things at true height, people-sized things at PERSON × life. */
   heights: {
     walker: 1.75 * PERSON, // 3.5 m

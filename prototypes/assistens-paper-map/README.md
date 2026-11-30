@@ -70,9 +70,9 @@ look (colours, camera, lens) lives in its `settings.js`.
   racks, bins, picnic tables and drinking taps OpenStreetMap maps. Streets are drawn wider than mapped, so something
   mapped on the kerb is moved straight out onto the pavement rather than dropped; things that crowd each other are
   nudged apart.
-- **Never lost behind a block:** a block, wall or tree standing between the camera and the walker folds down nearly
-  flat while he is behind it, always away from him (so it never falls over him), and rises again when he walks out
-  (papercraft).
+- **Never lost behind a block:** a building standing between the camera and the walker sinks into its own footprint
+  while he is behind it (lying down it would cover the street); a wall or tree folds down, always away from him; both
+  rise again when he walks out (papercraft).
 - **Shops on the ground floors:** every named shop, café, bakery, school and library OpenStreetMap places in a block
   (about 130 in the play area) gets a shopfront on that block's street facade: a lit window, a door, an awning
   coloured by kind (food, shops, everyday, culture) and its name on the fascia. Stand in front of one and the label
@@ -280,7 +280,9 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
     marked angle (45°, 60°, 75°, 90°), about four in five spaces taken, against the kerb on the stretch's side (or in
     a row down the middle where the register puts one on a wide street). Angled rows keep their marked angle; on a
     tight street their cars are drawn a little smaller so a lane stays free. None in junctions or on crossings.
-    Cars are a little under life size (`TOY.car`), in five kinds (hatchback, estate, saloon, small car, van).
+    Where the house fronts stand close to the widened street, a car moves out from the kerb until the walker fits
+    past it (or the space stays empty). Cars are a little over life size beside the walker (`TOY.car`), in five kinds
+    (hatchback, estate, saloon, small car, van).
   - Measured against the register (`npm test`, tests/register.test.mjs): about 90 % of its trees and over 80 % of its
     benches and bins have their game piece within 5 m. Racks moved to the kerb's edge are a little further.
 - Ordinary grave plots are still placed procedurally (a staggered grid between the real trees, benches and paths);

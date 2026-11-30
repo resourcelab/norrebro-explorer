@@ -96,3 +96,28 @@ test('parked cars: one row at each kerb, no two overlapping, and a lane left fre
   }
   assert.ok(middle <= cars.length * 0.01, `${middle} cars on the middle of a narrow road`);
 });
+
+test('a parked car never shuts the walker in against the houses: there is room to get past it', async () => {
+  const { offsetLine } = await import('../src/core/map/sides.js');
+  let sections = 0;
+  let shut = 0;
+  for (const s of game.map.features('streets').filter((r) => r.sides)) {
+    s.sides.forEach((side, i) => {
+      if (!side.sidewalk) return;
+      const lines = [];
+      for (let d = -0.6; d <= side.sidewalk; d += 0.05) lines.push(offsetLine(s.pts, (i ? -1 : 1) * (s.half + d)));
+      for (let k = 0; k < s.pts.length - 1; k++) {
+        const [a, b] = [lines[0][k], lines[0][k + 1]];
+        const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+        for (let u = 0.25; u < L; u += 0.5) {
+          const sp = lines.map((ln) => [ln[k][0] + (ln[k + 1][0] - ln[k][0]) * (u / L), ln[k][1] + (ln[k + 1][1] - ln[k][1]) * (u / L)]);
+          if (!inRegion(sp[0][0], sp[0][1])) continue;
+          sections++;
+          const open = sp.some(([x, z], j) => j > 0 && !game.colliders.blocked(x, z) && !game.colliders.blocked(...sp[j - 1]));
+          if (!open && sp.some(([x, z]) => game.colliders.solidAt(x, z)?.kind === 'car')) shut++;
+        }
+      }
+    });
+  }
+  assert.ok(shut <= sections * 0.005, `${shut} of ${sections} sections shut by a car`);
+});
