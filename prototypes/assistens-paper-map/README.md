@@ -100,6 +100,7 @@ From the repo root run `npm install` once. Then, in this folder:
 
 ```sh
 npm run dev        # pack the world, serve this folder, then open http://localhost:5173/src/
+                   # ...and http://localhost:5173/src/workbench/ for every paper piece on its own (docs/assets.md)
 npm test           # pack the world, then the core, map, wayfinding, shop and style tests (Node, no browser)
 npm run build      # pack the world, then dist/index.html + dist/world/ (hosted) and the offline single file
 npm run pack-world # ../../data/world (full detail) -> world/ (what the game loads); dev, test and build run it first

@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Asset workbench — Nørrebro Explorer</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="../styles.css">
+  <style>
+    #panel { position: fixed; top: 0; right: 0; bottom: 0; width: 320px; overflow: auto; padding: 12px 16px; z-index: 10;
+      background: rgba(250, 245, 234, 0.92); font: 13px/1.4 Georgia, serif; color: #2e261e; box-shadow: -2px 0 12px rgba(0,0,0,.15); }
+    #panel h1 { font-size: 18px; margin: 0 0 4px; } #panel h2 { font-size: 14px; margin: 14px 0 4px; }
+    #panel ul { margin: 0; padding-left: 16px; } #panel code { font-size: 10.5px; color: #7a6a58; display: block; }
+    #panel a { color: #8a3b22; }
+  </style>
+  <!-- the same import map as the game (../index.html) -->
+  <script type="importmap">
+    { "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
+        "papercraft/": "../../vendor/papercraft/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="panel"></div>
+  <script type="module" src="./workbench.js"></script>
+</body>
+</html>

@@ -1,0 +1,65 @@
+# How the assets are made
+
+Everything in the papercraft style is **paper drawn in code**. There are no image files or 3D models. Each piece is
+a small JavaScript function that draws on a 2D canvas, and the papercraft kit turns that drawing into a thin card in
+the 3D scene.
+
+To work on one, open the **asset workbench**: `npm run dev`, then go to <http://localhost:5173/src/workbench/>. It
+shows every piece on its own sheet, made by the game's own code, under the game's light. Click a group or a piece in
+the side panel to see it alone, close up. Edit its file, reload, and you see the change. WASD walks the character
+among them for scale; Z zooms; drag looks round; `?mood=dusk` or `?mood=night` tries the other lights.
+
+## The path from code to screen
+
+1. **Data says what and where.** The game core (`src/core/`) decides that there is, say, a bench at (31.1, 74.1),
+   turned 0.3 rad. It knows nothing about drawing. The things come from OpenStreetMap and Københavns Kommune's
+   register (trees with species, benches, bins, racks, parking).
+2. **The style picks a maker.** `src/styles/papercraft/world/build.js` has one maker per kind (`bench`, `tree`,
+   `block`, ...). It calls the piece's drawing code from `pieces/`.
+3. **A piece is drawn in 2D.** Most pieces use `P2.drawnPiece((g, ink) => { ... })`: you draw shapes on a canvas
+   with `g` (rectangles, circles, paths) and ask `ink('#colour')` for each part's colour. From one drawing the kit
+   makes two things: the **cut** (the outline, traced from everything you drew) and the **print** (the coloured
+   picture on the card, with a paper lip and a soft shadow round each part, so it looks like layered cut paper).
+4. **The print becomes a card.** `makeCard` extrudes the outline into a thin card (0.08 units) with a paper
+   texture, a kraft-paper back and a printed edge.
+5. **The card stands on a hinge.** `popup(...)` puts the card on a hinge at its spot, so it can fold up from the
+   page and down again. That is the rise you see when you walk into a street, and the fold when something is in
+   your way.
+6. **Size comes from one table.** `settings.js` `BASE` says how tall each drawing is at scale 1, and `config.js`
+   `TOY.heights` says how tall it should stand in the game. `scaleOf(kind)` makes the one fit the other. If you make
+   a drawing taller or shorter, update its `BASE` number (the workbench, or `window.__style.heights()` in the game,
+   measures it).
+
+## The kinds of piece
+
+| Piece | Made as | File |
+|---|---|---|
+| **The character** | A small 3D model: every body part is a front card with a profile card behind it, so he reads from every side. Arms and legs swing on pivots as he walks. Colours in `COLOURS`. | `pieces/walker.js` |
+| **Cyclists** | One flat drawn card each (`drawnPiece`), five looks by seed, flipped to face the way they ride. | `pieces/street.js` (`cyclist`) |
+| **Trees** | A **slotted cross**: two cards through each other, so a tree has volume from any angle. The silhouette comes from the kit's tree shape, tuned per species in `SHAPE` (round, broad, column, slender, small) and coloured in `LOOK` (leaf, trunk, berries). Species and heights are in `core/trees.js`. Each species is printed in 5 variants, and all the trees in the game are drawn together as instances, so 200 trees cost a few dozen draw calls. | `pieces/trees.js`, `world/trees.js` |
+| **Bench, lamp, tap** | Drawn cards; the bench is the kit's bench shape with wood paint. | `pieces/props.js` |
+| **Bin, bus stop, traffic light, picnic table, flagpole, crossing sign** | Drawn cards (`drawnPiece`). | `pieces/kids.js` |
+| **Bike rack** | A drawn card with three parked bikes. | `pieces/street.js` (`bikeRack`) |
+| **Signs** | Drawn cards with real lettering: corner signs with street names, fingerposts with distances, landmark flags. | `pieces/signs.js`, `pieces/landmarks.js`, `pieces/lettering.js` |
+| **Parked cars** | The only pieces built as small boxes: two side cards, a bonnet and a roof per car, one template per colour (`CAR_COLOURS`), drawn as instances. Far off they are printed flat on the street instead. | `pieces/cars.js`, `world/cars.js` |
+| **Playgrounds, sport** | Drawn cards: swings, slide, climber, seesaw, basket swing, springy, roundabout, playhouse, goals, hoops, table tennis, ramp. | `pieces/playground.js`, `pieces/kids.js` |
+| **Graves** | Drawn headstones in 14 variants; notable graves are taller, with a name. | `pieces/graves.js` |
+| **Walls, hedges, fences** | A **prism fold**: a long low box made of folding panels (`placeRun`), painted brick, hedge or railings. | `pieces/walls.js`, `fencePaint` in `pieces/kids.js` |
+| **Apartment blocks** | A prism fold of the building's real footprint (simplified to its convex outline), as tall as its storeys. The facade print (windows, ground floor, lit windows) comes from `facadePaint`. | `pieces/buildings.js` |
+| **Shopfronts** | A drawn card on the facade with the shop's real name, window and awning, coloured by type (food, shop, school, culture, everyday). | `pieces/shopfront.js` |
+| **Church, chapel, sheds** | Prism folds (nave and tower with pyramid roofs; the chapel as a box fold with gables). | `pieces/landmarks.js`, `pieces/chapel.js`, `pieces/props.js` |
+| **Crows, squirrels** | Drawn cards, animated by the kit's paper-life (pecking, darting). | `pieces/critters.js` |
+| **The ground** | Not pieces: one big printed sheet with streets, sidewalks, cycle tracks, parks, flat roofs and names, painted once. | `world/ground-*.js` |
+
+## Where to start improving
+
+- **The look of one kind:** edit its drawing in `pieces/` and check it in the workbench (`?only=bench`).
+- **A new tree species or a different autumn colour:** `SPECIES` in `core/trees.js` (height, crown, shape) and
+  `LOOK` / `SHAPE` in `pieces/trees.js`.
+- **Sizes:** `TOY.heights` in `config.js` for every style at once, `BASE` in `settings.js` when a drawing changes.
+- **The shared palette:** `PALETTE` in `settings.js`.
+- **The paper itself** (texture, edges, fold, shadows) is the vendored kit in `vendor/papercraft/`; change it with
+  care, since every piece uses it.
+
+The flat style (`?style=flat`) draws the same things as simple 2D symbols in `src/styles/flat/index.js`, if a piece
+also needs a flat version.

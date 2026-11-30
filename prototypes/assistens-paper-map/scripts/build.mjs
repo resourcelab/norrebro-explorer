@@ -3,6 +3,7 @@
 //   dist/world/        the packed world tiles it loads as you walk (from npm run pack-world)
 //   dist/assistens-kirkegaard-paper-walk.html   the same page with every tile baked in: one file, double-click to play
 //                      offline (bigger, as it carries the whole area; the hosted game only fetches what is near)
+//   dist/workbench.html  the asset workbench (src/workbench/): every paper piece on its own, one file
 //
 //   npm install && npm run build      (prebuild packs the world first)
 //
@@ -29,8 +30,8 @@ const papercraftAlias = {
   },
 };
 
-const result = await esbuild.build({
-  entryPoints: [join(root, 'src', 'main.js')],
+const bundle = (entry) => esbuild.build({
+  entryPoints: [entry],
   bundle: true,
   format: 'esm',
   target: 'es2022',
@@ -39,6 +40,7 @@ const result = await esbuild.build({
   plugins: [papercraftAlias],
   logLevel: 'warning',
 });
+const result = await bundle(join(root, 'src', 'main.js'));
 
 const js = result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
 const css = readFileSync(join(root, 'src', 'styles.css'), 'utf8');
@@ -59,5 +61,12 @@ const manifest = readJson('manifest.json');
 const world = { manifest, overview: readJson('overview.json'), addresses: readJson('addresses.json'), tiles: Object.fromEntries(manifest.tiles.map((k) => [k, readJson(`tiles/${k}.json`)])) };
 const offline = html.replace('<script type="module">', () => `<script>window.__WORLD__ = ${JSON.stringify(world).replace(/<\//g, '<\\/')};</script>\n<script type="module">`);
 writeFileSync(join(DIST, OFFLINE), offline);
+// the workbench: its page with its bundle and the game's styles inlined
+const bench = (await bundle(join(root, 'src', 'workbench', 'workbench.js'))).outputFiles[0].text.replace(/<\/script/gi, '<\\/script');
+const benchHtml = readFileSync(join(root, 'src', 'workbench', 'index.html'), 'utf8')
+  .replace(/\s*<!-- the same import map[\s\S]*?<\/script>/, '')
+  .replace('<link rel="stylesheet" href="../styles.css">', () => `<style>\n${css}</style>`)
+  .replace('<script type="module" src="./workbench.js"></script>', () => `<script type="module">${bench}</script>`);
+writeFileSync(join(DIST, 'workbench.html'), benchHtml);
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 console.log(`built dist/index.html (${kb(html.length)}) with dist/world/, and dist/${OFFLINE} (${kb(offline.length)}, offline)`);
