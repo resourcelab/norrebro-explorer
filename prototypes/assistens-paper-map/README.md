@@ -244,9 +244,9 @@ Parked cars stand inside the track, as in Copenhagen.
 
 After a tile's things are placed, `src/core/plan/walkway.js` keeps the way clear: nothing solid stands on a cycle
 track, and every quarter unit along every sidewalk, where the map leaves a walker's width between the kerb and the house
-fronts, there must be room for him to get past. Where there isn't, the smallest things give way first: a bike rack or a
-bus stop moves to the carriageway's edge (the parking lane), a sign or a tree moves to the kerb, and a bin or bench that
-still blocks the way is left out. Signs, traffic lights and bus stops are moved but never removed, because they help a child find the way.
+fronts, there must be room for him to get past. Where there isn't, the smallest things give way first: a bike rack,
+a bus stop, a sign or a tree moves to the kerb's edge of the sidewalk (nothing is put on the road; a bus stop or sign
+may slide a little along the kerb), and a rack, bin or bench that still blocks the way is left out. Signs, traffic lights and bus stops are moved but never removed, because they help a child find the way.
 `tests/walkway.test.mjs` checks all of it, and checks that every open sidewalk can be reached from the start.
 
 ## Keeping it smooth
@@ -278,11 +278,11 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
   - **Bike racks** run along the kerb beside their spot, as long as their places need.
   - **Parked cars** along each registered parking stretch: the register's count of spaces, along the kerb or at its
     marked angle (45°, 60°, 75°, 90°), about four in five spaces taken, against the kerb on the stretch's side (or in
-    a row down the middle where the register puts one on a wide street). A lane is always left free down the middle:
-    an angled row that would block a narrow street parks along the kerb instead. None in junctions or on crossings.
+    a row down the middle where the register puts one on a wide street). Angled rows keep their marked angle; on a
+    tight street their cars are drawn a little smaller so a lane stays free. None in junctions or on crossings.
     Cars are a little under life size (`TOY.car`), in five kinds (hatchback, estate, saloon, small car, van).
   - Measured against the register (`npm test`, tests/register.test.mjs): about 90 % of its trees and over 80 % of its
-    benches and bins have their game piece within 5 m. Racks moved off the parking lane onto the pavement are further.
+    benches and bins have their game piece within 5 m. Racks moved to the kerb's edge are a little further.
 - Ordinary grave plots are still placed procedurally (a staggered grid between the real trees, benches and paths);
   only notable graves are at real spots. Play equipment is OpenStreetMap's (the register rarely says what a piece is).
 - Compressed: 1 world unit = 5 m; paths are drawn wider than life so the toy-scale walker fits.

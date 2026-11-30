@@ -2,8 +2,8 @@
  * Parked cars, where Copenhagen's parking register says the spaces are (p_pladser: tools/import-kk.mjs): each stretch
  * along a kerb with its number of spaces and how they are marked (along the kerb, or angled at 45°, 60°, 90°...).
  * Cars fill most of the spaces (a weekday's worth), against the kerb on the register line's side (or in a row down the
- * middle of a wide street where the register puts one), nose to the kerb when angled, always leaving a lane free down
- * the middle; an angled row that would block the street parks along the kerb instead. So the streets look the way a
+ * middle of a wide street where the register puts one), nose to the kerb when angled, leaving a lane down
+ * the middle; angled rows keep their marked angle (on a tight street, a little smaller cars). So the streets look the way a
  * child walking them sees them: lined with cars where they are lined, empty where they are not.
  *
  * Returns [{ x, z, yaw, len, wid, paint }] for the cars standing in this tile (units; yaw: the car's heading, radians,
@@ -20,7 +20,8 @@ const PAINTS = 9; // how many car colours a style offers; paint picks one
 const ROAD_REACH = 2.5; // units: a stretch further than this from any road is a car park off the street
 const DRIVE = 3.2 * TOY.streetWiden * SCALE; // units: the lane left free down the middle for traffic (3.2 m, widened)
 const KERB_GAP = 0.06; // units between a parked car and the kerb (or the cycle track's kerb)
-const MIDDLE = 0.3; // a register line nearer the middle than this share of the half-width is a row down the middle
+const MIDDLE = 0.3;
+const MIN_FIT = 0.75; // an angled row on a tight street: its cars drawn down to this share of their size, to fit // a register line nearer the middle than this share of the half-width is a row down the middle
 
 export function planParking(t) {
   const out = [];
@@ -38,11 +39,10 @@ export function planParking(t) {
       const r = rng(seedOf(`car:${Math.round(sx * 10)},${Math.round(sz * 10)}`));
       if (r() > FILLED) continue;
       // the car's size: shorter than the space it is in (a tight street packs them closer than life)
-      const len = Math.min(CAR.len, (angled ? CAR.len : pitch) * 0.92);
-      const wid = Math.min(CAR.wid, angled ? pitch * Math.sin(a) * 0.88 : CAR.wid);
+      let len = Math.min(CAR.len, (angled ? CAR.len : pitch) * 0.92);
+      let wid = Math.min(CAR.wid, angled ? pitch * Math.sin(a) * 0.88 : CAR.wid);
       // how far it reaches out from the kerb, and its heading: along the stretch, or turned in by the marked angle
       let depth = angled ? len * Math.sin(a) + wid * Math.cos(a) : wid;
-      let nose = angled;
       let [x, z] = [sx, sz];
       let heading = Math.atan2(uz, ux);
       const road = roadAt(t, sx, sz, ROAD_REACH);
@@ -60,16 +60,19 @@ export function planParking(t) {
         const edgeOf = (side) => road.s.half - (side?.track ?? 0) - KERB_GAP;
         const mine = sides[(sx - cx) * (rb[1] - ra[1]) - (sz - cz) * (rb[0] - ra[0]) >= 0 ? 0 : 1];
         const edge = edgeOf(mine);
-        // room for a row on each side and a free lane between: an angled row that doesn't fit parks along the kerb
-        // instead, and a car that doesn't fit even so isn't drawn (the street is too narrow at this scale)
+        // room for a row on each side and a free lane between. An angled row keeps its real angle: where it doesn't
+        // fit, its cars are drawn a little smaller (down to MIN_FIT), and where even that doesn't fit they stand as
+        // marked and the lane between is narrower. A car along the kerb that doesn't fit isn't drawn.
         const room = (edgeOf(sides[0]) + edgeOf(sides[1] ?? sides[0]) - DRIVE) / 2;
-        if (depth > room && angled) { depth = wid; nose = false; }
-        if (depth > room + 0.02) continue;
+        if (angled && depth > room) {
+          const f = Math.max(MIN_FIT, room / depth);
+          [len, wid, depth] = [len * f, wid * f, depth * f];
+        } else if (depth > room + 0.02) continue;
         const middle = Math.abs(off * TOY.streetWiden) < road.s.half * MIDDLE && road.s.half > 2 * depth + DRIVE;
         const out_ = middle ? depth / 2 + DRIVE / 2 : edge - depth / 2; // against the kerb, or a row down the middle
         [x, z] = [cx + nx * out_, cz + nz * out_];
         heading = Math.atan2(dz, dx);
-        if (nose) heading = Math.atan2(nz, nx) + (Math.PI / 2 - a); // nose in toward the kerb, all one way
+        if (angled) heading = Math.atan2(nz, nx) + (Math.PI / 2 - a); // nose in toward the kerb, all one way
       } else if (t.tile.index.buildingAt(sx, sz, 0.2)) continue; // a car park under a roof: not seen
       if (crossings.some((c) => Math.hypot(c.x - x, c.z - z) < c.length / 2 + 0.7)) continue; // never on the zebra
       if (road && !onRoad(t.tile.index, x, z)) continue; // the road bends away: it would stand on the pavement

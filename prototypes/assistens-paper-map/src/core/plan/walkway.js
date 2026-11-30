@@ -2,17 +2,16 @@
  * The way stays clear. After a tile's things are placed, nothing solid may stand on a cycle track (the outer strip of
  * a road), and no sidewalk is closed off: every half unit along every sidewalk, wherever the map leaves a walker's
  * width of it between the kerb and the house fronts, the things standing on it must leave him somewhere across it to
- * walk. Where they don't, the smallest give way first: a bike rack or a bus stop moves to the carriageway's edge (its
- * parking lane, its island: where Copenhagen puts many), a tree or a sign moves to the kerb, and a bin, a bench or a
- * lamp that still closes it is left out. Signs, lights and bus stops are moved but never left out: they are how a
- * child finds the way.
+ * walk. Where they don't, the smallest give way first: a bike rack, a bus stop, a sign, a light or a tree moves to the
+ * kerb's edge of the sidewalk (nothing is moved out onto the road), and a rack, a bin, a bench or a lamp that still
+ * closes it is left out. Signs, lights and bus stops are moved but never left out: they are how a child finds the way.
  *
  *   keepWayClear(t, things, fixed?) -> things   (t: the tile's planning context, as in core/world.js; fixed: things
  *                                               already standing nearby, a neighbour tile's or a site's, which count
  *                                               but are never moved)
  */
 import { WALK } from '../../config.js';
-import { roadAt, trackBeside, toPavement } from './street.js';
+import { roadAt, trackBeside, toPavement, onRoad } from './street.js';
 import { offsetLine } from '../map/sides.js';
 import { BUILDING_CLEARANCE } from '../map/walk.js';
 import { siteBlocks } from '../sites/index.js';
@@ -23,6 +22,11 @@ const MOVABLE = new Set(['corner-sign', 'traffic-light', 'bus-stop', 'bench', 'p
 const DROPPABLE = new Set(['bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap']);
 // small things give way first; what is how a child finds the way, last
 const ORDER = ['bin', 'bike-rack', 'tap', 'lamp', 'picnic-table', 'bench', 'bus-stop', 'corner-sign', 'traffic-light', 'tree'];
+/** What moves to the kerb's edge of the sidewalk when it closes the sidewalk. */
+const KERBSIDE = new Set(['bike-rack', 'bus-stop', 'corner-sign', 'traffic-light', 'tree']);
+const KERB_EDGE = 0.02; // units in from the kerb that a kerbside thing's near side stands
+const MAX_SHIFT = 0.6;
+const SLIDES = [0.6, -0.6, 1.2, -1.2]; // units up or down the kerb a bus stop or a sign may slide to leave the way open // units a thing may move to reach the kerb (further, and it would be somewhere else)
 const order = (o) => { const i = ORDER.indexOf(o.kind); return i < 0 ? ORDER.length : i; };
 
 export function keepWayClear(t, things, fixed = []) {
@@ -36,7 +40,7 @@ export function keepWayClear(t, things, fixed = []) {
 
   // nothing solid on a cycle track (the outer strip of a road): out to the sidewalk, or out
   for (const s of own) {
-    if (!MOVABLE.has(s.kind) || s.inLane) continue;
+    if (!MOVABLE.has(s.kind)) continue;
     const road = roadAt(t, s.x, s.z, 2);
     if (!road || road.d >= 0 || road.d < -trackBeside(road, s.x, s.z)) continue;
     const spot = toPavement(t, s.x, s.z, 0.2);
@@ -57,7 +61,6 @@ export function keepWayClear(t, things, fixed = []) {
       const lines = [];
       for (let d = 0.02; d <= side.sidewalk; d += 0.05) lines.push(offsetLine(st.pts, sign * (st.half + d)));
       // the carriageway's edge, far enough in that what stands there leaves the sidewalk his whole width
-      const laneFor = (o) => offsetLine(st.pts, sign * (st.half - side.track - 0.06 - Math.max(o.solid, o.solid + WALK.radius - 0.1)));
       const mid = lines[Math.floor(lines.length / 2)];
       for (let k = 0; k < st.pts.length - 1; k++) {
         const L = Math.hypot(mid[k + 1][0] - mid[k][0], mid[k + 1][1] - mid[k][1]); // measured along the sidewalk itself
@@ -74,23 +77,25 @@ export function keepWayClear(t, things, fixed = []) {
           // open: two neighbouring spots across it where he can stand (one alone is too fine a thread to count on)
           const open = () => spots.some(([x, z], n) => n > 0 && !mapStops(x, z) && !blockedBy(x, z).length && !mapStops(...spots[n - 1]) && !blockedBy(...spots[n - 1]).length);
           if (open()) continue;
-          // who closes it, small things first; a rack goes to the parking lane, a sign or a tree moves to the kerb,
-          // anything else that can go, goes
+          // who closes it, small things first: a rack, a bus stop, a sign, a light or a tree moves to the kerb's
+          // edge (nothing goes out onto the road); a rack, a bin or a bench that still closes it is left out
           const culprits = [...new Set(spots.flatMap(([x, z]) => blockedBy(x, z)))].filter((o) => own.includes(o)).sort((a, b) => order(a) - order(b));
           for (const o of culprits) {
-            const toLane = () => {
-              const spot = at(laneFor(o));
-              if (crowds(o, spot)) return false;
-              [o.x, o.z] = spot; o.inLane = true; return true;
-            };
-            if (o.kind === 'bike-rack' || o.kind === 'bus-stop') {
-              if (!toLane() && DROPPABLE.has(o.kind)) dropped.add(o);
-            } else if (o.kind === 'tree' || o.kind === 'corner-sign' || o.kind === 'traffic-light') {
-              const [kx, kz] = at(offsetLine(st.pts, sign * (st.half + 0.02 + o.solid * 0.5)));
+            if (KERBSIDE.has(o.kind)) {
+              const [kx, kz] = at(offsetLine(st.pts, sign * (st.half + KERB_EDGE + o.solid * 0.5)));
               const was = [o.x, o.z];
-              if (Math.hypot(kx - o.x, kz - o.z) < 0.5 && !crowds(o, [kx, kz])) [o.x, o.z] = [kx, kz];
-              // a sign or a light the kerb can't take stands at the carriageway's edge, as on a narrow street
-              if (o.kind === 'corner-sign' && !open() && !toLane()) [o.x, o.z] = was;
+              if (Math.hypot(kx - o.x, kz - o.z) < MAX_SHIFT && !crowds(o, [kx, kz]) && !onRoad(idx, kx, kz)) [o.x, o.z] = [kx, kz];
+              if (!open() && DROPPABLE.has(o.kind)) { [o.x, o.z] = was; dropped.add(o); }
+              // a bus stop or a sign that still closes it slides along the kerb, a little up or down the street
+              for (const shift of open() || DROPPABLE.has(o.kind) ? [] : SLIDES) {
+                const v = (u + shift) / L;
+                if (v < 0 || v > 1) continue;
+                const k2 = offsetLine(st.pts, sign * (st.half + KERB_EDGE + o.solid * 0.5));
+                const spot = [k2[k][0] + (k2[k + 1][0] - k2[k][0]) * v, k2[k][1] + (k2[k + 1][1] - k2[k][1]) * v];
+                if (crowds(o, spot) || onRoad(idx, ...spot) || mapStops(...spot)) continue; // round a corner: another road
+                [o.x, o.z] = spot;
+                if (open()) break;
+              }
             } else if (DROPPABLE.has(o.kind)) dropped.add(o);
             if (open()) break;
           }

@@ -19,7 +19,7 @@ for (const t of things) {
   if (['block', 'church', 'chapel', 'shed', 'wall', 'shopfront', 'crossing'].includes(t.kind)) continue; // crossings are on roads
   if (idx.buildingAt(t.x, t.z, 0)) add(t.kind, 'in a building', t);
   const road = onRoad(t.x, t.z);
-  if (road && t.kind !== 'car') add(t.kind, t.inLane ? 'in the parking lane (on purpose)' : 'on a road', t); // cars park on the road
+  if (road && t.kind !== 'car') add(t.kind, 'on a road', t); // cars park on the road
   if (idx.inWater(t.x, t.z)) add(t.kind, 'in water', t);
   if (t.solid) for (const o of solid) if (o !== t && o.id < t.id && Math.hypot(o.x - t.x, o.z - t.z) < (o.solid + t.solid) * 0.8) add(t.kind, `overlaps a ${o.kind}`, t);
 }
