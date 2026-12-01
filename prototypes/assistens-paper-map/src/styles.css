@@ -30,133 +30,130 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
   box-shadow: 0 4px 14px rgba(40,25,10,.35); opacity: 1;
 }
 .minimap canvas { display: block; border-radius: 50%; }
-.zoom-button {
-  position: fixed; right: 240px; bottom: 26px; padding: 7px 12px; cursor: pointer; user-select: none;
-  background: #fbfaf6; color: #2e241c; font: 600 14px/1.2 'Helvetica Neue', Arial, sans-serif;
-  border: 2px solid #2e241c; border-radius: 6px; box-shadow: 0 3px 8px rgba(40,25,10,.3);
+/* Paper UI: every card and button looks like the grave labels, cut from the same paper as the game: cream stock, a
+   kraft lip under it, a soft shadow, Georgia. Shared by the in-game buttons and Find vej hjem's screens (ui/round/). */
+:root {
+  --paper: #f3ead6; --paper-hi: #fbf6ea; --lip: #b99f74; --ink: #2e241c; --ink-soft: #6a5a46; --red: #c4523a; --red-lip: #8a3324;
+  --shadow: 0 2px 0 var(--lip), 0 6px 14px rgba(60, 30, 10, .25);
+  --serif: Georgia, 'Times New Roman', serif;
 }
-.zoom-button:hover { background: #f1e9d8; }
-.sound-button {
-  position: fixed; right: 240px; bottom: 70px; padding: 5px 10px; cursor: pointer; user-select: none;
-  background: #fbfaf6; color: #2e241c; font: 600 13px/1.2 'Helvetica Neue', Arial, sans-serif;
-  border: 2px solid #2e241c; border-radius: 6px; box-shadow: 0 3px 8px rgba(40,25,10,.3);
+.zoom-button, .sound-button, .round-open, .round-card button, .round-hud button {
+  font: 600 14px/1.2 var(--serif); color: var(--ink); background: var(--paper); cursor: pointer; user-select: none;
+  border: 0; border-radius: 3px; padding: 7px 12px; box-shadow: var(--shadow); transition: transform .12s, box-shadow .12s;
 }
-.sound-button:hover { background: #f1e9d8; }
+.zoom-button:hover, .sound-button:hover, .round-open:hover, .round-card button:hover:not(:disabled), .round-hud button:hover:not(:disabled) {
+  transform: translateY(-1px); background: var(--paper-hi);
+}
+.zoom-button:active, .round-card button:active, .round-hud button:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--lip), 0 2px 6px rgba(60, 30, 10, .25); }
+.round-card button:disabled, .round-hud button:disabled { opacity: .45; cursor: default; }
+.round-card button.go, .round-open, .round-hud button.stop, .round-card button.choice.play {
+  background: var(--red); color: #fff8ec; box-shadow: 0 2px 0 var(--red-lip), 0 6px 14px rgba(60, 30, 10, .3);
+}
+.round-card button.go:hover:not(:disabled), .round-open:hover, .round-card button.choice.play:hover { background: #d05f46; }
+.round-card button.quiet, .round-hud button.quiet { background: none; box-shadow: none; padding: 7px 6px; font-weight: 400; text-decoration: underline; color: var(--ink-soft); }
+.round-card button.chosen { background: var(--paper-hi); box-shadow: 0 0 0 2px var(--red), var(--shadow); }
 
+.zoom-button { position: fixed; right: 240px; bottom: 26px; }
+.sound-button { position: fixed; right: 240px; bottom: 70px; padding: 5px 10px; font-size: 13px; }
 .flat-map { position: fixed; inset: 0; display: block; }
 
-/* find your way home (src/ui/round.js) */
+/* Find vej hjem (ui/round/) */
 .round-backdrop {
   position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; z-index: 20;
-  background: rgba(46, 36, 28, .35); opacity: 0; pointer-events: none; transition: opacity .3s;
+  background: rgba(46, 36, 28, .3); opacity: 0; pointer-events: none; transition: opacity .3s;
 }
 .round-backdrop.visible { opacity: 1; pointer-events: auto; }
 .round-card {
-  width: min(680px, 92vw); max-height: 88vh; overflow: auto; padding: 18px 22px 16px; border-radius: 8px;
-  background: #f6efdf; color: #2e241c; font: 15px/1.35 Georgia, serif; box-shadow: 0 10px 30px rgba(40, 25, 10, .35);
+  width: min(620px, 92vw); max-height: 88vh; overflow: auto; padding: 20px 24px 16px; border-radius: 3px;
+  background: var(--paper); color: var(--ink); font: 15px/1.35 var(--serif);
+  box-shadow: 0 3px 0 var(--lip), 0 14px 34px rgba(60, 30, 10, .35);
 }
-.round-card h2 { margin: 0; font-size: 26px; }
-.round-card h3 { margin: 14px 0 6px; font-size: 16px; }
-.round-card .en { margin: 2px 0 0; font-style: italic; color: #6a5a46; }
-.round-card button {
-  font: 14px/1.25 'Helvetica Neue', Arial, sans-serif; color: #2e241c; background: #fbfaf6; cursor: pointer;
-  border: 2px solid #c9b99a; border-radius: 6px; padding: 7px 10px; text-align: left;
-}
-.round-card button:hover { background: #f1e9d8; }
-.round-card button.chosen { border-color: #d6452f; background: #fff4ea; }
-.round-card button:disabled { opacity: .45; cursor: default; }
-.round-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 5px; }
+.round-card h2 { margin: 0; font-size: 26px; font-weight: 700; }
+.round-card h3 { margin: 16px 0 8px; font-size: 15px; }
+.round-card .en { margin: 2px 0 0; font-style: italic; color: var(--ink-soft); }
+.round-card .why { margin: 0 0 8px; color: var(--ink-soft); }
+.round-card .small { margin: 10px 0 0; font-size: 12px; color: var(--ink-soft); text-align: right; }
+.round-card .keys { margin: 10px 0 0; font-size: 12px; color: var(--ink-soft); text-align: center; }
+.round-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 16px; }
+.round-card button.go { padding: 9px 20px; font-size: 16px; }
+
+/* the first screen: the name, who you are, the two ways to play */
+.round-card.intro { width: min(560px, 92vw); text-align: center; padding-top: 22px; }
+.round-card.intro h2 { font-size: 40px; letter-spacing: .02em; }
+.round-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 18px 0 6px; }
+.round-card button.choice { display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 14px 10px; }
+.round-card button.choice b { font-size: 18px; }
+.round-card button.choice small { font: italic 400 13px var(--serif); opacity: .85; }
+body.intro-open .grave-label, body.intro-open .place-label, body.intro-open .street-sign, body.intro-open .minimap,
+body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hint { opacity: 0 !important; pointer-events: none; }
+
+/* who you walk as (characters.js): paper portraits in a row */
+.round-characters .row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.round-card .round-characters button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 7px; }
+.round-characters .face { display: block; width: 100%; max-width: 64px; height: auto; font-size: 34px; line-height: 1.2; }
+.round-characters .name { font-size: 12px; }
+.round-characters small { font: italic 400 11px var(--serif); color: var(--ink-soft); }
+@media (max-width: 640px) { .round-characters .row { grid-template-columns: repeat(4, 1fr); } .round-choices { grid-template-columns: 1fr; } }
+
+/* how to play, folded */
+.round-how { margin-top: 12px; text-align: left; }
+.round-how summary { cursor: pointer; font-size: 14px; color: var(--ink-soft); text-align: center; }
+.round-rules { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; }
+.round-rules li { display: grid; grid-template-columns: 26px 1fr; column-gap: 6px; font-size: 14px; }
+.round-rules .icon { grid-row: span 2; font-size: 17px; text-align: center; }
+.round-rules .en { font-style: italic; color: var(--ink-soft); font-size: 13px; }
+
+/* the setup card */
+.round-places { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 8px; }
+.round-card .round-places button { padding: 7px 9px; font-size: 13px; font-weight: 400; text-align: left; }
 .round-places .icon { margin-right: 6px; }
-.round-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.round-levels small { display: block; margin-top: 3px; color: #6a5a46; font-size: 12px; }
-.round-row { display: flex; justify-content: space-between; gap: 8px; margin-top: 16px; }
-.round-card button.go { background: #d6452f; color: #fff; border-color: #a8331f; font-weight: 600; padding: 9px 18px; }
-.round-card button.go:hover { background: #c23a25; }
-.round-card button.quiet { border-color: transparent; background: transparent; text-decoration: underline; }
-.round-card .stars { font-size: 44px; color: #e8b93a; letter-spacing: 4px; margin: 6px 0; }
-.round-card .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
-.round-card .badge { margin: 10px 0; padding: 6px 10px; border-radius: 6px; background: #e3f0d6; color: #2f5a1c; }
-.round-card canvas.route { display: block; margin: 10px auto 2px; border-radius: 6px; border: 2px solid #c9b99a; }
-.round-open {
-  position: fixed; left: 18px; top: 18px; padding: 9px 14px; z-index: 10; cursor: pointer; user-select: none;
-  background: #d6452f; color: #fff; font: 600 16px/1.2 'Helvetica Neue', Arial, sans-serif; border-radius: 8px;
-  border: 2px solid #a8331f; box-shadow: 0 3px 8px rgba(40, 25, 10, .3); opacity: 0; pointer-events: none; transition: opacity .3s;
-}
-.round-open.visible { opacity: 1; pointer-events: auto; }
-.round-open:hover { background: #c23a25; }
-body.round-card-open .round-open { opacity: 0; pointer-events: none; }
+.round-levels { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.round-card .round-levels button { text-align: left; }
+.round-levels small { display: block; margin-top: 3px; color: var(--ink-soft); font: 400 12px var(--serif); }
+.round-address[hidden] { display: none; }
 .round-address input {
-  width: 100%; box-sizing: border-box; padding: 10px 12px; font: 17px/1.2 'Helvetica Neue', Arial, sans-serif;
-  border: 2px solid #c9b99a; border-radius: 6px; background: #fff; color: #2e241c;
+  width: 100%; box-sizing: border-box; margin-top: 8px; padding: 9px 12px; font: 16px/1.2 var(--serif); color: var(--ink);
+  border: 0; border-radius: 3px; background: var(--paper-hi); box-shadow: inset 0 1px 3px rgba(60, 30, 10, .3);
 }
-.round-address input:focus { outline: none; border-color: #d6452f; }
-.round-suggest { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; }
-.round-card .round-suggest button { padding: 4px 8px; font-size: 13px; }
-.round-status { margin-top: 6px; min-height: 1.3em; font: 14px/1.3 'Helvetica Neue', Arial, sans-serif; }
+.round-address input:focus { outline: 2px solid var(--red); }
+.round-suggest { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.round-card .round-suggest button { padding: 4px 8px; font-size: 13px; font-weight: 400; }
+.round-status { margin-top: 6px; min-height: 1.3em; font-size: 14px; }
 .round-status.ok { color: #2f5a1c; font-weight: 600; }
 .round-status.no { color: #8a4a00; }
-.round-card .or { margin: 14px 0 6px; font-style: italic; color: #6a5a46; }
-.round-card .small { margin: 8px 0 0; font-size: 12px; color: #8a7a62; text-align: right; }
-.round-card .round-places button { padding: 5px 8px; font-size: 13px; }
+
+/* home: the stars, the facts, the route */
+.round-card .stars { font-size: 44px; color: #d9a33a; letter-spacing: 4px; margin: 6px 0; }
+.round-card .facts { display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.round-card .badge { margin: 10px 0; padding: 6px 10px; border-radius: 3px; background: #e3ecd2; color: #2f5a1c; }
+.round-card canvas.route { display: block; margin: 10px auto 2px; border-radius: 3px; box-shadow: var(--shadow); }
+
+/* during a walk */
+.round-open { position: fixed; left: 18px; top: 18px; padding: 9px 14px; font-size: 16px; z-index: 10; opacity: 0; pointer-events: none; transition: opacity .3s; }
+.round-open.visible { opacity: 1; pointer-events: auto; }
+body.round-card-open .round-open { opacity: 0; pointer-events: none; }
 .round-hud {
-  position: fixed; left: 18px; top: 18px; padding: 10px 12px; border-radius: 6px; z-index: 10;
-  background: #fbfaf6; color: #2e241c; font: 15px/1.35 Georgia, serif; box-shadow: 0 3px 8px rgba(40, 25, 10, .3);
+  position: fixed; left: 18px; top: 18px; padding: 10px 12px; border-radius: 3px; z-index: 10;
+  background: var(--paper); color: var(--ink); font: 15px/1.35 var(--serif); box-shadow: var(--shadow);
   opacity: 0; pointer-events: none; transition: opacity .3s;
 }
 .round-hud.visible { opacity: 1; pointer-events: auto; }
 .round-hud .home { font-weight: 600; }
-.round-hud .buttons { display: flex; gap: 6px; margin-top: 8px; }
-.round-hud button {
-  font: 13px/1.2 'Helvetica Neue', Arial, sans-serif; cursor: pointer; color: #2e241c; background: #f6efdf;
-  border: 2px solid #c9b99a; border-radius: 6px; padding: 5px 8px;
-}
-.round-hud button:disabled { opacity: .45; cursor: default; }
-.round-hud button.quiet { border-color: transparent; background: transparent; text-decoration: underline; }
+.round-hud .stars { color: #b8860b; font-size: 14px; }
+.round-hud .buttons { display: flex; gap: 8px; margin-top: 8px; }
+.round-hud button { font-size: 13px; padding: 5px 9px; }
+.round-hud .ask p { margin: 8px 0 0; max-width: 260px; font-size: 14px; }
+.round-hud .ask .en { font-style: italic; color: var(--ink-soft); font-size: 13px; margin-top: 2px; }
 .round-arrow {
   position: fixed; left: 50%; top: 50%; line-height: 0; z-index: 10; pointer-events: none;
   filter: drop-shadow(0 4px 6px rgba(40, 25, 10, .4)); opacity: 0; transition: opacity .3s;
 }
 .round-arrow.visible { opacity: 1; }
 .round-nudge {
-  position: fixed; left: 50%; top: 84px; transform: translateX(-50%); padding: 8px 14px; border-radius: 6px; z-index: 10;
-  background: #fff4c4; color: #5a4300; font: 600 15px/1.3 'Helvetica Neue', Arial, sans-serif; pointer-events: none;
-  box-shadow: 0 3px 8px rgba(40, 25, 10, .3); opacity: 0; transition: opacity .3s;
+  position: fixed; left: 50%; top: 84px; transform: translateX(-50%); padding: 8px 14px; border-radius: 3px; z-index: 10;
+  background: var(--paper); color: var(--ink); font: 600 15px/1.3 var(--serif); pointer-events: none;
+  box-shadow: var(--shadow); opacity: 0; transition: opacity .3s;
 }
 .round-nudge.visible { opacity: 1; }
 body.round-no-map .minimap { display: none; }
 body.round-on .zoom-button { display: none; }
-
-/* the first screen (ui/round/intro.js): nothing else on screen until it is closed */
-body.intro-open .grave-label, body.intro-open .place-label, body.intro-open .street-sign, body.intro-open .minimap,
-body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hint { opacity: 0 !important; pointer-events: none; }
-.round-card .lead { margin: 12px 0 0; font-size: 17px; }
-.round-choices { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 4px; }
-.round-card button.choice { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px; text-align: left; }
-.round-card button.choice .icon { font-size: 30px; line-height: 1; }
-.round-card button.choice b { font-size: 18px; }
-.round-card button.choice small { color: #6a5a46; font-size: 13px; }
-.round-card button.choice.play { border-color: #d6452f; background: #fff4ea; }
-.round-card button.choice.play:hover { background: #ffe9d8; }
-.round-card .keys { margin: 14px 0 0; font-size: 13px; color: #6a5a46; }
-.round-rules { list-style: none; margin: 6px 0 0; padding: 0; display: grid; gap: 6px; }
-.round-rules li { display: grid; grid-template-columns: 26px 1fr; column-gap: 6px; font-size: 14px; }
-.round-rules .icon { grid-row: span 2; font-size: 18px; text-align: center; }
-.round-rules .en { font-style: italic; color: #6a5a46; font-size: 13px; }
-.round-how { margin-top: 12px; }
-.round-how summary { cursor: pointer; font-weight: 600; }
-.round-card .why { margin: 0 0 8px; color: #6a5a46; }
-.round-address[hidden] { display: none; }
-.round-hud .stars { color: #b8860b; font-size: 14px; }
-.round-hud .ask p { margin: 8px 0 0; max-width: 260px; font-size: 14px; }
-.round-hud .ask .en { font-style: italic; color: #6a5a46; font-size: 13px; margin-top: 2px; }
-.round-hud button.stop { background: #d6452f; color: #fff; border-color: #a8331f; }
-
-/* who you walk as (ui/round/characters.js) */
-.round-characters h3 { margin-top: 14px; }
-.round-characters .row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
-.round-card .round-characters button { display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 2px 6px;
-  border-bottom: 4px solid var(--who); }
-.round-characters .face { font-size: 28px; line-height: 1.1; }
-.round-characters .name { font-weight: 600; font-size: 13px; }
-.round-characters small { font-size: 11px; color: #6a5a46; }
-@media (max-width: 640px) { .round-characters .row { grid-template-columns: repeat(4, 1fr); } }

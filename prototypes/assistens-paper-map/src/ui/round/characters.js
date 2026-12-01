@@ -8,7 +8,7 @@ import { el, button } from './dom.js';
 /** @returns an element to put on a card */
 export function characterPicker(game, style) {
   const box = el('div', 'round-characters');
-  box.appendChild(el('h3', null, 'Hvem vil du gå som? · Who do you want to be?'));
+  box.appendChild(el('h3', null, 'Hvem går du som? · Who are you?'));
   const row = el('div', 'row');
   const buttons = CHARACTERS.map((c) => {
     const b = button('', '', () => {
@@ -19,7 +19,9 @@ export function characterPicker(game, style) {
     });
     b.title = `${c.da} · ${c.en}`;
     b.style.setProperty('--who', c.colour);
-    b.append(el('span', 'face', c.emoji), el('span', 'name', c.da), el('small', null, c.en));
+    const face = style?.portrait?.(c.id); // the style's own drawing of them, else an emoji
+    if (face) face.className = 'face';
+    b.append(face ?? el('span', 'face', c.emoji), el('span', 'name', c.da), el('small', null, c.en));
     row.appendChild(b);
     return [c.id, b];
   });

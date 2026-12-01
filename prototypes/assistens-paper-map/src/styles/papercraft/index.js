@@ -19,7 +19,8 @@ import { createPresenter } from './world/presenter.js';
 import { createCutaway } from './world/cutaway.js';
 import { createCamera } from './world/camera.js';
 import { startLife } from './world/life.js';
-import { createWalker } from './pieces/walker.js';
+import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import { createWalker, portrait } from './pieces/walker.js';
 import { cyclist } from './pieces/street.js';
 
 const RIDER_LOOKS = 5;
@@ -74,6 +75,11 @@ export function createPapercraftStyle(game) {
     setSound(on) { soundOn = on; H.sound?.setMuted(!on); },
     /** Walk as someone else (src/data/characters.js): ui/character-picker.js. */
     setCharacter: (id) => setCharacter(id),
+    /** A character's paper portrait for the menus (a canvas), drawn like the walker: ui/round/characters.js. */
+    portrait(id) {
+      const [pts, paint] = portrait(id);
+      return P2.printCard(pts, { paint, pxPerUnit: 70, maxPx: 160 }).canvas;
+    },
     pins: REGION, // the ground sheet is printed once, so every tile of the play area must be loaded first
 
     build(nearIds) {

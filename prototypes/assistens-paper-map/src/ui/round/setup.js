@@ -7,7 +7,6 @@ import { el, button } from './dom.js';
 import { rulesList } from './rules.js';
 import { loadChoice, saveChoice, forgetChoice } from './saved.js';
 import { parse } from '../../core/address.js';
-import { characterPicker } from './characters.js';
 
 const ICON = { school: '🏫', church: '⛪', park: '🌳', bakery: '🥐', playground: '🛝' };
 
@@ -51,8 +50,6 @@ export function showSetup({ card, show, round, book, game, style }, { onStart, o
     if (!on) { choice.address = ''; found = null; } else choice.placeId = null;
     mark();
   };
-
-  card.appendChild(characterPicker(game, style));
 
   // how hard
   card.append(el('h3', null, 'Hvor svært? · How hard?'));

@@ -291,3 +291,73 @@ export function createWalker(H, id = 'local') {
   };
   return g;
 }
+
+/**
+ * A character's portrait for the menus: head and shoulders as one cut-paper print, from the same look as the model
+ * (hair, hat, scarf, beard, glasses, coat). Returns [pts, paint] for P2.printCard.
+ */
+export function portrait(id) {
+  const who = characterById(id);
+  const c = LOOKS[who.id] ?? LOOKS.local;
+  return P2.drawnPiece((gg, ink) => {
+    // the shoulders and the coat, a backpack's straps, the scarf
+    gg.fillStyle = ink(c.coat);
+    D.rect(gg, -0.62, 0, 1.24, 0.62, 0.26);
+    gg.fillStyle = ink(P2.shade(c.coat, -0.28), 'print');
+    D.rect(gg, -0.015, 0.02, 0.03, 0.42);
+    if (c.carry === 'backpack') { gg.fillStyle = ink(P2.shade(c.carryColour, -0.1), 'print'); for (const x of [-0.42, 0.32]) D.rect(gg, x, 0.02, 0.1, 0.56); }
+    if (c.scarf) { gg.fillStyle = ink(c.scarf); D.rect(gg, -0.32, 0.46, 0.64, 0.2, 0.08); D.rect(gg, 0.08, 0.1, 0.16, 0.42, 0.04); }
+    // long hair, pigtails or a bun behind the head
+    gg.fillStyle = ink(c.hair);
+    if (c.hairStyle === 'long') { D.ell(gg, 0, 1.0, 0.44, 0.4); D.rect(gg, -0.44, 0.5, 0.88, 0.5, 0.16); }
+    if (c.hairStyle === 'pigtails') for (const s of [-1, 1]) { D.ell(gg, s * 0.46, 0.84, 0.12, 0.2); D.ell(gg, s * 0.5, 0.62, 0.09, 0.14); }
+    if (c.hairStyle === 'bun') D.ell(gg, 0, 1.44, 0.18, 0.15);
+    // the face
+    gg.fillStyle = ink(c.skin);
+    D.ell(gg, 0, 0.98, 0.38, 0.4);
+    if (c.hairStyle !== 'none') {
+      gg.fillStyle = ink(c.hair);
+      if (c.hairStyle === 'long' || c.hairStyle === 'pigtails') D.poly(gg, [[-0.38, 1.1], [-0.34, 1.3], [-0.1, 1.4], [0.24, 1.36], [0.38, 1.16], [0.36, 1.04], [0.1, 1.16], [-0.24, 1.12]]);
+      else D.poly(gg, [[-0.38, 1.04], [-0.3, 1.3], [0, 1.4], [0.3, 1.3], [0.38, 1.04], [0.3, 1.14], [-0.3, 1.14]]);
+    }
+    gg.fillStyle = ink('#2a1608', 'print');
+    D.ell(gg, -0.13, 0.98, 0.04, 0.05);
+    D.ell(gg, 0.13, 0.98, 0.04, 0.05);
+    gg.fillStyle = ink('#d48a6a', 'print');
+    D.ell(gg, -0.22, 0.86, 0.05, 0.03);
+    D.ell(gg, 0.22, 0.86, 0.05, 0.03);
+    if (c.beard) {
+      gg.fillStyle = ink(c.hair);
+      D.poly(gg, [[-0.34, 0.94], [-0.26, 0.7], [-0.1, 0.6], [0.1, 0.6], [0.26, 0.7], [0.34, 0.94], [0.18, 0.82], [-0.18, 0.82]]);
+    }
+    gg.fillStyle = ink('#8a3a22', 'print');
+    D.rect(gg, -0.07, c.beard ? 0.76 : 0.78, 0.14, 0.03, 0.015);
+    if (c.glasses) {
+      gg.fillStyle = ink('#2a2420', 'print');
+      for (const x of [-0.13, 0.13]) D.ell(gg, x, 0.98, 0.1, 0.085);
+      gg.fillStyle = ink('#f4ecdc', 'print');
+      for (const x of [-0.13, 0.13]) D.ell(gg, x, 0.98, 0.075, 0.06);
+      gg.fillStyle = ink('#2a1608', 'print');
+      for (const x of [-0.13, 0.13]) D.ell(gg, x, 0.98, 0.035, 0.045);
+    }
+    // the hat
+    const hc = c.hatColour;
+    if (c.hat === 'beanie' || c.hat === 'bobble') {
+      gg.fillStyle = ink(hc);
+      D.rect(gg, -0.4, 1.16, 0.8, 0.36, 0.16);
+      gg.fillStyle = ink(P2.shade(hc, -0.22));
+      D.rect(gg, -0.41, 1.14, 0.82, 0.12, 0.04);
+      if (c.hat === 'bobble') { gg.fillStyle = ink('#f3eee2'); D.ell(gg, 0, 1.56, 0.11, 0.1); }
+    } else if (c.hat === 'flatcap') {
+      gg.fillStyle = ink(hc);
+      D.poly(gg, [[-0.44, 1.18], [-0.38, 1.36], [0, 1.44], [0.38, 1.36], [0.46, 1.18]]);
+    } else if (c.hat === 'beret') {
+      gg.fillStyle = ink(hc);
+      D.ell(gg, 0.06, 1.36, 0.42, 0.13);
+    } else if (c.hat === 'cap') {
+      gg.fillStyle = ink(hc);
+      D.ell(gg, 0, 1.24, 0.38, 0.22);
+      D.rect(gg, -0.3, 1.16, 0.6, 0.07, 0.03);
+    }
+  }, { w: 1.4, h: 1.7, name: 'portrait' });
+}
