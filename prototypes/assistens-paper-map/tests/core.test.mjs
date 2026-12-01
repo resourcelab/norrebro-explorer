@@ -80,9 +80,16 @@ test('a whole game runs headless: walk, near/far, places, cyclists', async () =>
   assert.ok(style.log.built > 100, 'the style was built with what is near');
   const rider = g.state.riders[0];
   const before = [rider.x, rider.z];
-  input.set(0, -1); // north, along the open path west of the chapel
-  await run(g, 2);
-  assert.ok(g.state.hero.z < START[1] - 2, `walked north to ${g.state.hero.z.toFixed(1)}`);
+  // along the pavement on Kapelvej (which way it runs: whichever way he gets furthest)
+  let furthest = 0;
+  for (const [dx, dz] of [[0, -1], [0, 1], [1, 0], [-1, 0], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7], [-0.7, -0.7]]) {
+    g.reset();
+    input.set(dx, dz);
+    await run(g, 1);
+    furthest = Math.max(furthest, Math.hypot(g.state.hero.x - START[0], g.state.hero.z - START[1]));
+  }
+  input.set(0, 0);
+  assert.ok(furthest > 2, `walked ${furthest.toFixed(1)} units from the start`);
   assert.notDeepEqual([rider.x, rider.z], before, 'the cyclists ride');
   // stand by H.C. Andersen's grave: "where am I?" knows
   const hca = g.things.find((t) => t.kind === 'notable-grave' && t.name === 'H.C. Andersen');

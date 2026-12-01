@@ -18,9 +18,10 @@
  *   round   the find-your-way-home round, or null (core/round.js)
  *
  * game.things is every thing present now (it changes as tiles load and unload); game.map is the map for drawing
- * (see the end of this file).
+ * (see the end of this file); game.query answers a game mode's questions about the world (blocked, on a road, near a
+ * crossing...). Hooks (onFrame, onZoom, map.onTiles) return a function that unsubscribes.
  */
-import { WALK, NEARBY, START, ZOOMS, ZOOM_ORDER, REGION, TILES } from '../config.js';
+import { WALK, NEARBY, ZOOMS, ZOOM_ORDER, TILES, areaOf } from '../config.js';
 import { openWorld } from './world/store.js';
 import { createSpatialIndex } from './world/index.js';
 import { boundsOf } from './map/math.js';
@@ -31,7 +32,7 @@ import { keepWayClear } from './plan/walkway.js';
 import { createKeepOut } from './plan/keep-out.js';
 import { createWayfinding } from './plan/wayfinding.js';
 import { describeTile, describeSite, describeLandmarks } from './world.js';
-import { onRoad } from './plan/street.js';
+import { onRoad, onCarriageway } from './plan/street.js';
 import { rng } from './random.js';
 import { createColliders } from './colliders.js';
 import { createMover } from './movement.js';
@@ -41,13 +42,21 @@ import { createPlaces } from './places.js';
 import { createKeyboard } from './input.js';
 
 const PLACES_EVERY = 0.2; // seconds between "where am I?" lookups
-export const inRegion = (x, z) => x > REGION.x0 && x < REGION.x1 && z > REGION.z0 && z < REGION.z1;
+
+/** Add fn to a hook list; returns the unsubscribe. Hooks are called from a copy, so one may unsubscribe while called. */
+function subscribe(list, fn) {
+  list.push(fn);
+  return () => { const i = list.indexOf(fn); if (i >= 0) list.splice(i, 1); };
+}
 
 /**
  * @param loader { manifest(), overview(), tile(key) }: async, each returns parsed JSON (see core/world/store.js)
  * @param input an input source with read() and clear(); default: the keyboard
+ * @param area the neighbourhood (config.js areaOf: { region, start, home }); default: the default neighbourhood
  */
-export async function createGame({ loader, input = null } = {}) {
+export async function createGame({ loader, input = null, area = areaOf() } = {}) {
+  const { region: REGION, start: START } = area;
+  const inRegion = (x, z) => x > REGION.x0 && x < REGION.x1 && z > REGION.z0 && z < REGION.z1;
   const store = await openWorld(loader, { landmarkIds: LANDMARK_BUILDINGS, insideSite });
   const { overview } = store;
 
@@ -147,14 +156,14 @@ export async function createGame({ loader, input = null } = {}) {
     }
     addThings(added);
     if (added.length) style?.add?.(added);
-    for (const fn of tileHooks) fn({ added: tiles, removed: [] });
+    for (const fn of [...tileHooks]) fn({ added: tiles, removed: [] });
   }
   function detachTiles(keys) {
     const gone = store.unload(keys);
     const removed = gone.flatMap((t) => t.things);
     removeThings(removed);
     if (removed.length) style?.remove?.(removed.map((t) => t.id));
-    for (const fn of tileHooks) fn({ added: [], removed: gone });
+    for (const fn of [...tileHooks]) fn({ added: [], removed: gone });
   }
 
   /** Load what is wanted round (x, z) and drop what is far. Resolves when the loads are done. */
@@ -167,10 +176,34 @@ export async function createGame({ loader, input = null } = {}) {
     return loading;
   }
 
+  /** The loaded tile under (x, z), or undefined. */
+  const tileAt = (x, z) => [...store.tiles.values()].find((tl) => x >= tl.rect.x0 && x < tl.rect.x1 && z >= tl.rect.z0 && z < tl.rect.z1);
+
+  /**
+   * What a game mode (the round: core/round.js) may ask about the world: questions, no handles on the game's insides,
+   * so the collision, the index and the tiles can change without a mode noticing. Coordinates in units.
+   */
+  const query = {
+    /** True if the walker can't stand at (x, z): a wall, a building, water, a solid thing, outside the play area. */
+    blocked: (x, z) => colliders.blocked(x, z),
+    /** True inside the play area. */
+    inRegion,
+    /** True on a street's space (carriageway, cycle track or pavement strip of a road), from the map alone. */
+    onRoad: (x, z) => onRoad(store.index, x, z),
+    /** True on a carriageway (a cycle track at its side is no road to cross); the loaded tile's detail where there is one. */
+    onCarriageway: (x, z) => { const tile = tileAt(x, z); return tile ? onCarriageway({ tile }, x, z) : onRoad(store.index, x, z); },
+    /** True within `reach` units of a zebra crossing's ends (on the crossing, or about to step onto it). */
+    nearCrossing: (x, z, reach) => game.things.some((t) => t.kind === 'crossing' && Math.hypot(t.x - x, t.z - z) < reach + t.length / 2),
+    /** The streets with this name, from the overview: [{ name, pts, half }]. */
+    streetsNamed: (name) => overview.streets.filter((s) => s.name === name),
+  };
+
   const game = {
-    state, colliders,
+    /** Tests and tools only: the collision (colliders.js). Game modes use game.query. */
+    colliders,
+    state, query,
     get things() { return (thingsList ??= [...live.values()]); },
-    settings: { walk: WALK, nearby: NEARBY, zooms: ZOOMS, zoomOrder: ZOOM_ORDER, start: START, tiles: TILES },
+    settings: { walk: WALK, nearby: NEARBY, zooms: ZOOMS, zoomOrder: ZOOM_ORDER, start: START, home: area.home, area: area.id, tiles: TILES },
     /** Set by a round (core/round.js): asked before a zoom the player wants; false keeps the zoom where it is. */
     zoomGuard: null,
     input: input ?? createKeyboard({ onZoom: () => game.toggleZoom() }),
@@ -190,7 +223,7 @@ export async function createGame({ loader, input = null } = {}) {
         state.place = places.placeAt(state.hero.x, state.hero.z);
         state.street = places.streetAt(state.hero.x, state.hero.z);
       }
-      for (const fn of frameHooks) fn(state, dt);
+      for (const fn of [...frameHooks]) fn(state, dt);
     },
 
     /** Put the walker at (x, z) if he may stand there (tiles there must be loaded: see goTo). Returns true if he moved. */
@@ -235,11 +268,13 @@ export async function createGame({ loader, input = null } = {}) {
       if (!opts.force && game.zoomGuard && game.zoomGuard(to) === false) return;
       state.zoom = to;
       style?.zoom(to, opts);
-      for (const fn of zoomHooks) fn(to);
+      for (const fn of [...zoomHooks]) fn(to);
     },
 
-    onFrame(fn) { frameHooks.push(fn); },
-    onZoom(fn) { zoomHooks.push(fn); },
+    /** fn(state, dt) after every step. Returns a function that unsubscribes. */
+    onFrame: (fn) => subscribe(frameHooks, fn),
+    /** fn(zoom) on every zoom change. Returns a function that unsubscribes. */
+    onZoom: (fn) => subscribe(zoomHooks, fn),
 
     /** Wait for any tile loads in flight (tests, captures). */
     settle: () => loading ?? Promise.resolve(),
@@ -267,7 +302,7 @@ export async function createGame({ loader, input = null } = {}) {
      *   overview        { streets, areas, buildings: pts[] } for the whole area, simplified: far views and minimaps
      *   features(kind)  every loaded 'buildings' | 'streets' | 'areas' feature, each once (core/world/features.js)
      *   tiles()         the loaded tiles: { key, rect, plan, ... }
-     *   onTiles(fn)     fn({ added, removed }) whenever tiles load or unload
+     *   onTiles(fn)     fn({ added, removed }) whenever tiles load or unload; returns a function that unsubscribes
      *   sites           [{ id, name, ground: { outline, paths, chapel, chapelCentre } }]
      *   sitePlans       site id -> its plan (positions of plots, trees...: for decorating the ground)
      *   landmarks       { churches, flags, far, named }
@@ -279,11 +314,12 @@ export async function createGame({ loader, input = null } = {}) {
       overview,
       features: (kind) => store.features(kind),
       tiles: () => [...store.tiles.values()],
-      onTiles(fn) { tileHooks.push(fn); },
+      onTiles: (fn) => subscribe(tileHooks, fn),
       sites: SITES,
       sitePlans,
       landmarks,
       blocks: mapBlocks,
+      /** Tests and tools only: the tile store and its index (core/world/store.js). Game modes use game.query. */
       store,
     },
   };

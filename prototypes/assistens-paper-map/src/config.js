@@ -1,7 +1,10 @@
 /**
- * Game settings shared by every style: map scale, toy scale, walking, zoom levels, near/far radius, start and home.
+ * Game settings shared by every style: map scale, toy scale, walking, zoom levels, near/far radius, the neighbourhood's
+ * play area and start (areaOf).
  * Style-specific settings (colours, camera, lens) live in each style's own settings file.
  */
+
+import { NEIGHBOURHOODS, DEFAULT_NEIGHBOURHOOD } from './data/neighbourhoods.js';
 
 /** Which style draws the game unless ?style=<name> says otherwise (see src/styles/index.js). */
 export const DEFAULT_STYLE = 'papercraft';
@@ -98,15 +101,31 @@ export const NEARBY = { radius: 60, hysteresis: 6, checkEvery: 0.3 };
  */
 
 /**
- * The play area (metres): where the walker may go, and the tiles a style may print up front. Today: Assistens
- * Kirkegård and the streets, blocks and parks round it, about 820 × 830 m. Growing the map starts here.
+ * The neighbourhood played in (src/data/neighbourhoods.js): its play area (where the walker may go, and the tiles a
+ * style may print up front) and its start, in units. The game is handed one (createGame({ area })); ?area=<id> picks
+ * it in the browser.
+ *   region   { x0, z0, x1, z1 }   the play area
+ *   start    [x, z]               where the walker starts
+ *   home     { at, label }        the house on the minimap when no round is on: the start
  */
-export const PLAY_AREA = { x0: 138, z0: 213, x1: 958, z1: 1043 };
-export const REGION = { x0: PLAY_AREA.x0 * SCALE, z0: PLAY_AREA.z0 * SCALE, x1: PLAY_AREA.x1 * SCALE, z1: PLAY_AREA.z1 * SCALE };
+export function areaOf(id = DEFAULT_NEIGHBOURHOOD) {
+  const n = NEIGHBOURHOODS[id] ?? NEIGHBOURHOODS[DEFAULT_NEIGHBOURHOOD];
+  const a = n.playArea;
+  const start = [n.start[0] * SCALE, n.start[1] * SCALE];
+  return {
+    id: n.id, name: n.name, en: n.en,
+    region: { x0: a.x0 * SCALE, z0: a.z0 * SCALE, x1: a.x1 * SCALE, z1: a.z1 * SCALE },
+    start,
+    home: { at: start, label: 'Start' },
+  };
+}
 
-/** Where the walker starts (metres, then units): the open path just west of the chapel. */
-export const START_AT = [657.9, 748.8];
-export const START = [START_AT[0] * SCALE, START_AT[1] * SCALE];
+/** The default neighbourhood's play area and start (tools and tests; the game itself reads game.map.region and
+ *  game.settings.start, so it plays in whichever neighbourhood it was given). */
+const DEFAULT_AREA = areaOf();
+export const PLAY_AREA = NEIGHBOURHOODS[DEFAULT_NEIGHBOURHOOD].playArea;
+export const REGION = DEFAULT_AREA.region;
+export const START = DEFAULT_AREA.start;
 
 /**
  * Tiles load round the walker as he walks (core/world/store.js): every tile within `load` units of him is loaded, and
@@ -114,6 +133,3 @@ export const START = [START_AT[0] * SCALE, START_AT[1] * SCALE];
  * NEARBY.radius, so anything near is always on a loaded tile.
  */
 export const TILES = { load: 80, keep: 104, checkEvery: 0.5 };
-
-/** Home on the minimap: for now where the walker starts. Later: the player's own address (or their Airbnb). */
-export const HOME = { at: START, label: 'Start' };

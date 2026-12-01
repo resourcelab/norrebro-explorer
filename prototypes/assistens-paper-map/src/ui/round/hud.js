@@ -3,14 +3,14 @@
  * arrow toward home, a first tip, and short nudges: cross at the zebra crossing, home is near. Stop asks first, and
  * says what it does.
  */
-import { createOverlay } from '../overlay.js';
+import { createOverlay, detacher } from '../overlay.js';
 import { el, button, clock, stars } from './dom.js';
 import { t, onLang } from '../lang.js';
 
 const TIP_SECONDS = 6; // the first tip at the start of a walk
 const NEAR_HOME = 8; // units: "almost home"
 
-/** @param onStopped () after the walker has chosen to stop */
+/** @param onStopped () after the walker has chosen to stop. @returns detach() */
 export function attachHud(game, round, { onStopped }) {
   const hud = createOverlay('round-hud');
   const arrow = createOverlay('round-arrow');
@@ -37,12 +37,12 @@ export function attachHud(game, round, { onStopped }) {
     keepGoing.textContent = t('Fortsæt', 'Keep going');
   };
   words();
-  onLang(words);
+  const offLang = onLang(words);
   hud.append(homeLine, starLine, timeLine, buttons, ask);
   function confirmStop(on) { ask.hidden = !on; buttons.hidden = on; }
 
   let startedAt = null;
-  game.onFrame((state) => {
+  const off = game.onFrame((state) => {
     const r = state.round;
     const walking = Boolean(r) && r.status === 'walking';
     hud.classList.toggle('visible', walking);
@@ -50,7 +50,7 @@ export function attachHud(game, round, { onStopped }) {
     document.body.classList.toggle('round-on', walking); // the free zoom button gives way to Peek
     if (!walking) { arrow.classList.remove('visible'); nudge.classList.remove('visible'); startedAt = null; confirmStop(false); return; }
     startedAt ??= state.time;
-    homeLine.textContent = `🏠 ${r.home.name}`;
+    homeLine.textContent = `🏠 ${t(r.home.name, r.home.en)}`;
     starLine.textContent = `${stars(Math.max(1, 3 - r.peeksUsed - r.arrowsUsed))} ${t('at vinde', 'to win')}`;
     timeLine.textContent = `⏱ ${clock(r.time)}`;
     peekBtn.textContent = `🗺 ${t('Kig', 'Peek')} (${r.peeksLeft})`;
@@ -75,9 +75,10 @@ export function attachHud(game, round, { onStopped }) {
     // one nudge at a time: the first tip, crossing badly, almost home
     const near = Math.hypot(r.home.x - state.hero.x, r.home.z - state.hero.z) < NEAR_HOME;
     const text = state.time - r.lastJaywalk < 3.5 ? t('Gå over ved fodgængerovergangen', 'Cross at the zebra crossing')
-      : state.time - startedAt < TIP_SECONDS ? `${t('Gå hjem til', 'Walk home to')} ${r.home.name}${r.level.minimap ? t(': 🏠 er på kortet', ': 🏠 is on the map') : ''}`
+      : state.time - startedAt < TIP_SECONDS ? `${r.home.address ? t('Gå hjem', 'Walk home') : `${t('Gå hjem til', 'Walk home to')} ${t(r.home.name, r.home.en)}`}${r.level.minimap ? t(': 🏠 er på kortet', ': 🏠 is on the map') : ''}`
         : near ? t('Du er næsten hjemme!', 'Almost home!') : '';
     if (text && nudge.textContent !== text) nudge.textContent = text;
     nudge.classList.toggle('visible', Boolean(text));
   });
+  return detacher([hud, arrow, nudge], [off, offLang]);
 }

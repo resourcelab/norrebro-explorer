@@ -1,7 +1,7 @@
 /**
  * The minimap, bottom right: north always up, about 600 m across, centred on the walker.
  *   - you are here: an arrow pointing the way you walk
- *   - home: a little house (HOME in config.js); at the rim with its distance when it is off the map
+ *   - home: a little house (the round's home, or the neighbourhood's start: game.settings.home); at the rim with its distance when it is off the map
  *   - landmarks: churches and parks by name; places beyond the map (the lakes, Superkilen) as arrows on the rim
  *   - the edge of the walkable area as a dashed line
  *   - a compass rose (N Ø S V, Danish first) turned the way the 3D view is turned, so north on screen is easy to find
@@ -11,8 +11,8 @@
  * The streets, parks and roofs come from the world's overview (the whole imported area, so no tile has to be loaded),
  * drawn once into a large off-screen canvas; each update only crops and decorates it.
  */
-import { HOME, SCALE } from '../config.js';
-import { isCaptureMode, createOverlay } from './overlay.js';
+import { SCALE } from '../config.js';
+import { isCaptureMode, createOverlay, detacher, NOTHING_TO_DETACH } from './overlay.js';
 import { t, onLang } from './lang.js';
 
 const SIZE = 210; // css px
@@ -59,7 +59,7 @@ function drawBase(map) {
 }
 
 export function attachMinimap(game) {
-  if (isCaptureMode()) return;
+  if (isCaptureMode()) return NOTHING_TO_DETACH;
   const wrap = createOverlay('minimap visible');
   const canvas = document.createElement('canvas');
   const dpr = Math.min(2, devicePixelRatio || 1);
@@ -70,7 +70,7 @@ export function attachMinimap(game) {
   wrap.appendChild(canvas);
   const title = () => { wrap.title = t('Kort: klik for at skifte visning (Z)', 'Map: click to switch views (Z)'); };
   title();
-  onLang(title);
+  const offLang = onLang(title);
   wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
   wrap.addEventListener('click', (e) => { e.stopPropagation(); game.toggleZoom(); });
 
@@ -140,7 +140,7 @@ export function attachMinimap(game) {
     }
 
     // home: a little house, or an arrow on the rim with the distance
-    const home = game.state.round ? { at: [game.state.round.home.x, game.state.round.home.z], label: 'Hjem' } : HOME; // the round's home
+    const home = game.state.round ? { at: [game.state.round.home.x, game.state.round.home.z], label: 'Hjem' } : game.settings.home; // the round's home, or the start
     const [hx, hy] = toScreen(home.at[0], home.at[1]);
     if (inView(hx, hy)) house(hx, hy);
     else {
@@ -267,12 +267,13 @@ export function attachMinimap(game) {
     g.restore();
   }
 
-  game.onFrame((state, dt) => {
+  const off = game.onFrame((state, dt) => {
     since += dt;
     if (since < UPDATE_EVERY) return;
     since = 0;
     draw();
   });
+  return detacher([wrap], [off, offLang]);
 }
 
 /** "350 m" / "1,2 km" (Danish decimal comma). */

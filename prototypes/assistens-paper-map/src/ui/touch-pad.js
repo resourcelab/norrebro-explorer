@@ -5,7 +5,7 @@
  * (hold the button down on the knob and drag), beside the arrow keys and WASD.
  * It feeds the same walking intent as the keyboard: game.input.setStick(x, z, run).
  */
-import { createOverlay, isCaptureMode } from './overlay.js';
+import { createOverlay, isCaptureMode, detacher, NOTHING_TO_DETACH } from './overlay.js';
 import { t, onLang } from './lang.js';
 
 const RADIUS = 56; // px the knob can travel from the centre
@@ -13,14 +13,14 @@ const DEAD = 0.15; // share of the radius that is still standing
 const RUN = 0.9; // pushed this far out: running
 
 export function attachTouchPad(game) {
-  if (isCaptureMode() || !game.input.setStick) return;
+  if (isCaptureMode() || !game.input.setStick) return NOTHING_TO_DETACH;
   const pad = createOverlay('touch-pad');
   const knob = document.createElement('div');
   knob.className = 'knob';
   pad.appendChild(knob);
   const label = () => pad.setAttribute('aria-label', t('Gå: skub knappen', 'Walk: push the knob'));
   label();
-  onLang(label);
+  const offLang = onLang(label);
   // shown on every screen: a finger or the mouse can steer with it (the keys still work too)
   pad.classList.add('visible');
   document.body.classList.add('touch');
@@ -56,7 +56,7 @@ export function attachTouchPad(game) {
   pad.addEventListener('pointercancel', release);
 
   // every frame: the knob's screen direction turned into the world, by the camera's turn (screen up = the way it looks)
-  game.onFrame((state) => {
+  const off = game.onFrame((state) => {
     const [dx, dy] = push;
     const L = Math.hypot(dx, dy);
     if (L < DEAD) { game.input.setStick(0, 0, false); return; }
@@ -67,4 +67,5 @@ export function attachTouchPad(game) {
     const z = -ahead * Math.cos(yaw) - right * Math.sin(yaw);
     game.input.setStick(x, z, L >= RUN);
   });
+  return detacher([pad], [off, offLang, () => game.input.setStick(0, 0, false)]);
 }

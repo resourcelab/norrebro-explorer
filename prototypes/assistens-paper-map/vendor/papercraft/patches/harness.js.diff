@@ -1,0 +1,170 @@
+--- a/harness.js
++++ b/harness.js
+@@ -56,7 +56,9 @@
+  * limbs there. turn: 'yaw' (default) or 'flip' (a flat card that mirrors to face left / right: critters, extras).
+  */
+ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, ground = '#d9d2c2', view: view0 = {}, testView = { dist: 38, target: [3, 1.5, -6] },
+-  heroHeight = 3.6, light = {}, lens = {}, walk: walkOpts = { step: 0.75, radius: 0.6 }, moods = MOODS, play = false, focus = null, mood = null, stock = '#f7f0e2', walkArea = null, camBox = null } = {}) {
++  heroHeight = 3.6, light = {}, lens = {}, walk: walkOpts = { step: 0.75, radius: 0.6 }, moods = MOODS, play = false, focus = null, mood = null, stock = '#f7f0e2', walkArea = null, camBox = null,
++  walkSpeed = null, runFactor = 1, drive = false } = {}) {   // local change (norrebro-explorer): walkSpeed in units/s, Shift runs runFactor x faster;
++  // drive: the game drives the hero (H.drive(pose) each step); the harness only animates and frames him
+   const T0 = performance.now();
+   // print costs by the scene line that asked for them: __papercraft.printStats() (and a console line when the build is
+   // slow) says which pieces to print smaller (popup res), share (one print, many cards) or cut
+@@ -343,7 +345,7 @@
+   const glowing = (group) => { glowers.push(group); group.traverse((o) => o.userData.setGlow?.(0.35)); };
+ 
+   const H = { THREE, P2, flags, renderer, scene, camera, paper, view, target, walk, hinges, spots, bounds, heroHeight, groundAt, stack, dome,
+-    printGround, popup, printed, cardOpts, inFrame, inReach, walkArea, sharpAt, lamp, glowing, hero: null, heroStride: null, stepHooks: [], onStep: (fn) => H.stepHooks.push(fn), restartHooks: [], onRestart: (fn) => H.restartHooks.push(fn), heroTurn: 'yaw', setHero: (h, { stride = null, turn = 'yaw' } = {}) => { H.hero = h; H.heroStride = stride; H.heroTurn = turn; }, start };
++    printGround, popup, printed, cardOpts, inFrame, inReach, walkArea, sharpAt, lamp, glowing, hero: null, heroStride: null, stepHooks: [], onStep: (fn) => H.stepHooks.push(fn), beforeStepHooks: [], beforeStep: (fn) => H.beforeStepHooks.push(fn), drive: (pose) => { H.driven = pose; }, driven: null, placeHook: null, restartHooks: [], onRestart: (fn) => H.restartHooks.push(fn), heroTurn: 'yaw', setHero: (h, { stride = null, turn = 'yaw' } = {}) => { H.hero = h; H.heroStride = stride; H.heroTurn = turn; }, start };
+ 
+   // ---- start: light, lens, choreography, input, walking, the loop and the capture hook -------------------------------
+   function start() {
+@@ -355,7 +357,8 @@
+     const lights = paperLights(scene, L);
+     PAPER_LIGHT.leak.value.set(L.leak);      // the world's shadow colour (light.leak), more saturated than the ground, never grey (default: a warm ground's day amber; other light: assets/lights.json)
+     enableSoftShadows(lights.key, { softness: L.softness, maxPenumbra: L.maxPenumbra });
+-    const post = new PaperPost(renderer, scene, camera, { haze: '#d8bf8e', hazeStart: 34, hazeEnd: 95, hazeAmount: 0.3, focusBand: 0.3, ramp: 0.3, maxBlur: 18,
++    const post = H.post = new PaperPost(renderer, scene, camera, {   // H.post: local change (zoom levels retune the lens)
++      haze: '#d8bf8e', hazeStart: 34, hazeEnd: 95, hazeAmount: 0.3, focusBand: 0.3, ramp: 0.3, maxBlur: 18,
+       tint: [1.03, 0.985, 0.98], saturation: 0.96, greenDesat: 0.3, exposure: 0.82, contrast: 1.18, vignette: 0.03, ...lens });
+     const M = moods[flags.MOOD];
+     if (M) {
+@@ -372,6 +375,7 @@
+ 
+     // choreography: the nearest card lies on top of the flat stack, so it rises first; closing is the exact reverse
+     const sound = new PaperSound();
++    H.sound = sound; // local change: the game plays its own footsteps through the same engine
+     let up = false;
+     function setOpen(open) {
+       up = open;
+@@ -379,7 +383,7 @@
+       for (const h of hinges) {
+         const k = open ? h.order : maxOrder - h.order;
+         h.set(open ? 1 : 0, 0.1 + k * (open ? 0.09 : 0.045) + h.jit);   // fixed per-piece jitter: replays are identical
+-        h.onStart = (hh) => sound.flap({ size: hh.size, up: open, key: hh.id });  // a number per piece: the engine groups by key
++        h.onStart = flags.QUIET_FOLDS ? null : (hh) => sound.flap({ size: hh.size, up: open, key: hh.id });  // local change: flags.QUIET_FOLDS silences the flaps
+       }
+     }
+     // camera: looking down into the world (40-55 deg), long lens, gentle drift; drag to look around
+@@ -390,9 +394,9 @@
+       if (!drag) return;
+       drag.moved += Math.abs(e.movementX) + Math.abs(e.movementY);
+       view.tyaw = THREE.MathUtils.clamp(view.tyaw - e.movementX * 0.15, -12, 12);      // the world is filled where the camera
+-      view.tpitch = THREE.MathUtils.clamp(view.tpitch + e.movementY * 0.12, 40, 55);  // looks; never so low the far edge shows
++      view.tpitch = THREE.MathUtils.clamp(view.tpitch + e.movementY * 0.12, view.pitchMin ?? 40, view.pitchMax ?? 55);  // looks; never so low the far edge shows (local change: range on view)
+     });
+-    addEventListener('pointerup', () => { if (drag && drag.moved < 6) setOpen(!up); drag = null; });
++    addEventListener('pointerup', () => { if (drag && drag.moved < 6 && !flags.NO_CLICK_FOLD) setOpen(!up); drag = null; }); // local change: flags.NO_CLICK_FOLD keeps the world up on a click
+ 
+     // walking (?walk): WASD / arrows move the hero over the walk field; the camera follows and refits the shadow map.
+     // Movement as the source game moves its player: velocity approaches the wanted one at a constant rate (a snappy
+@@ -401,17 +405,18 @@
+     const KEYS = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+     const keys = new Set(), heroPos = new THREE.Vector3(), camOff = new THREE.Vector3(), shadowAt = new THREE.Vector3().copy(target);
+     const HERO0 = new THREE.Vector3(), TARGET0 = new THREE.Vector3().copy(target), FO = FOLLOW;
+-    const SPEED = 1.9 * heroHeight, ACCEL = 28 * heroHeight, TURN = 13, LEAN = 3.5 * Math.PI / 180, LEAN_W = 2 * Math.PI * 3.4, LEAN_Z = 0.75, ROLL = 4 * Math.PI / 180;
++    const SPEED0 = walkSpeed ?? 1.9 * heroHeight; let SPEED = SPEED0, running = false;   // local change: walkSpeed, running
++    const ACCEL = 28 * heroHeight, TURN = 13, LEAN = 3.5 * Math.PI / 180, LEAN_W = 2 * Math.PI * 3.4, LEAN_Z = 0.75, ROLL = 4 * Math.PI / 180;
+     let facing = 1, moved = false;   // moved: the hero has walked (keys or walkPath): the camera follows, the lens too
+     let walked = 0, gait = 0;        // the distance walked and how much he is walking (0 standing .. 1 striding)
+     let heading = 0, heading0 = 0, yawRate = 0, lean = 0, leanV = 0; const vel = new THREE.Vector3();
+     let looking = false;             // a look() review frame holds the camera until restart()
+     const DIST0 = view.dist;
+-    if (flags.WALK) {
++    if (flags.WALK && !drive) {   // local change: a driven hero takes no keys here (the game reads them)
+       // physical keys (e.code: any layout, caps lock or shift), no modifier chords, all released when the page loses
+       // focus (a key let go in another window never sticks)
+-      addEventListener('keydown', (e) => { if (!KEYS[e.code] || e.metaKey || e.ctrlKey || e.altKey) return; keys.add(e.code); e.preventDefault(); });
+-      addEventListener('keyup', (e) => keys.delete(e.code));
++      addEventListener('keydown', (e) => { running = e.shiftKey; if (!KEYS[e.code] || e.metaKey || e.ctrlKey || e.altKey) return; keys.add(e.code); e.preventDefault(); });
++      addEventListener('keyup', (e) => { running = e.shiftKey; keys.delete(e.code); });
+       addEventListener('blur', () => keys.clear());
+       document.addEventListener('visibilitychange', () => { if (document.hidden) keys.clear(); });
+     }
+@@ -482,7 +487,7 @@
+     // him (2 of 3 rays: thigh, chest, hat) for 0.4 s, the lens eases a little, the gentlest of up to +10 deg of pitch and
+     // +-14 deg round that clears him (under a roof, down toward 40 deg), critically damped, and eases back after 0.6 s clear. Scenery never moves aside for
+     // him: no cut-out, no fade, nothing folds away (motion.md section 10).
+-    const AS = { delay: 0.4, release: 0.6, pitchMax: 10, yawMax: 14, ease: 0.8, interval: 0.1, rethink: 1.2, far: 1.3 }, AS_H = [0.35, 0.65, 0.95];
++    const AS = Object.assign({ delay: 0.4, release: 0.6, pitchMax: 10, yawMax: 14, ease: 0.8, interval: 0.1, rethink: 1.2, far: 1.3, pitchCap: 62 }, flags.ASSIST || {}), AS_H = [0.35, 0.65, 0.95]; // local change: flags.ASSIST widens it
+     let aYaw = 0, aPitch = 0, aYawV = 0, aPitchV = 0, gYaw = 0, gPitch = 0, occT = 0, clearT = 0, checkT = 0, heldT = 0, blockers = null, blockersT = -9;
+     const _bb = new THREE.Box3();
+     const sightBlockers = () => hinges.filter((h) => h.sight && h !== hero && _bb.setFromObject(h.group).max.y - _bb.min.y >= 0.9 * heroHeight)   // as they stand now
+@@ -504,11 +509,11 @@
+       const cand = [[0, P * 0.5], [Y * 0.5, 0], [-Y * 0.5, 0], [0, P], [Y, 0], [-Y, 0], [Y * 0.5, P * 0.5], [-Y * 0.5, P * 0.5], [Y, P], [-Y, P]];
+       let best = -1, bestN = baseN;
+       for (let i = 0; i < cand.length; i++) {
+-        if (view.pitch + cand[i][1] > 62) continue;
++        if (view.pitch + cand[i][1] > AS.pitchCap) continue;
+         const n = assistBlocked(cand[i][0], cand[i][1]); if (n < bestN) { bestN = n; best = i; if (!n) break; }
+       }
+       if (bestN >= 1) for (const c of [[0, P * f], [Y * f, P], [-Y * f, P], [Y * f, P * f], [-Y * f, P * f]]) {   // one wider tier
+-        if (view.pitch + c[1] > 62) continue;
++        if (view.pitch + c[1] > AS.pitchCap) continue;
+         const n = assistBlocked(c[0], c[1]); if (n < bestN) { bestN = n; best = cand.length; cand.push(c); if (!n) break; }
+       }
+       const L = Math.min(7, view.pitch - 40);        // under a roof (a covered bridge, an arcade) only a lower lens looks in
+@@ -545,6 +550,22 @@
+       if (node) { node.rotation.x = lean; node.rotation.z = -Math.max(-ROLL, Math.min(ROLL, 0.035 * yawRate)); }
+     };
+     function walkStep(dt) {
++      let d, sp;
++      if (drive) {                                            // local change: the game moved him; follow its pose
++        const p = H.driven;
++        if (!p) { sync(); pose(dt); return; }
++        SPEED = p.maxSpeed ?? SPEED0;
++        const x0 = heroPos.x, z0 = heroPos.z;
++        heroPos.set(p.x, 0, p.z);
++        d = Math.hypot(heroPos.x - x0, heroPos.z - z0);
++        if (dt > 0) vel.set((heroPos.x - x0) / dt, 0, (heroPos.z - z0) / dt);
++        sp = Math.hypot(vel.x, vel.z);
++        const dh = wrapA(p.heading - heading); heading = p.heading;
++        yawRate += (dh / Math.max(dt, 1e-4) - yawRate) * (1 - Math.exp(-20 * dt));
++        if (d > 1e-4) { if (!moved) { moved = true; if (focus && !focusAt) { focusFrom.copy(post.focus); focusBlend = 0; } } if (vel.x) facing = Math.sign(vel.x); }
++        walked += d;
++      } else {
++      SPEED = SPEED0 * (running ? runFactor : 1);
+       let ix = 0, iz = 0;
+       for (const c of keys) { ix += KEYS[c][0]; iz += KEYS[c][1]; }
+       const il = Math.hypot(ix, iz), wx = il ? ix / il : 0, wz = il ? iz / il : 0;
+@@ -552,15 +573,16 @@
+       // velocity: a constant-rate approach to the wanted one
+       const dvx = wx * SPEED - vel.x, dvz = wz * SPEED - vel.z, dvl = Math.hypot(dvx, dvz), maxDv = ACCEL * dt;
+       if (dvl <= maxDv) vel.set(wx * SPEED, 0, wz * SPEED); else { vel.x += dvx / dvl * maxDv; vel.z += dvz / dvl * maxDv; }
+-      const sp = Math.hypot(vel.x, vel.z);
++      sp = Math.hypot(vel.x, vel.z);
+       // heading: toward the input (or the remaining velocity while coasting), smoothed
+       let dh = 0;
+       if (il || sp > 0.05) { const want = il ? Math.atan2(wx, wz) : Math.atan2(vel.x, vel.z); dh = wrapA(want - heading) * (1 - Math.exp(-TURN * dt)); heading = wrapA(heading + dh); }
+       yawRate += (dh / Math.max(dt, 1e-4) - yawRate) * (1 - Math.exp(-20 * dt));
+       const x0 = heroPos.x, z0 = heroPos.z;
+       if (sp > 1e-4) { walk.move(heroPos, vel.x * dt, vel.z * dt); if (vel.x) facing = Math.sign(vel.x); }
+-      const d = Math.hypot(heroPos.x - x0, heroPos.z - z0); walked += d;
++      d = Math.hypot(heroPos.x - x0, heroPos.z - z0); walked += d;
+       if (sp > 1e-4 && dt > 0 && d < sp * dt * 0.98) vel.set((heroPos.x - x0) / dt, 0, (heroPos.z - z0) / dt);   // blocked or sliding: keep only what the obstacle allowed
++      }
+       gait += ((d > 1e-4 ? 1 : 0) - gait) * (1 - Math.exp(-dt * 10));
+       // lean: an under-damped spring toward a forward lean that grows with speed (rocks once on stop)
+       // sub-stepped at 240 Hz like paper-motion's Spring: one explicit step per frame flips the lean's sign every frame
+@@ -576,7 +598,9 @@
+     let time = 0;
+     function step(dt) {
+       time += dt;
++      for (const fn of H.beforeStepHooks) fn(time, dt);   // local change: the game's own step runs first
+       for (const h of hinges) {
++        if (!h.group.visible && !h.pending) continue; // local change: a hidden piece costs nothing per frame
+         h.update(dt);
+         h.sway = h.swayAmp ? windSway(time, h.x, h.z, { amp: 1.6 * h.swayAmp, heroHeight }) : 0; // about the fold line
+       }
+@@ -660,8 +684,8 @@
+     // capture hook: restart() folds everything flat and replays from t = 0, so step(0.8) is a true mid-rise frame;
+     // step(sec) advances a fixed clock (stops the real-time loop) and renders
+     window.__papercraft = { step(sec, fps = 60) { auto = false; for (let i = 0; i < Math.round(sec * fps); i++) step(1 / fps); render(); return time; }, restart,
+-      resume() { last = performance.now(); auto = true; }, toggle: () => setOpen(!up), post, scene, camera, pieces: hinges.length, walk, view, target, heroPos,
+-      place: (x, z) => { const s = walk.surface(x, z); if (!s) return null; heroPos.set(x, s.y, z); sync(); moved = true; follow(true); focusBlend = 1; assistOff(); updateAssist(0, true); return s.y; },
++      resume() { last = performance.now(); auto = true; }, toggle: () => setOpen(!up), post, scene, camera, renderer, pieces: hinges.length, walk, view, target, heroPos,
++      place: (x, z) => { const s = drive ? (H.placeHook?.(x, z) ? { y: 0 } : null) : walk.surface(x, z); if (!s) return null; if (drive) H.driven = { ...(H.driven ?? {}), x, z, heading }; heroPos.set(x, s.y, z); sync(); moved = true; follow(true); focusBlend = 1; assistOff(); updateAssist(0, true); return s.y; },
+       walkPath, walkMap, look, spots, buildMs, ready: true, // ready: the build is synchronous
+       /** Can the lens see him? rays (of 3: thigh, chest, hat) a large piece blocks from the plain view and from the
+        *  sight assist's current one, and the assist's offsets (deg). Walk a route with place() and read it. */

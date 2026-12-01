@@ -65,13 +65,14 @@ test('home at an address: on the pavement of its own street, free, and the walke
     const home = await round.homeAt(a);
     assert.ok(home, `${text}: a spot`);
     assert.ok(Math.hypot(home.x - a.x, home.z - a.z) < 8, `${text}: near the door`);
-    assert.equal(game.colliders.blocked(home.x, home.z), false);
-    assert.equal(onRoad(game.map.store.index, home.x, home.z), false, `${text}: not on the road`);
+    assert.equal(game.query.blocked(home.x, home.z), false);
+    assert.equal(game.query.onRoad(home.x, home.z), false, `${text}: not on the road`);
     assert.ok(reachable(home.x, home.z), `${text}: can be walked to`);
   }
   assert.equal(await round.homeAt(await book.find('Hellebækgade 6')), null, 'its street runs just beyond the map\'s edge');
   const r = await round.start({ home: await round.homeAt(await book.find('Kapelvej 10')), level: 'small', seed: 4 });
-  assert.match(r.home.name, /^Kapelvej \d/);
+  assert.equal(r.home.name, 'Hjem');
+  assert.equal(JSON.stringify(r).includes('Kapelvej 10'), false, 'the typed address is kept nowhere in the round');
   assert.ok(PLACES.some((p) => p.id === r.from.id), 'starts at a place a child knows');
 });
 
@@ -96,8 +97,13 @@ test('peeks show the map for a few seconds and are counted; the free zoom spends
   game.toggleZoom(); // Z: spends a peek
   assert.equal(game.state.zoom, 'map');
   assert.equal(r.peeksLeft, LEVELS.middle.peeks - 1);
-  await run(game, 4.5);
+  const clock = r.time;
+  await run(game, 2);
+  assert.equal(r.time, clock, 'the clock stops while the map is peeked at');
+  await run(game, 2.5);
   assert.equal(game.state.zoom, 'street', 'back after the peek');
+  await run(game, 1);
+  assert.ok(r.time > clock, 'and runs again after');
   while (round.peek()) await run(game, 4.5);
   assert.equal(r.peeksLeft, 0);
   game.toggleZoom();
@@ -143,4 +149,30 @@ test('reaching home ends the walk: stars, the route walked', async () => {
   assert.equal(done, r);
   assert.equal(r.stars, 2, 'one arrow used: two stars');
   assert.ok(r.path.length >= 2 && r.straight > 10);
+});
+
+test('the round asks the world only through game.query, and comes off the game cleanly', async () => {
+  const src = (await import('node:fs')).readFileSync(new URL('../src/core/round.js', import.meta.url), 'utf8');
+  assert.equal(/game\.(colliders|map\.store)/.test(src), false, 'no reaching into colliders or the store');
+  const { game } = await headlessGame();
+  const round = createRound(game);
+  await round.start({ homeId: 'runddel', level: 'small', seed: 2 });
+  round.dispose();
+  assert.equal(game.state.round, null);
+  assert.equal(game.zoomGuard, null, 'the free zoom is back');
+  const before = game.state.zoom;
+  game.toggleZoom();
+  assert.notEqual(game.state.zoom, before);
+});
+
+test('hooks unsubscribe', async () => {
+  const { game } = await headlessGame();
+  let frames = 0;
+  const off = game.onFrame(() => { frames++; });
+  await run(game, 0.1);
+  const seen = frames;
+  assert.ok(seen > 0);
+  off();
+  await run(game, 0.1);
+  assert.equal(frames, seen, 'no more calls once unsubscribed');
 });

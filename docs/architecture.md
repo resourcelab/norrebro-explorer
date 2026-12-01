@@ -1,87 +1,95 @@
 # Architecture
 
-The game is split so the logic is written once and the look can change.
+The game is split so the logic is written once and the look can change. Today all of it lives in the prototype,
+`prototypes/assistens-paper-map/`; when a second app needs the core it moves to the repo root unchanged. This page
+says what exists now, then what is planned.
 
 ```
-OpenStreetMap ──► tools/import ──► data/world/*.json (tiles)
-                                        │
-data/landmarks/*.json ──────────────────┤
-                                        ▼
-                                  core/ (game state)
-                     world · player · journal · routes · missions · save
-                                        │  events + a read-only view of the world
-                                        ▼
-                         styles/<style>/ (renderer + input)
-                     papercraft (three.js) · 2D illustrated · pixel
+OpenStreetMap ──► tools/import-osm.mjs ──► data/world/ (100 m tiles, address points)
+Københavns Kommune ──► tools/import-kk.mjs ──► data/world/kk.json (trees, benches, bins, racks, parking, play kit)
+                                                │
+                          scripts/pack-world.mjs ▼ (prototype)
+                                          world/ (packed tiles + overview)
+                                                │
+src/data/ (neighbourhoods, sites, landmarks,    ▼
+home places, characters) ──────────────► src/core/  the game, no graphics, tested in Node
+                                         game.js: tiles stream round the walker, each tile planned into things,
+                                         walking and collision, near/far, cyclists, "where am I"
+                                                │ game.state · game.things · game.map · game.query · hooks
+                         ┌──────────────────────┼──────────────────────────┐
+                         ▼                      ▼                          ▼
+             src/styles/<name>/          src/ui/ overlays           src/core/round.js (a game mode)
+             papercraft (three.js) · flat minimap, signs, pad,      + src/ui/round/ (its screens)
+             draws, runs the frame loop  language, buttons          Find vej hjem
 ```
 
 ## Data
 
-- **World tiles:** the area is cut into square tiles (e.g. 100 × 100 m). Each tile lists its streets (with names),
-  building footprints (with height or floors when mapped), parks and lawns, water, paths, trees, and points of interest.
-  Coordinates in metres from a fixed origin, so every style uses the same positions.
-- **Walk grid:** per tile, where a person can walk (pavements, paths, squares, parks) and what blocks (buildings, water,
-  walls). The core uses it for movement; styles never decide collision.
-- **Landmarks:** `{ id, name, position, category, text: { da: { kid, adult }, en: { kid, adult } }, sources[] }`.
-  Categories: history, culture, food, play, nature, everyday (library, school, station).
+- **World tiles** (`data/world/`, from `tools/import-osm.mjs`): the area cut into 100 m tiles, each listing its streets
+  (with names, widths, sidewalks and cycle tracks), buildings (with levels when mapped), areas (parks, pitches,
+  playgrounds, schoolyards, water…), barriers, trees, props and points of interest; plus the address points. Metres
+  from the area's north-west corner, x east, z south: one frame for everything (`src/core/geo.js` is the only code that
+  knows longitude and latitude).
+- **The city's street register** (`data/world/kk.json`, from `tools/import-kk.mjs`): trees with species and crown,
+  benches, bins, bike racks, parking stretches, play equipment, clipped hedges.
+- **Packed world** (`prototypes/assistens-paper-map/world/`, from `scripts/pack-world.mjs`, not committed): what the
+  game loads: simplified tiles with a 30 m margin and an overview of the whole area.
+- **Hand-kept data** (`src/data/`, no logic): the neighbourhoods (play area and start), sites (the cemetery's plan),
+  landmarks and far places to steer by, the places a child can pick as home, characters, grave texts.
 
-## Core (no graphics)
+## Core (`src/core/`, no graphics)
 
-- `world`: loads tiles near the player, answers "what is here / can I walk here / which street is this".
-- `player`: chosen character, position, facing, speed; moves on the walk grid.
-- `journal`: which landmarks have been found; progress per category.
-- `routes`: guided walks between landmarks; turn-by-turn hints in street names ("turn left onto Elmegade").
-- `missions`: kid tasks (find, count, follow a route, read the map).
-- `map`: the mini-map and compass data (north arrow, street labels, "you are here").
-- `save`: progress in localStorage, export/import as a code.
+- `game.js` opens the world in one **neighbourhood** (`createGame({ area })`: its play area and start from
+  `src/data/neighbourhoods.js` through `config.js` `areaOf`), streams tiles round the walker (loads within 400 m,
+  drops beyond ~520 m), plans each tile into plain **things** with its own seed (`plan/`, `world.js`), and steps the
+  walker (input, walking, collision), the cyclists, near/far and "where am I". Sites (today Assistens Kirkegård) lay a
+  hand-kept plan over the tiles they cover.
+- What the rest of the game sees:
+  - `game.state`: the walker, the cyclists, the zoom, the camera turn, the place and street, the time, the round.
+  - `game.things` and `game.map`: what to draw.
+  - `game.settings`: walking, zooms, the neighbourhood's start and home.
+  - `game.query`: questions about the world for game modes (`blocked`, `inRegion`, `onRoad`, `onCarriageway`,
+    `nearCrossing`, `streetsNamed`). Modes don't touch `game.colliders` or `game.map.store`; those are for tests and
+    tools.
+  - Hooks: `onFrame`, `onZoom` and `map.onTiles` each return their unsubscribe.
+- `round.js` is the first **game mode**, *Find vej hjem*: home is a place you know or the pavement in front of a typed
+  address (the address itself is not kept), the walk starts at another known place a level's distance away, and peeks
+  (the clock stops), arrows, jaywalks and stars are counted. `round.dispose()` takes it off the game.
+- A test fails if the core imports a style or three.js.
 
-The core runs in plain JavaScript and can be tested without a browser window.
+## Styles (`src/styles/<name>/`)
 
-## Style packs
+A style draws the things and runs the frame loop (`build`, `start`, `near`, `zoom`, `add`, `remove`, and optional
+`jumped`, `pins`, `capture`; see `src/styles/README.md`). Every thing has a category (`core/kinds.js`), so a style
+draws unknown kinds plainly instead of breaking. Two styles exist: `papercraft` (the pop-up paper diorama on the
+vendored papercraft kit, in "drive" mode so the core moves the walker; local changes to the kit are listed in
+`vendor/papercraft/PATCHES.md`) and `flat` (a 2D top-down map), switched with `?style=`.
 
-A style pack implements a small interface: `load(worldView)`, `update(state, dt)`, `showLandmark(landmark)`, and turns
-input (keys, touch, click-to-walk) into core commands. Papercraft is the first pack (reusing the prototype's harness);
-the 2D illustrated and pixel packs come after the style choice.
+## Overlays (`src/ui/`)
 
-## "Explore around an address" (later)
+The minimap and compass, place label, street sign, zoom, sound and language buttons, the walking pad, and the round's
+screens (`ui/round/`). They read `game.state` and work over any style. Text is Danish first, English with the button
+(`ui/lang.js`). Each `attach…()` returns a `detach()`. Only small choices are kept, in the browser's `localStorage`:
+the place picked, level, character, language, sound, intro seen. Never a typed address.
 
-The import tool takes an area (a bounding box or a centre + radius). For the traveller version, an address is turned
-into coordinates (geocoding), the area around it is imported, and generic points of interest (cafés, parks, transport)
-stand in for hand-written landmarks.
+## Adding a second neighbourhood
 
-## Where things are today (November 2026)
+1. Make sure the packed world covers it (`tools/import-osm.mjs` with a wider area, then `npm run pack-world`).
+2. Add an entry to `src/data/neighbourhoods.js`: its play area and a start on a pavement, outside any site.
+3. Add home places for it (`src/data/home-places.js`) and, if it needs one, a site (`src/core/sites/`).
+4. Open the game with `?area=<id>`. Nothing else reads the play area or start directly: the game, the style, the
+   minimap and the round take them from the game.
 
-- **Done:** the import (`tools/import-osm.mjs` → `data/world/`) for inner Nørrebro, and the prototype
-  (`prototypes/assistens-paper-map/`), now split into a game core and swappable styles:
-  - `src/core/` is the game with no graphics: the map, the placement plan, the world as a list of plain things
-    (`world.js`), input, walking and collision, near/far, the cyclists, and "where am I". It is tested in Node, and a
-    test fails if it ever imports a style or three.js.
-  - `src/styles/<name>/` draws the game. A style implements four calls (`build`, `start`, `near`, `zoom`; see
-    `src/styles/README.md`). Two exist: `papercraft` (the 3D paper diorama, with the papercraft harness in "drive"
-    mode so the core moves the walker) and `flat` (a 2D top-down map), switched with `?style=`.
-  - `src/ui/` holds the overlays (minimap, compass, labels, street sign, zoom button), which read the game state and
-    work over any style.
-  - **One coordinate frame:** metres from the imported area's north-west corner (x east, z south), the frame of
-    `data/world/`. `src/core/geo.js` is the only code that knows longitude and latitude; a test checks no other file
-    projects.
-  - **The core reads the world tiles.** `scripts/pack-world.mjs` packs `data/world/` into what the game loads (100 m
-    tiles with a 30 m margin, simplified, plus an overview of the whole area). `core/world/store.js` loads the tiles
-    within 400 m of the walker and drops those beyond ~520 m; each tile is planned on its own with its own seed (the
-    same answer whatever else is loaded); a spatial index answers "what is here?" for collision and planning.
-    Assistens Kirkegård is a **site**: a hand-kept, more detailed plan laid over the tiles it covers.
-  - **Styles are apart from papercraft.** Every thing has a category (`core/kinds.js`), so a style draws kinds it
-    doesn't know plainly instead of breaking; each style lists the kinds it draws itself (`kinds.js`), checked by a
-    test. Sites hand styles plain ground layers. The page's credit and hint, and the review capture hook, come from the
-    style.
-  - **Toy scale against true buildings:** built things at true height (5 m shop floor, 3 m storeys), people and what
-    they use at 2× life (walker 3.5 m), in metres in `config.js` `TOY`; three zooms (street, blocks, map).
-  - **Shopfronts:** named shops, cafés, schools from OpenStreetMap stand on their block's street facade
-    (`core/plan/shops.js`), and "where am I" names them.
-  - **Kids' detail from the map:** the importer keeps playground equipment, pitch sports, schoolyards (school or
-    kindergarten), crossings and signals, bus stops, bike-parking strips and fences; the core places equipment by
-    playground size around what is mapped, kit by sport, flagpoles and hopscotch in school yards, crossings with
-    lights, and moves kerb-side things off the drawn road (`core/plan/play.js`, `core/plan/street.js`). A placement
-    test and `tools/audit.mjs` keep everything out of buildings, roads and water and off each other.
-- **Next:** print the papercraft ground tile by tile (it is still one sheet for the play area, so papercraft pins those
-  tiles), then grow the play area chunk by chunk (`PLAY_AREA` in `config.js`). Landmark texts. When a second app needs
-  the core, it moves from the prototype to the repo root (`core/`, `styles/`) unchanged.
+Still to do before it is comfortable: the papercraft ground is printed as one sheet for the play area (it pins those
+tiles), so a much bigger area needs the ground printed tile by tile; and home places are one list, not per
+neighbourhood.
+
+## Planned
+
+- **Landmarks:** `data/landmarks/` with name, short text (kid and adult), category, position and sources, in Danish and
+  English, checked against sources.
+- **More game modes** on the same surface as the round: a discovery journal (which landmarks you found), guided routes
+  with turn-by-turn hints in street names, kid missions (find three playgrounds), saves as a code.
+- **More of Nørrebro**, grown neighbourhood by neighbourhood.
+- **"Explore around an address" for travellers:** the import takes an area round an address (geocoded), and generic
+  points of interest (cafés, parks, transport) stand in for hand-written landmarks.

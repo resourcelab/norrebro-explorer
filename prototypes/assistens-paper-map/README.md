@@ -2,17 +2,22 @@
 
 A walkable pop-up paper diorama of Assistens Kirkegård (Nørrebro, Copenhagen) on a November afternoon. Printed card
 pieces fold up from a printed ground, seen through a tilt-shift lens. Walk the paths, and stop by a notable grave
-(H.C. Andersen, Kierkegaard, Niels Bohr, Natasja…) to see who rests there. Walk out of the gates into the streets
-round the walls: Nørrebrogade, Jagtvej, Kapelvej, Hans Tavsens Park and the playgrounds, with a street sign naming the
-street you are on.
+(H.C. Andersen, Kierkegaard, Niels Bohr, Natasja…) to see who rests there. You start in the street, on the pavement
+of Kapelvej by the cemetery's chapel gate, and walk the streets round the walls (Nørrebrogade, Jagtvej, Kapelvej,
+Hans Tavsens Park and the playgrounds) or in through the gates, with a street sign naming the street you are on.
 
 - **Play it online:** [resourcelab.github.io/norrebro-explorer/](https://resourcelab.github.io/norrebro-explorer/), published from `main`.
-- **Open it:** double-click `dist/assistens-kirkegaard-paper-walk.html` (one self-contained file with the whole area
-  baked in, works offline).
+- **Offline:** [the single-file version](https://resourcelab.github.io/norrebro-explorer/assistens-kirkegaard-paper-walk.html)
+  (save it, then double-click it: the whole area baked in, no server needed). It is built, not committed: `npm run
+  build` makes it in `dist/`, and GitHub Pages builds it with the site.
 - **Controls:** arrows / WASD walk · Shift run · Z (or the button) steps through the zooms: street, blocks, map ·
   click the minimap to switch too · drag to look around · click the scene to fold the world flat and back up.
 - **URL options:** `?style=flat` for the flat map style · `?mood=dusk` or `?mood=night` (papercraft) · `?zoom=map` opens
-  on the map view · `?capture` hides the overlays (for screenshots; `?capture&hud` keeps them).
+  on the map view · `?area=<id>` plays another neighbourhood (`src/data/neighbourhoods.js`; one so far) · `?capture`
+  hides the overlays (for screenshots; `?capture&hud` keeps them) · `?debug` puts `__game`, `__style` and `__round` on
+  `window` for the console (they are not there otherwise).
+- **If it can't start** (no WebGL, the map didn't load), a paper card says so in Danish and English, with *Prøv igen ·
+  Try again* (`src/index.html`: a plain script, so it shows even when the game's own code can't run).
 
 ## Find your way home
 
@@ -56,8 +61,12 @@ still to win, a tip at the start, and *Du er næsten hjemme · Almost home* when
 - **Crossing roads:** stepping onto a road away from a zebra crossing shows a nudge to cross at the crossing; a walk
   home without one earns the *Sikker fodgænger · Safe walker* badge.
 - **Home:** stars, the time, how far you walked against as the crow flies, and the route you took drawn on a map.
-- **Privacy:** the address or place is kept only in the browser (`localStorage`), to fill the card in next time; *Glem
-  mit valg · Forget my choice* clears it. It is never sent or stored anywhere else.
+- **Privacy:** a typed address is never shown during the walk (home is just *Hjem · Home*), never stored, and not kept
+  in the round: only the spot on the pavement is. Next time the address field opens empty. A place you picked, the
+  level, the character, the language and whether you have seen the intro are kept only in the browser
+  (`localStorage`); *Glem mit valg · Forget my choice* clears the choice. An address kept by an older version is wiped
+  the next time the card opens. Nothing is sent anywhere.
+- **Peek** shows the map for four seconds; the clock stops meanwhile.
 - The game logic is `src/core/round.js` (headless, tested in `tests/round.test.mjs`); the screens are `src/ui/round/`.
 
 ## Finding your way
@@ -95,8 +104,8 @@ look (colours, camera, lens) lives in its `settings.js`.
   walkable area, with the distance.
 - **Street names:** printed along every named street (repeated along long ones), on corner signs where named streets
   meet, and on the sign in the bottom-left corner for the street you are on.
-- **Minimap** (bottom right): north up, about 600 m across, "you are here" arrow, home (for now the start; later the
-  player's address), landmarks, arrows on the rim to the lakes and Superkilen, the edge of the walkable area dashed,
+- **Minimap** (bottom right; top right on a narrow screen): north up, about 600 m across, "you are here" arrow, home (the
+  round's home during a walk, otherwise the start), landmarks, arrows on the rim to the lakes and Superkilen, the edge of the walkable area dashed,
   and a compass (N Ø S V) turned the way the 3D view is turned.
 - **Three zooms:** the street (~70 m across, 46° down: the shop signs read), the blocks round you (~185 m) and a map
   view (~475 m across, 72° down, less blur).
@@ -122,6 +131,7 @@ npm run dev        # pack the world, serve this folder, then open http://localho
                    # ...and http://localhost:5173/src/workbench/ for every paper piece on its own (docs/assets.md)
 npm test           # pack the world, then the core, map, wayfinding, shop and style tests (Node, no browser)
 npm run build      # pack the world, then dist/index.html + dist/world/ (hosted) and the offline single file
+                   # (dist/ and world/ are not committed)
 npm run pack-world # ../../data/world (full detail) -> world/ (what the game loads); dev, test and build run it first
 node ../../tools/import-kk.mjs ../../data/raw/2026-11-28-kk-street-data.json   # the city's register -> data/world/kk.json
 node tools/audit.mjs # placement audit: anything in a building, on a road, in water, or on top of another thing
@@ -154,8 +164,17 @@ style. Switch styles with `?style=flat` (the default is papercraft); how to writ
                     └────────────────────┘                  └──────────────────┘
 ```
 
-`src/main.js` opens the world, hands the game to the chosen style (the first tiles load, then the style builds and
-starts the loop, calling `game.step(dt)` every frame), then attaches the overlays.
+`src/main.js` opens the world in the chosen neighbourhood (`?area=`), hands the game to the chosen style (the first
+tiles load, then the style builds and starts the loop, calling `game.step(dt)` every frame), then attaches the
+overlays and the round.
+
+A **game mode** (today the round, `src/core/round.js`) talks to the game through a narrow surface: `game.state`,
+`game.settings` (start, home, zooms), `game.onFrame`, `game.load` / `game.goTo`, `game.toggleZoom`, and `game.query`
+for questions about the world (`blocked`, `inRegion`, `onRoad`, `onCarriageway`, `nearCrossing`, `streetsNamed`). It
+never reaches into the collision or the tile store (`game.colliders`, `game.map.store` are for tests and tools), so
+those can change without breaking a mode. Every hook returns its unsubscribe, every overlay's `attach…()` returns a
+`detach()`, and `round.dispose()` takes the round off the game: what a second neighbourhood, or a new mode, needs to
+swap things in and out.
 
 ### One frame, tiles, sites
 
@@ -179,12 +198,13 @@ starts the loop, calling `game.step(dt)` every frame), then attaches the overlay
 src/
 ├── index.html, styles.css   dev page and overlay styles (the build inlines both)
 ├── main.js                  entry point
-├── config.js                game settings for every style: scale, toy scale, walking, zooms, near/far, play area,
-│                            start, home, tile loading
+├── config.js                game settings for every style: scale, toy scale, walking, zooms, near/far, tile loading,
+│                            and areaOf(id): a neighbourhood's play area and start in units
 ├── data/                    hand-kept data, no logic
 │   ├── sites/assistens.js   the cemetery from OpenStreetMap: outline, paths, walls, gates, trees, benches, graves
 │   ├── landmarks.js         churches, flags and far places to steer by (longitude, latitude); point playgrounds
 │   ├── places.js            what to call shops and other places, by type (Danish · English)
+│   ├── neighbourhoods.js    each neighbourhood's play area and start (metres); ?area=<id>
 │   ├── home-places.js       the places a child can pick as home in Find vej hjem
 │   └── notable-graves.js    who rests where (label text)
 ├── core/                    the game: no graphics, no style
@@ -200,11 +220,12 @@ src/
 │   ├── world.js             the world as things (the contract with the styles): per tile, per site, always there
 │   ├── kinds.js             every kind of thing and its category (a style draws unknown kinds by category)
 │   ├── solid.js             how close the walker may come to each kind of thing
-│   ├── game.js              the game: world, streaming, step and state, attach(style), game.map for drawing
+│   ├── game.js              the game: world, streaming, step and state, attach(style), game.map for drawing,
+│   │                        game.query for game modes; hooks (onFrame, onZoom, map.onTiles) return an unsubscribe
 │   ├── input.js             keyboard → intent (and a scripted input for tests)
 │   ├── movement.js          walking: acceleration, turning, sliding along walls
 │   ├── colliders.js         collision: the map's rules plus solid things (round ones, and runs: fences, walls)
-│   ├── round.js             Find vej hjem: homes, levels, the walk, peeks, arrows, stars
+│   ├── round.js             Find vej hjem: homes, levels, the walk, peeks, arrows, stars (asks only game.query)
 │   ├── address.js           addresses typed the way children type, found on the map
 │   ├── nearby.js            which things are near the walker
 │   ├── traffic.js           the cyclists
@@ -223,7 +244,7 @@ src/
 │   └── flat/                the flat top-down map (2D canvas): index (the style), painter (canvas and projection),
 │                            ground, things, labels, walker, colours
 ├── ui/                      overlays for every style: minimap + compass + home, place label, street sign, zoom
-│   │                        button, sound button
+│   │                        button, sound button, language button, walking pad; each attach returns detach()
 │   └── round/               Find vej hjem's screens: intro, setup, hud, finish, rules, saved choice
 └── workbench/               the asset workbench: every paper piece on its own (catalogue, layout, 3D bench, prints)
 world/                       the packed world (generated by npm run pack-world, not committed)
@@ -236,11 +257,14 @@ tests/
 ├── styles.test.mjs          every style draws every kind (or falls back by category); the styles index
 ├── placement.test.mjs       nothing in a building, on a road, in water or on another thing; kit by size and sport
 ├── walkway.test.mjs         sidewalks and cycle tracks exist, nothing closes them, every sidewalk can be reached
-├── round.test.mjs           Find vej hjem: homes, addresses, walks, peeks, arrows, stars
-└── register.test.mjs        trees, benches and bins where the city's register has them
+├── round.test.mjs           Find vej hjem: homes, addresses (not kept), walks, peeks (the clock stops), arrows, stars;
+│                            the round asks only game.query; hooks unsubscribe
+├── register.test.mjs        trees, benches and bins where the city's register has them
+├── represented.test.mjs     every mapped thing is drawn and stands where it blocks
+└── vendor.test.mjs          the vendored kit's local changes are all in its patch list
 tools/capture.py             headless review screenshots, any style (window.__capture)
 tools/audit.mjs              placement audit (the same checks as placement.test.mjs, listed per kind)
-vendor/papercraft/           the papercraft kit (MIT, see its README for the local changes, including drive mode)
+vendor/papercraft/           the papercraft kit (MIT): PATCHES.md lists every local change, patches/ has the diffs
 scripts/
 ├── pack-world.mjs           ../../data/world → world/ (packed tiles + overview)
 └── build.mjs                esbuild bundle → dist/ (hosted page + tiles, and the offline single file)
@@ -271,8 +295,10 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
 - **Far pieces are taken apart** after a few seconds out of reach and built again if you come back, so a long walk
   doesn't pile up hidden pieces; hidden pieces cost nothing per frame.
 - **Cut cards are simpler than their prints**: the outline cut is simplified (the edge you see is printed), and
-  identical cards share one geometry (local changes in `vendor/papercraft`, listed in its README).
-- `window.__style.pieces()` in the console lists what stands now, by kind.
+  identical cards share one geometry (local changes in `vendor/papercraft`, listed in its `PATCHES.md`).
+- **Buildings stand on their real outline**, one wall card per edge cut from facade prints shared across buildings,
+  and walls and hedges are boxes cut from shared prints, each merged into a few draws.
+- `window.__style.pieces()` in the console (open the game with `?debug`) lists what stands now, by kind.
 
 ## Notes on accuracy
 

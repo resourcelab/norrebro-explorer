@@ -27,8 +27,10 @@ npm run build      # dist/: index.html + world/ (hosted), and the offline assist
 npm run capture    # headless screenshots into docs/frames/ (needs Playwright)
 ```
 
-Commit the rebuilt offline page (`dist/assistens-kirkegaard-paper-walk.html`) together with the source change, so the
-double-click copy stays current. The rest of `dist/` and the packed `world/` are rebuilt by CI and not committed.
+Nothing built is committed: `dist/` (the hosted page, its tiles and the offline single file) and the packed `world/`
+are made by `npm run build`, and GitHub Pages builds them from `main` on every push, so the offline file on the site
+is always current. Editing a file in `vendor/papercraft/`? Regenerate its diff in `patches/` and its line in
+`patches/SHA256SUMS`, and say why in `PATCHES.md` (`npm test` checks).
 
 ## Code conventions
 

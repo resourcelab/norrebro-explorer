@@ -1,6 +1,7 @@
 /**
  * The setup card, short: where home is (six places you know first, the rest one tap away, or your own address with
- * suggestions as you type: core/address.js), how hard, and Start. The choice is kept on this device only (saved.js).
+ * suggestions as you type: core/address.js), how hard, and Start. The choice is kept on this device only (saved.js); a
+ * typed address is not: next time the address field opens empty.
  * In the chosen language; drawn again when it changes.
  */
 import { el, button } from './dom.js';
@@ -19,8 +20,8 @@ const FIRST_PLACES = 6; // shown at once; the rest behind "more"
 export function showSetup(ctx, { onStart, onExplore }) {
   const { card, show, round, book } = ctx;
   const saved = loadChoice() ?? {};
-  const choice = { placeId: saved.placeId ?? (saved.address ? null : round.places[0].id), address: saved.address ?? '', level: saved.level ?? 'small' };
-  let typing = Boolean(choice.address); // the address way is open
+  const choice = { placeId: saved.placeId ?? (saved.typed ? null : round.places[0].id), address: '', level: saved.level ?? 'small' };
+  let typing = Boolean(saved.typed); // the address way is open (empty: the address is never kept)
   let found = null; // the typed address, once looked up
   const chosenIndex = round.places.findIndex((p) => p.id === choice.placeId);
   let allPlaces = chosenIndex >= FIRST_PLACES;
@@ -122,7 +123,7 @@ export function showSetup(ctx, { onStart, onExplore }) {
         go.disabled = false;
         return;
       }
-      saveChoice({ address: found?.label ?? choice.address, level: choice.level });
+      saveChoice({ typed: true, level: choice.level }); // the address way next time, never the address itself
     } else {
       home = round.places.find((p) => p.id === choice.placeId);
       saveChoice({ placeId: choice.placeId, level: choice.level });

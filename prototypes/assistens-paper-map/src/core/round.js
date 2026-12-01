@@ -14,7 +14,7 @@
  *   home, from        { id, name, en, x, z }: where home is, and where the walk started
  *   level             the level's settings (LEVELS below)
  *   status            'walking' | 'home'
- *   time              seconds walking
+ *   time              seconds walking (the clock stops during a peek)
  *   peeksLeft, arrowsLeft, peeksUsed, arrowsUsed
  *   arrowUntil        game time until which the arrow shows
  *   jaywalks          times the walker stepped onto a road away from a crossing
@@ -23,14 +23,13 @@
  *   stars             1-3, when home: three, less one for each peek or arrow used
  *
  * While a round is on, the free zoom is off: Z, the zoom button or the minimap spend a peek instead.
- * Everything here is game logic, no drawing: src/ui/round.js shows it.
+ * Everything here is game logic, no drawing: src/ui/round/ shows it. It asks the world only through game.query
+ * (blocked, on a road, near a crossing, streets by name), so it doesn't depend on the game's insides.
  */
 import { HOME_PLACES } from '../data/home-places.js';
 import { lonLatToUnits } from './geo.js';
-import { onRoad, onCarriageway } from './plan/street.js';
 import { nearestOnPolyline } from './map/math.js';
 import { rng, seedOf } from './random.js';
-import { REGION } from '../config.js';
 
 /**
  * The levels. spawn: how far from home the walk starts (units, as the crow flies; 20 units = 100 m). minimap: the
@@ -68,7 +67,7 @@ function opensOut(game, x, z) {
     if (seen.has(key)) continue;
     seen.add(key);
     const [px, pz] = [i * S, j * S];
-    if (px < REGION.x0 || px > REGION.x1 || pz < REGION.z0 || pz > REGION.z1 || game.colliders.blocked(px, pz)) continue;
+    if (!game.query.inRegion(px, pz) || game.query.blocked(px, pz)) continue;
     if (++n > OPEN) return true;
     stack.push([i + 1, j], [i - 1, j], [i, j + 1], [i, j - 1], [i + 1, j + 1], [i - 1, j - 1], [i + 1, j - 1], [i - 1, j + 1]);
   }
@@ -93,7 +92,7 @@ function nearestFrom(game, [fx, fz], [tx, tz], ok, throughWalls = false) {
     seen.add(key);
     const [px, pz] = [i * S, j * S];
     if (Math.hypot(px - fx, pz - fz) > reach) continue;
-    const wall = game.colliders.blocked(px, pz);
+    const wall = game.query.blocked(px, pz);
     if (wall && !throughWalls) continue;
     const d = Math.hypot(px - tx, pz - tz);
     if (!wall && (!best || d < best.d) && ok(px, pz)) best = { x: px, z: pz, d };
@@ -112,18 +111,19 @@ export function createRound(game) {
   const finished = [];
 
   // the free zoom spends a peek while a round is on
-  game.zoomGuard = () => {
+  const guard = () => {
     if (!round || round.status !== 'walking') return true;
     api.peek();
     return false;
   };
+  game.zoomGuard = guard;
 
-  game.onFrame((state, dt) => {
+  const unsubscribe = game.onFrame((state, dt) => {
     if (!round) return;
     const hero = state.hero;
     if (peekBackAt !== null && state.time >= peekBackAt) { peekBackAt = null; game.toggleZoom(game.settings.zoomOrder[0], { force: true }); }
     if (round.status !== 'walking') return;
-    round.time += dt;
+    if (peekBackAt === null) round.time += dt; // the clock stops while the map is peeked at
     sincePath += dt;
     if (sincePath >= PATH_EVERY) {
       sincePath = 0;
@@ -135,9 +135,8 @@ export function createRound(game) {
     if (sinceRoad >= ROAD_CHECK) {
       sinceRoad = 0;
       // a step onto the carriageway (a cycle track at its side is no road to cross)
-      const tile = game.map.tiles().find((tl) => hero.x >= tl.rect.x0 && hero.x < tl.rect.x1 && hero.z >= tl.rect.z0 && hero.z < tl.rect.z1);
-      const road = tile ? onCarriageway({ tile }, hero.x, hero.z) : onRoad(game.map.store.index, hero.x, hero.z);
-      const atCrossing = game.things.some((t) => t.kind === 'crossing' && Math.hypot(t.x - hero.x, t.z - hero.z) < CROSSING_NEAR + t.length / 2);
+      const road = game.query.onCarriageway(hero.x, hero.z);
+      const atCrossing = game.query.nearCrossing(hero.x, hero.z, CROSSING_NEAR);
       if (road && !onRoadNow && !atCrossing) { round.jaywalks++; round.lastJaywalk = state.time; }
       onRoadNow = road;
     }
@@ -158,12 +157,13 @@ export function createRound(game) {
 
     /**
      * Home for an address (from core/address.js): the spot on the pavement in front of it, on its own street, where
-     * the walker can stand and walk out from. Loads the tiles there. Resolves to { id, name, en, x, z, address: true },
+     * the walker can stand and walk out from. Loads the tiles there. Resolves to { id: 'address', name: 'Hjem', en: 'Home',
+     * x, z, address: true } (the address's text is not kept),
      * or null (no such spot: its street runs just beyond the map's edge, say).
      */
     async homeAt(address) {
       if (!address || address.outside) return null;
-      const streets = game.map.overview.streets.filter((s) => s.name === address.street);
+      const streets = game.query.streetsNamed(address.street);
       const [ax, az] = [address.x, address.z];
       let best = null;
       for (const s of streets) {
@@ -178,13 +178,14 @@ export function createRound(game) {
       // the street there must lead somewhere (not a scrap cut off by the map's edge); then the nearest free pavement
       // that can be walked to from it, so never a closed yard behind the house
       // (the overview's street lines are simplified: start from the open ground nearest the line)
-      const road = (a, b) => onRoad(game.map.store.index, a, b);
+      const road = (a, b) => game.query.onRoad(a, b);
       const start = nearestFrom(game, [best.x, best.z], [best.x, best.z], road, true);
       if (!start || !opensOut(game, ...start)) return null;
       const spot = nearestFrom(game, start, [tx, tz], (a, b) => !road(a, b));
       if (!spot) return null;
       const [x, z] = spot;
-      return { id: `address:${address.label}`, name: address.label, en: address.label, x, z, address: true };
+      // only the spot is kept: the address itself isn't shown, stored or kept in the round
+      return { id: 'address', name: 'Hjem', en: 'Home', x, z, address: true };
     },
 
     /**
@@ -236,8 +237,12 @@ export function createRound(game) {
     /** Stop the round and walk freely (the free zoom comes back). */
     stop() { round = null; game.state.round = null; peekBackAt = null; },
 
-    onFinish(fn) { finished.push(fn); },
+    /** fn(round) when the walker gets home. Returns a function that unsubscribes. */
+    onFinish(fn) { finished.push(fn); return () => { const i = finished.indexOf(fn); if (i >= 0) finished.splice(i, 1); }; },
     get current() { return round; },
+
+    /** Take the round off the game (its frame hook and zoom guard): for a new neighbourhood or a test. */
+    dispose() { api.stop(); unsubscribe(); if (game.zoomGuard === guard) game.zoomGuard = null; finished.length = 0; },
   };
   return api;
 }

@@ -10,7 +10,7 @@ import { createCarLayer } from './world/cars.js';
 import { createFootsteps } from './world/footsteps.js';
 import { SPECIES } from '../../core/trees.js';
 import { createHarness } from 'papercraft/harness.js';
-import { START, WALK, SCALE } from '../../config.js';
+import { WALK, SCALE } from '../../config.js';
 import { PALETTE, LENS, scaleOf } from './settings.js';
 import { printGround } from './world/ground.js';
 import { createPopup, printOnce } from './world/popup.js';
@@ -37,6 +37,7 @@ function treeFootprint(t) {
 
 export function createPapercraftStyle(game) {
   const REGION = game.map.region;
+  const START = game.settings.start;
   const B = game.map.bounds;
   const SHEET = {
     x0: Math.max(B.x0, REGION.x0 - SHEET_MARGIN), z0: Math.max(B.z0, REGION.z0 - SHEET_MARGIN),

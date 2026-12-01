@@ -10,19 +10,24 @@ where they really are.
 
 ![Assistens Kirkegård and Nørrebrogade, papercraft prototype](prototypes/assistens-paper-map/docs/2026-11-24-norrebrogade-side.png)
 
-**Status (November 2026):** early. The first playable slice is
+**Status (December 2026):** early. The first playable slice is
 [`prototypes/assistens-paper-map/`](prototypes/assistens-paper-map/): Assistens Kirkegård and the streets, blocks,
-park and playgrounds round it, as a walkable pop-up paper diorama. The OpenStreetMap import for inner Nørrebro works.
-The game core, landmarks and the final visual style are still to come (see the roadmap).
+parks and playgrounds round it (about 820 × 830 m), as a walkable pop-up paper diorama, with a first game, *Find vej
+hjem · Find your way home*: pick a place you know (or type your address) and walk home from somewhere else. Danish
+first, English with a button; seven characters; works with a keyboard, a mouse or touch. The OpenStreetMap and
+Copenhagen street-register imports work, and the game core is style-free and tested. Landmark texts, more
+neighbourhoods and the final visual style are still to come (see the roadmap).
 
 ## Try it
 
 Play it in your browser at **[resourcelab.github.io/norrebro-explorer/](https://resourcelab.github.io/norrebro-explorer/)**. It is published automatically from `main` (see
 `.github/workflows/pages.yml`).
 
-Or download or clone the repo and double-click
-`prototypes/assistens-paper-map/dist/assistens-kirkegaard-paper-walk.html`. It is one self-contained file (the whole
-area baked in) that runs offline in any modern browser. Arrow keys or WASD to walk, drag to look around.
+To play offline, download
+[the single-file version](https://resourcelab.github.io/norrebro-explorer/assistens-kirkegaard-paper-walk.html) (save
+the page) and double-click it: the whole area is baked in, and it runs in any modern browser without a server. It is
+built with the site, not committed; `npm run build` makes it locally in `prototypes/assistens-paper-map/dist/`.
+Arrow keys or WASD (or the pad at the bottom) to walk, drag to look around.
 
 ## Who it is for
 
@@ -39,7 +44,7 @@ Needs Node.js 20 or newer. Python 3 is only needed for the optional preview and 
 ```sh
 npm install          # installs every workspace (three.js, esbuild, ESLint)
 npm run check        # lint + tests + build, the same as CI
-npm run build        # rebuild the prototype: the hosted page + tiles, and the offline single file
+npm run build        # build the prototype into its dist/ (not committed): the hosted page + tiles, and the offline file
 npm run dev -w prototypes/assistens-paper-map   # serve it, then open http://localhost:5173/src/
 ```
 
@@ -54,12 +59,12 @@ norrebro-explorer/
 ├── README.md               this file
 ├── CONTRIBUTING.md         setup, checks, code conventions
 ├── LICENSE                 MIT (code)
-├── NOTICE.md               OpenStreetMap (ODbL), papercraft and three.js credits
+├── NOTICE.md               OpenStreetMap (ODbL), Københavns Kommune, papercraft and three.js credits
 ├── package.json            npm workspaces + repo scripts (lint, test, build, import)
 ├── eslint.config.js
 ├── .github/workflows/      CI (lint, test, build on every push) and publishing the game to GitHub Pages
 ├── docs/
-│   ├── architecture.md     how data, core and style packs fit together
+│   ├── architecture.md     how data, core, styles and the round fit together, today and planned
 │   └── style-exploration/  mockups and prompts for choosing the look
 ├── data/                   generated map data (see data/README.md)
 │   ├── raw/                OpenStreetMap extracts as downloaded
@@ -77,7 +82,7 @@ prototype for now: see `prototypes/assistens-paper-map/src/core/` and `src/style
 
 | Decision | Choice |
 |---|---|
-| Backend | Game core only, runs in the browser. No server, accounts or multiplayer. Saves in the browser. |
+| Backend | Game core only, runs in the browser. No server, accounts or multiplayer. Choices are kept in the browser; a typed address is never kept. |
 | Language | Danish first, English second. Simple texts for kids, with a "more" layer for adults. |
 | First playable area | Inner Nørrebro: the lakes to Assistens, Nørrebrogade, Sankt Hans Torv, Blågårds Plads, Elmegade (~1 km²). |
 | Styles to compare | Papercraft and a flat map run on the same game core (`?style=`); 2D illustrated and pixel art can be added as styles. |

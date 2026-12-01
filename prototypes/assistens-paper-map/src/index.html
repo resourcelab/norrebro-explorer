@@ -24,6 +24,36 @@
     · <span id="credit-kk">trees, benches, bins, parking: Københavns Kommune</span><span id="credit-style"></span>
   </div>
   <div class="hint" id="hint"></div>
+  <!-- the start-failed card: a plain script, so it still shows when the game's own code can't load or run -->
+  <script>
+    window.__startFailed = function (err) {
+      if (window.__started || document.querySelector('.start-error')) return;
+      var msg = String((err && (err.message || err)) || '');
+      var gl = /webgl|context/i.test(msg);
+      var net = /fetch|network|load|404|json/i.test(msg);
+      var card = document.createElement('div');
+      card.className = 'start-error';
+      card.setAttribute('role', 'alert');
+      var h = document.createElement('h2');
+      h.textContent = 'Spillet kunne ikke starte';
+      var en = document.createElement('p');
+      en.className = 'en';
+      en.textContent = "The game couldn't start";
+      var why = document.createElement('p');
+      why.textContent = gl ? 'Browseren kan ikke vise 3D (WebGL). Prøv en anden browser, eller slå hardwareacceleration til. · This browser can\'t show 3D (WebGL): try another browser, or turn hardware acceleration on.'
+        : net ? 'Kortet kunne ikke hentes. Tjek forbindelsen og prøv igen. · The map couldn\'t be loaded: check the connection and try again.'
+        : 'Noget gik galt. Prøv igen. · Something went wrong: try again.';
+      var again = document.createElement('button');
+      again.textContent = 'Prøv igen · Try again';
+      again.onclick = function () { location.reload(); };
+      var detail = document.createElement('small');
+      detail.textContent = msg.slice(0, 200);
+      card.append(h, en, why, again, detail);
+      document.body.appendChild(card);
+    };
+    addEventListener('error', function (e) { if (!window.__started) window.__startFailed(e.error || e.message); });
+    addEventListener('unhandledrejection', function (e) { if (!window.__started) window.__startFailed(e.reason); });
+  </script>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

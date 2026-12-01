@@ -7,7 +7,8 @@ import { inPolygon, segmentDistance, signedArea, convexHull, pointAlong, polylin
 import { lonLatToMetres, metresToLonLat, toUnits } from '../src/core/geo.js';
 import { createSpatialIndex } from '../src/core/world/index.js';
 import { GATES, OUTLINE, insideCemetery, wallBlocks } from '../src/core/sites/assistens/map.js';
-import { START, REGION, SCALE } from '../src/config.js';
+import { START, REGION, SCALE, areaOf } from '../src/config.js';
+import { NEIGHBOURHOODS } from '../src/data/neighbourhoods.js';
 import { headlessGame } from './helpers.mjs';
 
 const { game } = await headlessGame({ pins: REGION });
@@ -59,9 +60,22 @@ test('the spatial index answers like a full search', () => {
   }
 });
 
-test('the walker starts on open ground inside the cemetery', () => {
-  assert.equal(insideCemetery(...START), true);
+test('the walker starts on a pavement in the street, outside the cemetery', () => {
+  assert.equal(insideCemetery(...START), false);
   assert.equal(blocks(...START), false);
+  assert.equal(game.query.blocked(...START), false);
+  assert.equal(game.query.onRoad(...START), false, 'not on the carriageway');
+  assert.equal(game.query.inRegion(...START), true);
+});
+
+test('every neighbourhood starts outside its sites, inside its play area', () => {
+  for (const id of Object.keys(NEIGHBOURHOODS)) {
+    const a = areaOf(id);
+    const [x, z] = a.start;
+    assert.ok(x > a.region.x0 && x < a.region.x1 && z > a.region.z0 && z < a.region.z1, `${id}: start in the play area`);
+    assert.equal(insideCemetery(x, z), false, `${id}: not in the cemetery`);
+    assert.deepEqual(a.home.at, a.start, `${id}: the minimap's house is the start`);
+  }
 });
 
 test('every gate is open', () => {

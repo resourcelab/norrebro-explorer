@@ -7,12 +7,14 @@ The project's own code is MIT licensed (see `LICENSE`). It also contains or is b
 Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under the
 [Open Database License 1.0](https://opendatacommons.org/licenses/odbl/1-0/). It is in:
 
-- `data/raw/` (the downloaded extract) and `data/world/` (the tiles made from it)
-- `prototypes/assistens-paper-map/src/data/assistens-osm.js` and `surroundings.js`
-- the built pages in `prototypes/*/dist/`, which carry the data inside them
+- `data/raw/` (the downloaded extract) and `data/world/` (the tiles and address points made from it)
+- `prototypes/assistens-paper-map/src/data/sites/assistens.js` (the cemetery's outline, paths, walls and graves)
+- what is built from them, which is not committed: the packed tiles in `prototypes/*/world/` and the built pages in
+  `prototypes/*/dist/` (the hosted game on GitHub Pages and the offline single file), which carry the data inside them
 
-The ODbL asks that you credit OpenStreetMap wherever the map is shown (the prototype prints
-"Layout © OpenStreetMap contributors" in the corner) and share changes to the *data* itself under the same licence.
+The ODbL asks that you credit OpenStreetMap wherever the map is shown (the game shows "© OpenStreetMap contributors"
+in the corner, linked to OpenStreetMap's copyright page, with a link to the ODbL) and share changes to the *data*
+itself under the same licence.
 The MIT licence covers the code only, not the data.
 
 ## Street register: Københavns Kommune (open data)
@@ -33,7 +35,8 @@ with attribution); the MIT licence covers the code only.
 ## papercraft (MIT)
 
 `prototypes/assistens-paper-map/vendor/papercraft/` is copied from [xikhar/papercraft](https://github.com/xikhar/papercraft)
-(© 2026 Shikhar, MIT; see the `LICENSE` and `README.md` in that folder, including the one local change).
+(© 2026 Shikhar, MIT; see the `LICENSE` and `README.md` in that folder). It carries local changes in two files,
+listed in `PATCHES.md` there, with the diffs against upstream in `patches/`.
 
 ## three.js (MIT)
 
