@@ -16,6 +16,7 @@ import { createKit3d } from '../pieces/playground3d.js';
 import { DRAWS } from '../kinds.js';
 import { bikeRack } from '../pieces/street.js';
 import { church, flag, fingerpost } from '../pieces/landmarks.js';
+import { shapedBuilding } from '../pieces/architecture.js';
 import { cornerSign } from '../pieces/signs.js';
 import { shopfront, onFoldedFacade } from '../pieces/shopfront.js';
 import { SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable, fencePaint } from '../pieces/kids.js';
@@ -47,8 +48,10 @@ export function createMakers(H, popup, { onCritter }) {
   const wallLid = lidPaint(P2.shade(C.wall, -0.08));
 
   const piece = {
-    chapel: (t) => popup(null, null, { node: chapelFold(H), height: 6.2, x: t.x, z: t.z, yaw: t.yaw, level: true, solid: 3.2, scale: S.chapel }),
-    shed: (t) => shed(H, popup, t.pts, S.shed),
+    // the chapel, the cemetery office and the mausoleum from their hand-kept shapes (data/building-shapes.js), true height
+    chapel: (t) => (t.shape ? shapedBuilding(H, popup, t.shape, { k: 1 })
+      : popup(null, null, { node: chapelFold(H), height: 6.2, x: t.x, z: t.z, yaw: t.yaw, level: true, solid: 3.2, scale: S.chapel })),
+    shed: (t) => (t.shape ? shapedBuilding(H, popup, t.shape, { k: 1 }) : shed(H, popup, t.pts, S.shed)),
     wall: (t) => (t.wall === 'hedge'
       ? placeRun(H, popup, [t.a, t.b], { h: HEDGE.h, t: HEDGE.t, wall: hedgePaint, lid: hedgePaint })
       : placeRun(H, popup, [t.a, t.b], { h: WALL.h, t: WALL.t, wall: wallPaint, lid: wallLid })),
@@ -68,7 +71,7 @@ export function createMakers(H, popup, { onCritter }) {
       onCritter(h, squirrelling ? 'shy' : 'peck');
       return h;
     },
-    block: (t) => apartmentBlock(H, popup, { id: t.buildingId, pts: t.pts, levels: t.levels }),
+    block: (t) => apartmentBlock(H, popup, { id: t.buildingId, pts: t.pts, levels: t.levels, use: t.use, name: t.useName }),
     // playground equipment: small 3D paper models (pieces/playground3d.js), so a child knows a slide from any side
     playground: (t) => popup(null, null, { node: kit3d(t.equipment), height: 1, x: t.x, z: t.z, yaw: t.yaw ?? 0, level: true }),
     'sport-kit': (t) => stand(sport[t.equipment], t, S[t.equipment]),
@@ -85,7 +88,9 @@ export function createMakers(H, popup, { onCritter }) {
     // a parked car: a little paper car copied from its colour's template (from afar it is printed on the street too)
     car: () => null, // all the cars are drawn together, as instances (world/cars.js)
     'bike-rack': (t) => popup(rack.pts, null, { x: t.x, z: t.z, materials: rack.mat, scale: S.bikeRack, yaw: t.yaw ?? 0, solid: 0.6 }),
-    church: (t) => church(H, popup, { id: t.landmarkId, pts: t.pts, tower: t.tower, name: t.name }),
+    // a church from its shape (nave, transepts, chancel, tower and spire fitted to its footprint), taller than life
+    church: (t) => (t.shape ? shapedBuilding(H, popup, t.shape, { k: TOY.landmark })
+      : church(H, popup, { id: t.landmarkId, pts: t.pts, tower: t.tower, name: t.name })),
     flag: (t) => popup(...flag(t.color), { x: t.x, z: t.z, scale: TOY.landmark * 0.8, yaw: 0.05, sway: 0.15 }),
     'corner-sign': (t) => popup(...cornerSign(t.names), { x: t.x, z: t.z, yaw: 0, scale: S.sign, solid: 0.15 }),
     shopfront: (t) => {

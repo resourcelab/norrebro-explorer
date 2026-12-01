@@ -98,10 +98,24 @@ look (colours, camera, lens) lives in its `settings.js`.
   (about 130 in the play area) gets a shopfront on that block's street facade: a lit window, a door, an awning
   coloured by kind (food, shops, everyday, culture) and its name on the fascia. Stand in front of one and the label
   names it ("Lagkagehuset · Bageri · bakery").
-- **Landmarks:** four churches (Hellig Kors, Simeons, Brorsons, Anna) stand on their real footprints with a green copper
-  spire, and flags mark Nørrebros Runddel, Folkets Park and Hans Tavsens Park. They stand whatever the distance. The
-  towers' exact spot and height are generic, not surveyed. Fingerposts point to the lakes and Superkilen, beyond the
-  walkable area, with the distance.
+- **Landmarks:** four churches stand whatever the distance, each built from its own shape
+  (`src/data/building-shapes.js`, folded by `styles/papercraft/pieces/architecture.js`): volumes fitted to the mapped
+  footprint, with the form each source describes. *Hellig Kors* (Storck, 1887–90): long nave and chancel in one, a
+  three-sided chancel, transepts with a slender flèche over the crossing, and the tall tower toward Kapelvej with
+  stepped corner buttresses, four pointed gables and an eight-sided copper spire. *Brorsons* (Th. Jørgensen,
+  1898–1901): an equal-armed cross with a central tower the nave's width under a curved pyramid roof. *Simeons*
+  (Magdahl Nielsen, 1914): a Greek cross, the chancel to the north-east, the tower to the south-west under a baroque
+  spire with onion domes. *Anna* (Jensen-Klint, finished 1928): three wings round a courtyard open to Bjelkes Allé,
+  stepped gables to the street, two roof lanterns. Red brick and red tile throughout (Brorsons' wall and tower-roof
+  colours are this game's reading). **Heights are estimates**, drawn 1.3× life so you can steer by them. A test checks
+  every shape against its footprint (`tests/shapes.test.mjs`). Flags mark Nørrebros Runddel, Folkets Park and Hans
+  Tavsens Park. Fingerposts point to the lakes and Superkilen, beyond the walkable area, with the distance.
+- **Schools:** every building mapped as a school or kindergarten, or standing in a school's or kindergarten's grounds,
+  has its look: Copenhagen's municipal school of the 1880s–1900s for schools (red brick, tall paired windows in white
+  frames, light floor bands, a dark plinth, a slate roof, four tall floors unless mapped, the school's name on its
+  longest wall: Nørrebro Park Skole, once Jagtvejens Skole of 1888; Blågård Skole's buildings of 1890 and 1903;
+  Guldberg Skole), and a low, light house with coloured window frames for kindergartens. Academies and colleges keep
+  the ordinary look. Generic for the type, not likenesses.
 - **Street names:** printed along every named street (repeated along long ones), on corner signs where named streets
   meet, and on the sign in the bottom-left corner for the street you are on.
 - **Minimap** (bottom right; top right on a narrow screen): north up, about 600 m across, "you are here" arrow, home (the
@@ -326,7 +340,9 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
 - Ordinary grave plots are still placed procedurally (a staggered grid between the real trees, benches and paths);
   only notable graves are at real spots. Play equipment is OpenStreetMap's (the register rarely says what a piece is).
 - Compressed: 1 world unit = 5 m; paths are drawn wider than life so the toy-scale walker fits.
-- The chapel is a generic Danish chapel, not a likeness.
+- The cemetery's chapel (Valdemar Ingemann, 1867–68, now a culture house), its office and Peter von Scholten's
+  mausoleum (1811) are folded on their mapped footprints with the chapel's yellow walls; roofs, windows and heights
+  are this game's reading.
 - Round the walls (about 860 × 870 m): every street, building footprint, park, pitch and playground from OpenStreetMap.
   **Everything the walker can bump into stands up**: every building with walls is a block on its real footprint,
   folded in convex parts so L-shapes, U-shapes and courtyards keep their shape (`core/map/convex.js`); height from the

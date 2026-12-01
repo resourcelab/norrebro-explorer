@@ -6,6 +6,7 @@
 import { LANDMARKS } from '../../data/landmarks.js';
 import { lonLatToUnits } from '../geo.js';
 import { centroid, segmentDistance } from './math.js';
+import { placedShape } from './shapes.js';
 
 /** Building ids drawn as landmarks (churches) instead of ordinary blocks. */
 export const LANDMARK_BUILDINGS = new Set(LANDMARKS.filter((l) => l.building).map((l) => l.building));
@@ -55,7 +56,7 @@ export function createLandmarks(overview, overviewIndex) {
   const churches = LANDMARKS.filter((l) => l.kind === 'church').map((l) => {
     const pts = overview.landmarks[l.building];
     if (!pts) throw new Error(`landmark ${l.id}: building ${l.building} is not in the world overview (run npm run pack-world)`);
-    return { ...l, pts, centre: centroid(pts), tower: towerSpot(pts, overviewIndex.streetDistance) };
+    return { ...l, pts, centre: centroid(pts), tower: towerSpot(pts, overviewIndex.streetDistance), shape: placedShape(l.id) };
   });
   const flags = LANDMARKS.filter((l) => l.kind === 'flag').map((l) => ({ ...l, at: lonLatToUnits(...l.lonLat) }));
   const far = LANDMARKS.filter((l) => l.kind === 'far').map((l) => {

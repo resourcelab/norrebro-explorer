@@ -9,6 +9,7 @@ import { mergeByMaterial } from './merge.js';
 import { convexHull, signedArea, inPolygon } from '../../../core/map/math.js';
 import { simplifyRing } from '../../../core/map/convex.js';
 import { TOY } from '../../../config.js';
+import { letter, textWidth } from './lettering.js';
 
 const FACADES = [
   { wall: '#d9a85a', brick: false }, { wall: '#c4694a', brick: true }, { wall: '#e7dcc2', brick: false },
@@ -130,6 +131,90 @@ const lowPaintFor = (id) => {
   return lowPaints.get(k);
 };
 
+/**
+ * Schools: Copenhagen's municipal schools of the 1880s-1900s (Jagtvejens Skole, now Nørrebro Park Skole, 1888, and
+ * the two Blågård Skole buildings, 1890 and 1903, by the city architect's office): red brick, tall paired windows in
+ * white frames, light brick bands at every floor, a dark plinth, a slate roof; the longest wall carries the school's
+ * name. Kindergartens: low, light render, big windows, a red tile roof. Generic for the type, not likenesses.
+ */
+const SCHOOL_STOREY = STOREY * 1.25; // classrooms are taller than flats (3.75 m)
+const SCHOOL_BRICK = '#a6513b';
+const SCHOOL_BAND = '#e2c88c';
+function schoolPaint(levels, name) {
+  return (P) => {
+    const { box } = P;
+    P.gradient(P2.shade(SCHOOL_BRICK, 0.08), P2.shade(SCHOOL_BRICK, -0.1), 0.4);
+    P.marks('brick', { color: P2.shade(SCHOOL_BRICK, -0.45), alpha: 0.3, size: 0.1, units: true });
+    P.draw((g) => {
+      const plinth = box.h * 0.05;
+      const storey = (box.h - plinth) / levels;
+      g.fillStyle = '#4b4440'; // the plinth
+      g.fillRect(box.x0 - 1, box.y0, box.w + 2, plinth);
+      const bays = Math.max(1, Math.round(box.w / 0.9));
+      for (let s = 0; s < levels; s++) {
+        const y = box.y0 + plinth + s * storey;
+        g.fillStyle = SCHOOL_BAND; // the floor band
+        g.fillRect(box.x0 - 1, y + storey * 0.92, box.w + 2, storey * 0.06);
+        for (let i = 0; i < bays; i++) { // a pair of tall windows per bay, white frames
+          const cx = box.x0 + (i + 0.5) * (box.w / bays);
+          for (const dx of [-0.13, 0.13]) {
+            const w = 0.2;
+            g.fillStyle = '#f1ece2';
+            g.fillRect(cx + dx - w / 2 - 0.025, y + storey * 0.2 - 0.025, w + 0.05, storey * 0.6 + 0.05);
+            g.fillStyle = '#34404c';
+            g.fillRect(cx + dx - w / 2, y + storey * 0.2, w, storey * 0.6);
+            g.fillStyle = '#f1ece2'; // the transom
+            g.fillRect(cx + dx - w / 2, y + storey * 0.62, w, 0.025);
+          }
+        }
+      }
+      g.fillStyle = P2.shade(SCHOOL_BRICK, -0.3); // the cornice
+      g.fillRect(box.x0 - 1, box.y1 - box.h * 0.03, box.w + 2, box.h * 0.03);
+      if (name) { // the school's name on a light board over the ground floor
+        const size = Math.min(0.42, storey * 0.42);
+        const tw = textWidth(name.toUpperCase(), size) + 0.5;
+        if (tw < box.w * 0.95) {
+          const cx = (box.x0 + box.x1) / 2;
+          const y = box.y0 + plinth + storey * 0.96;
+          g.fillStyle = '#efe4c8';
+          g.fillRect(cx - tw / 2, y - size * 0.15, tw, size * 1.3);
+          letter(g, name.toUpperCase(), cx, y + size * 0.5, size, '#2e3a2a');
+        }
+      }
+    });
+    P.innerShade(P2.shade(SCHOOL_BRICK, -0.6), { alpha: 0.22, blurPx: 8 });
+  };
+}
+function kindergartenPaint(levels) {
+  const wall = '#ece0c4';
+  return (P) => {
+    const { box } = P;
+    P.gradient(P2.shade(wall, 0.05), P2.shade(wall, -0.1), 0.4);
+    P.draw((g) => {
+      const storey = box.h / levels;
+      const bays = Math.max(1, Math.round(box.w / 1.1));
+      const colours = ['#d6452f', '#3f7ab8', '#e8b230', '#4f8a3a'];
+      for (let s = 0; s < levels; s++) {
+        const y = box.y0 + s * storey;
+        for (let i = 0; i < bays; i++) {
+          const cx = box.x0 + (i + 0.5) * (box.w / bays);
+          g.fillStyle = colours[(i + s) % colours.length]; // a coloured frame round a big window
+          g.fillRect(cx - 0.3, y + storey * 0.18, 0.6, storey * 0.62);
+          g.fillStyle = '#34404c';
+          g.fillRect(cx - 0.25, y + storey * 0.22, 0.5, storey * 0.54);
+        }
+      }
+    });
+    P.innerShade(P2.shade(wall, -0.5), { alpha: 0.2, blurPx: 8 });
+  };
+}
+const schoolPaints = new Map();
+const schoolPaintFor = (use, levels, name) => {
+  const key = `${use}|${levels}|${name ?? ''}`;
+  if (!schoolPaints.has(key)) schoolPaints.set(key, use === 'school' ? schoolPaint(levels, name) : kindergartenPaint(levels));
+  return schoolPaints.get(key);
+};
+
 /** Facade prints shared between buildings: by paint, wall length (rounded up to a unit) and height. */
 const wallPrints = new Map();
 const WALL_STEP = 1; // walls are cut from a print up to a unit longer (the end of the row of windows is trimmed)
@@ -148,10 +233,14 @@ export function apartmentBlock(H, popup, b) {
   let ring = simplifyRing(b.pts);
   if (ring.length < 3 || Math.abs(signedArea(ring)) < 0.05) return null;
   if (signedArea(ring) > 0) ring = ring.slice().reverse();
-  const levels = b.levels || 5;
-  const h = b.low ? LOW_HEIGHT : GROUND_FLOOR + levels * STOREY;
-  const paintKey = b.low ? `low${Math.floor(hash(b.id + 'l') * FACADES.length)}` : `f${Math.floor(hash(b.id + 'f') * FACADES.length)}:${levels}`;
-  const wall = b.low ? lowPaintFor(b.id) : facadePaintFor(b.id, levels);
+  const school = b.use === 'school' || b.use === 'kindergarten';
+  const levels = school ? Math.max(1, Math.min(b.levels || 1, 6)) : (b.levels || 5);
+  const h = school ? levels * SCHOOL_STOREY * (b.use === 'school' ? 1.05 : 1) : b.low ? LOW_HEIGHT : GROUND_FLOOR + levels * STOREY;
+  const paintKey = school ? `${b.use}:${levels}` : b.low ? `low${Math.floor(hash(b.id + 'l') * FACADES.length)}` : `f${Math.floor(hash(b.id + 'f') * FACADES.length)}:${levels}`;
+  const wall = school ? schoolPaintFor(b.use, levels, null) : b.low ? lowPaintFor(b.id) : facadePaintFor(b.id, levels);
+  // a school's name goes on its longest wall
+  const lengths = ring.map((p, i) => { const q = ring[(i + 1) % ring.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); });
+  const named = b.use === 'school' && b.name && levels >= 2 ? lengths.indexOf(Math.max(...lengths)) : -1;
   const n = ring.length;
   const [cx, cz] = ring.reduce(([sx, sz], [x, z]) => [sx + x / n, sz + z / n], [0, 0]);
   const node = new H.THREE.Group();
@@ -164,8 +253,9 @@ export function apartmentBlock(H, popup, b) {
     const [mx, mz] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
     if (inPolygon(mx + (-(c[1] - a[1]) / L) * 0.05, mz + ((c[0] - a[0]) / L) * 0.05, ring)) [a, c] = [c, a];
     const Lr = Math.max(WALL_STEP, Math.ceil(L / WALL_STEP) * WALL_STEP);
-    const key = `${paintKey}|${Lr}|${h.toFixed(2)}`;
-    if (!wallPrints.has(key)) wallPrints.set(key, H.printed(rect(0, 0, Lr, h), wall, { res: FACADE_RES }));
+    const withName = i === named;
+    const key = `${paintKey}|${Lr}|${h.toFixed(2)}${withName ? `|${b.name}` : ''}`;
+    if (!wallPrints.has(key)) wallPrints.set(key, H.printed(rect(0, 0, withName ? L : Lr, h), withName ? schoolPaintFor(b.use, levels, b.name) : wall, { res: FACADE_RES }));
     const m = makeCard(rect(0, 0, L, h), { ...card, materials: wallPrints.get(key) });
     m.position.set(a[0] - cx, 0, a[1] - cz);
     m.rotation.y = Math.atan2(-(c[1] - a[1]), c[0] - a[0]);
@@ -175,7 +265,7 @@ export function apartmentBlock(H, popup, b) {
   // (cut from one square print per roof colour and size, shared by every roof that fits in it)
   const roofPts = ring.map(([x, z]) => [x - cx, -(z - cz)]);
   const R = Math.ceil(Math.max(...roofPts.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) / ROOF_STEP) * ROOF_STEP;
-  const roofPaint = pick(ROOF_PAINTS, b.id + 'r');
+  const roofPaint = school ? ROOF_PAINTS[b.use === 'school' ? 1 : 0] : pick(ROOF_PAINTS, b.id + 'r');
   const roofKey = `${ROOF_PAINTS.indexOf(roofPaint)}|${R}`;
   if (!roofPrints.has(roofKey)) roofPrints.set(roofKey, H.printed(rect(-R, -R, R, R), roofPaint, { res: 0.3 }));
   const roof = makeCard(roofPts, { ...card, folds: [], materials: roofPrints.get(roofKey) });

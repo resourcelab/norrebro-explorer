@@ -9,6 +9,8 @@ Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright
 
 - `data/raw/` (the downloaded extract) and `data/world/` (the tiles and address points made from it)
 - `prototypes/assistens-paper-map/src/data/sites/assistens.js` (the cemetery's outline, paths, walls and graves)
+- `prototypes/assistens-paper-map/src/data/building-shapes.js` (the landmark buildings' plans, fitted to their mapped
+  footprints; what each building is like is from the sources named there)
 - what is built from them, which is not committed: the packed tiles in `prototypes/*/world/` and the built pages in
   `prototypes/*/dist/` (the hosted game on GitHub Pages and the offline single file), which carry the data inside them
 

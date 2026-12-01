@@ -7,6 +7,7 @@ import { toUnits } from '../../geo.js';
 import { segmentDistance, splitRuns } from '../../map/math.js';
 import { SOLID } from '../../solid.js';
 import { rng } from '../../random.js';
+import { placedShape, shapeNear } from '../../map/shapes.js';
 import { insideCemetery, pathDistance, WALLS, HEDGES, GATES, openingTestFor, CHAPEL, CHAPEL_CENTRE, CHAPEL_YAW, SHEDS } from './map.js';
 
 /** Graves that get the tall stele. */
@@ -22,11 +23,11 @@ const CRITTER_TRIES = 26;
  * @param add (kind, fields) -> thing
  */
 export function describeAssistens(plan, rnd, add) {
-  add('chapel', { x: CHAPEL_CENTRE[0], z: CHAPEL_CENTRE[1], pts: CHAPEL, yaw: CHAPEL_YAW, always: true });
+  add('chapel', { x: CHAPEL_CENTRE[0], z: CHAPEL_CENTRE[1], pts: CHAPEL, yaw: CHAPEL_YAW, always: true, shape: placedShape('assistens-chapel') });
   for (const pts of SHEDS) {
     const x = pts.reduce((s, p) => s + p[0], 0) / pts.length;
     const z = pts.reduce((s, p) => s + p[1], 0) / pts.length;
-    add('shed', { x, z, pts });
+    add('shed', { x, z, pts, shape: shapeNear(x, z) }); // the office and the mausoleum have their own shapes
   }
   WALLS.forEach((w, i) => {
     for (const [a, b] of splitRuns(w, { maxLen: WALL_RUN, gap: openingTestFor(i) })) add('wall', { wall: 'wall', a, b, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2 });

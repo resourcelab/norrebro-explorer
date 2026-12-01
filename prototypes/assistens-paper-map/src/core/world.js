@@ -18,7 +18,8 @@
  *   tree          species, size, seed                    grave        variant, size
  *                 (size: this one's height against the usual for its kind, TOY.heights in config.js: 0.85-1.27)
  *   notable-grave name, index, tall                       bench, lamp, tap
- *   critter       species: 'crow' | 'squirrel'           block        pts, levels, buildingId
+ *   critter       species: 'crow' | 'squirrel'           block        pts, levels, buildingId, use ('school' |
+ *                                                                     'kindergarten' | null), useName
  *   playground    equipment: swings | basketswing | slide | climber | sandpit | springy | seesaw | roundabout |
  *                 playhouse; yaw; mapped (true where OpenStreetMap maps it, false where filled in by size)
  *   sport-kit     equipment: goal | hoop | table | ramp; yaw (goals and hoops face down the pitch)
@@ -28,7 +29,7 @@
  *                 signals
  *   bike-rack     -                                      corner-sign  names
  *   fingerpost    arms: [{ name, dx, metres }]          flag         name, color
- *   church        name, pts, tower: [x, z]
+ *   church        name, pts, tower: [x, z], shape (core/map/shapes.js: its volumes, or null)
  *   shopfront     name, place (OSM type: bakery, cafe...), group (food | shop | everyday | culture), label (the type
  *                 in words), a, b (its two ends on the facade), yaw (the way it faces), height (the shop floor),
  *                 footprint (the block's outline), buildingId
@@ -55,6 +56,24 @@ import { planStreetFurniture, planCrossings, onRoad } from './plan/street.js';
 import { planParking } from './plan/parking.js';
 import { keepWayClear } from './plan/walkway.js';
 import { planShopfronts } from './plan/shops.js';
+import { inPolygon } from './map/math.js';
+import { shapeNear } from './map/shapes.js';
+
+/** Colleges and academies are mapped as schools too, but don't look like one. */
+const NOT_A_SCHOOL = /akademi|erhverv|gymnasium|college|universitet/i;
+/**
+ * A school or a kindergarten building: mapped as one (building=school | kindergarten), or standing in a school's or
+ * kindergarten's grounds. { use: 'school' | 'kindergarten', name } or null.
+ */
+function schoolUse(b, areas, x, z) {
+  if (b.kind === 'school' || b.kind === 'kindergarten') {
+    const yard = areas.find((a) => a.kind === 'schoolyard' && inPolygon(x, z, a.pts));
+    if (!NOT_A_SCHOOL.test(yard?.name ?? b.name ?? '')) return { use: b.kind, name: yard?.name ?? b.name ?? null };
+  }
+  const yard = areas.find((a) => a.kind === 'schoolyard' && a.of && inPolygon(x, z, a.pts) && !NOT_A_SCHOOL.test(a.name ?? ''));
+  if (!yard) return null;
+  return { use: yard.of === 'school' ? 'school' : 'kindergarten', name: yard.name ?? null };
+}
 
 export { KINDS };
 
@@ -101,7 +120,11 @@ export function describeTile(tile, inRegion) {
     const [x0, z0, x1, z1] = b.box;
     const [x, z] = [(x0 + x1) / 2, (z0 + z1) / 2];
     if (x < tile.rect.x0 || x >= tile.rect.x1 || z < tile.rect.z0 || z >= tile.rect.z1 || !inRegion(x, z)) continue;
-    add('block', { x, z, pts: b.pts, levels: b.storeys, low: b.storeys <= 1, buildingId: b.id });
+    if (shapeNear(x, z)) continue; // a site building with its own shape (the cemetery office on the wall line) is the site's
+    const use = schoolUse(b, tile.areas, x, z);
+    // a school without a mapped storey count: four tall floors (a kindergarten one), not a block of flats' five or six
+    const levels = use && !b.levels && b.storeys > 2 ? (use.use === 'school' ? 4 : 1) : b.storeys;
+    add('block', { x, z, pts: b.pts, levels, low: levels <= 1 && !use, buildingId: b.id, use: use?.use ?? null, useName: use?.name ?? null });
   }
   for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'street' });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {
@@ -182,7 +205,7 @@ export function describeSite(site, keep, keyAt) {
 /** Churches, flags and fingerposts: always there (tile 'world'). */
 export function describeLandmarks(landmarks, fingerposts) {
   const { things, add } = thingMaker(null, 'world');
-  for (const c of landmarks.churches) add('church', { x: c.centre[0], z: c.centre[1], name: c.name, pts: c.pts, tower: c.tower, always: true, landmarkId: c.id });
+  for (const c of landmarks.churches) add('church', { x: c.centre[0], z: c.centre[1], name: c.name, pts: c.pts, tower: c.tower, shape: c.shape, always: true, landmarkId: c.id });
   for (const f of landmarks.flags) add('flag', { x: f.at[0], z: f.at[1], name: f.name, color: f.color, always: true });
   for (const p of fingerposts) add('fingerpost', { x: p.x, z: p.z, arms: p.arms, solid: SOLID.fingerpost });
   return things;

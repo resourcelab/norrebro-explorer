@@ -8,6 +8,7 @@
  * car, cyclist }: piece(thing) runs the game's own maker (world/build.js) for a made-up thing at (x, z).
  */
 import { SPECIES } from '../core/trees.js';
+import { placedShape } from '../core/map/shapes.js';
 import { CHARACTERS } from '../data/characters.js';
 import { KIT_3D } from '../styles/papercraft/pieces/playground3d.js';
 import { SPORT } from '../styles/papercraft/pieces/kids.js';
@@ -33,6 +34,7 @@ export const GROUPS = [
   { id: 'cemetery', title: 'Assistens Kirkegård' },
   { id: 'walls', title: 'Walls, fences and hedges' },
   { id: 'buildings', title: 'Buildings and shopfronts' },
+  { id: 'landmarks', title: 'Churches and the cemetery\'s buildings, from their shapes (src/data/building-shapes.js)' },
   { id: 'critters', title: 'Critters' },
 ];
 
@@ -80,7 +82,17 @@ export const CATALOGUE = [
     group: 'buildings', name: `shopfront: ${name}`, src: `${P}shopfront.js`, gap: 1.4 + (k % 3) * 0.5,
     make: (c, x, z) => { const w = 1.6 + (k % 3) * 0.5; return c.piece({ kind: 'shopfront', x, z, yaw: 0, a: [x - w / 2, z], b: [x + w / 2, z], height: 1, name, group: g }); },
     print: () => { const w = 1.6 + (k % 3) * 0.5; return shopfront({ a: [0, 0], b: [w, 0], height: 1, name, group: g }); } })),
-  { group: 'buildings', name: 'church', src: `${P}landmarks.js (church)`, gap: 8, make: (c, x, z) => c.piece({ kind: 'church', x, z, landmarkId: 'bench', name: 'Kirke', pts: footprint(x + 1, z, 7, 4), tower: [x - 3.4, z - 2] }) },
+  ...['school', 'kindergarten'].map((use) => ({ group: 'buildings', name: use, src: `${P}buildings.js (apartmentBlock, school look)`, gap: 7, make: (c, x, z) => c.piece({ kind: 'block', x, z, buildingId: `bench-${use}`, levels: use === 'school' ? 4 : 1, use, useName: use === 'school' ? 'Nørrebro Park Skole' : null, pts: footprint(x, z, 12, 5) }) })),
+  // the landmark buildings from their hand-kept shapes (data/building-shapes.js), each turned to face the bench
+  ...['hellig-kors', 'brorsons', 'simeons', 'anna'].map((id) => ({
+    group: 'landmarks', name: placedShape(id).name, src: `${P}architecture.js + src/data/building-shapes.js`, gap: 13,
+    make: (c, x, z) => c.piece({ kind: 'church', x, z, landmarkId: id, name: placedShape(id).name, shape: { ...placedShape(id), x, z: z - 5, angle: 0 } }),
+  })),
+  ...['assistens-chapel', 'assistens-office', 'von-scholten'].map((id) => ({
+    group: 'landmarks', name: placedShape(id).name, src: `${P}architecture.js + src/data/building-shapes.js`, gap: 8,
+    make: (c, x, z) => c.piece({ kind: id === 'assistens-chapel' ? 'chapel' : 'shed', x, z, shape: { ...placedShape(id), x, z: z - 3, angle: 0 }, pts: footprint(x, z, 3, 2) }),
+  })),
+  { group: 'buildings', name: 'church (no shape: the fallback)', src: `${P}landmarks.js (church)`, gap: 8, make: (c, x, z) => c.piece({ kind: 'church', x, z, landmarkId: 'bench', name: 'Kirke', pts: footprint(x + 1, z, 7, 4), tower: [x - 3.4, z - 2] }) },
 
   { group: 'critters', name: 'crow', src: `${P}critters.js`, make: (c, x, z) => c.piece({ kind: 'critter', x, z, species: 'crow' }) },
   { group: 'critters', name: 'squirrel', src: `${P}critters.js`, make: (c, x, z) => c.piece({ kind: 'critter', x, z, species: 'squirrel' }) },

@@ -2,6 +2,7 @@
 // its real footprint), every mapped fence, hedge and wall stands as a run that stops the walker (open where a way
 // passes), footways mapped along a road aren't drawn twice, and parked cars leave the road free.
 //   npm test   (packs the world first)
+import { shapeNear } from '../src/core/map/shapes.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { REGION } from '../src/config.js';
@@ -43,7 +44,7 @@ test('every building with walls in the play area stands up as a block; open roof
   for (const b of buildings.values()) {
     const [x0, z0, x1, z1] = b.box;
     if (!inRegion((x0 + x1) / 2, (z0 + z1) / 2)) continue;
-    if (b.raised && !blocks.has(b.id)) missing.push(b.id);
+    if (b.raised && !blocks.has(b.id) && !shapeNear((x0 + x1) / 2, (z0 + z1) / 2)) missing.push(b.id); // (or drawn from its shape by the site)
     if (b.open) assert.equal(game.map.store.index.buildingAt((x0 + x1) / 2, (z0 + z1) / 2, 0)?.id === b.id, false, `${b.id} (open) blocks`);
   }
   assert.deepEqual(missing, [], 'buildings that stop the walker but have no block');
