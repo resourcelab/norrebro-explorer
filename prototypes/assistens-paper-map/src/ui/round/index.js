@@ -19,9 +19,9 @@ import { showHome, showStopped } from './finish.js';
 /**
  * @param round  from core/round.js createRound(game)
  * @param loader the world's loader (its addresses())
- * @param opts   { intro: show the first screen (default true) }
+ * @param opts   { intro: show the first screen (default true), style: the running style (to swap the walker) }
  */
-export function attachRound(game, round, loader, { intro = true } = {}) {
+export function attachRound(game, round, loader, { intro = true, style = null } = {}) {
   if (isCaptureMode()) return;
   const book = createAddressBook(loader, REGION);
   const backdrop = createOverlay('round-backdrop');
@@ -41,7 +41,7 @@ export function attachRound(game, round, loader, { intro = true } = {}) {
   };
   const close = () => { if (!round.current || round.current.status !== 'walking') show(false); };
   const explore = () => { round.stop(); show(false); };
-  const setup = () => { round.stop(); showSetup({ card, show, round, book }, { onStart: (h, l) => { home = h; level = l; walk(); }, onExplore: explore }); };
+  const setup = () => { round.stop(); showSetup({ card, show, round, book, game, style }, { onStart: (h, l) => { home = h; level = l; walk(); }, onExplore: explore }); };
   const actions = { again: () => walk(), change: setup, explore };
 
   async function walk() {
@@ -52,5 +52,5 @@ export function attachRound(game, round, loader, { intro = true } = {}) {
   attachHud(game, round, { onStopped: () => showStopped(card, show, actions) });
   round.onFinish((r) => showHome(card, show, game, r, actions));
   game.onFrame((state) => opener.classList.toggle('visible', !state.round));
-  if (intro) showIntro(card, show, { onPlay: setup, onExplore: () => {} });
+  if (intro) showIntro(card, show, { onPlay: setup, onExplore: () => {}, game, style });
 }

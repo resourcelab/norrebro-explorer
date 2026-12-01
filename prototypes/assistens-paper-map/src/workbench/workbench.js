@@ -3,7 +3,7 @@
  * so a piece can be worked on alone. Edit its file and reload.
  *
  *   (no query)         everything, in labelled rows, in 3D (bench3d.js)
- *   ?only=trees        one group (walker, trees, street, signs, cars, play, cemetery, walls, buildings, critters)
+ *   ?only=trees        one group (people, walker, trees, street, signs, cars, play, cemetery, walls, buildings, critters)
  *   ?only=bench        one piece
  *   ?prints            the flat artwork of the pieces drawn as one card (prints.js); combines with ?only
  *   ?mood=dusk|night   the game's other lights (3D)
@@ -12,8 +12,6 @@ import { CATALOGUE, GROUPS } from './catalogue.js';
 import { layout } from './layout.js';
 import { showBench } from './bench3d.js';
 import { showPrints } from './prints.js';
-
-const WALKER_SRC = 'src/styles/papercraft/pieces/walker.js';
 
 const params = new URLSearchParams(location.search);
 const only = params.get('only');
@@ -32,5 +30,5 @@ function showPanel() {
   const help = prints ? '' : ' · WASD walk · Shift run · Z zoom · drag to look';
   document.getElementById('panel').innerHTML = `<h1>Asset workbench</h1><p>${modes}${help}</p>`
     + GROUPS.map((g) => `<h2>${link(g.id, g.title)}</h2><ul>${CATALOGUE.filter((e) => e.group === g.id)
-      .map((e) => `<li>${link(e.name, e.name)} <code>${e.src}</code></li>`).join('')}${g.id === 'walker' ? `<li>walker <code>${WALKER_SRC}</code></li>` : ''}</ul>`).join('');
+      .map((e) => `<li>${link(e.name, e.name)} <code>${e.src}</code></li>`).join('')}</ul>`).join('');
 }

@@ -18,8 +18,12 @@ const CAR_TURN = 0.35; // radians: parked cars stand a little turned, so their s
 
 /** @param view from layout(): { shown, groups, spots, bounds }; whole: everything is shown (start further out) */
 export function showBench({ groups, spots, bounds }, { whole }) {
-  const zoom0 = whole ? 'neighbourhood' : 'street';
   const first = spots[0] ?? { x: 4, z: 0, e: {} };
+  // one piece alone: a close look, nearer and lower than the game's street zoom (further back for a building)
+  const single = spots.length === 1;
+  const big = (first.e.gap ?? 0) >= 3;
+  if (single) LENS.close = { dist: big ? 16 : first.e.group === 'trees' ? 11 : 6, pitch: big ? 32 : 24, pitchMin: 8, pitchMax: 60, haze: [60, 160], blur: { focusBand: 1.5, ramp: 1, maxBlur: 1.5 } };
+  const zoom0 = single ? 'close' : whole ? 'neighbourhood' : 'street';
   const start = [first.x - 0.9 - (first.e.gap ?? 0) / 2, first.z + 1.3]; // the walker: just in front of the first piece
 
   const H = createHarness({
@@ -41,16 +45,21 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   let zoom = zoom0;
   addEventListener('keydown', (e) => {
     if (e.key !== 'z' && e.key !== 'Z') return;
-    zoom = ZOOM_ORDER[(ZOOM_ORDER.indexOf(zoom) + 1) % ZOOM_ORDER.length];
+    const order = single ? ['close', ...ZOOM_ORDER] : ZOOM_ORDER;
+    zoom = order[(order.indexOf(zoom) + 1) % order.length];
     camera.set(zoom);
   });
 
   printSheet(H, groups, spots, bounds);
   const ctx = makeContext(H);
-  const doll = createWalker(H);
-  H.setHero(ctx.popup(null, null, { node: doll, height: 3.1, x: start[0], z: start[1], sway: 0.2, scale: scaleOf('walker') }), { stride: doll.userData.stride });
+  const person = single && first.e.group === 'people' ? first.e.id : null;
+  const doll = createWalker(H, person ?? 'local');
+  const at = person ? [first.x, first.z] : start;
+  H.setHero(ctx.popup(null, null, { node: doll, height: 3.1, x: at[0], z: at[1], sway: 0.2, scale: scaleOf('walker') }), { stride: doll.userData.stride });
+  if (person) doll.rotation.y = 0; // facing +z: toward the camera
 
   spots.forEach((s, i) => {
+    if (person) return; // the walker is the piece
     try {
       for (const h of [].concat(s.e.make(ctx, s.x, s.z) ?? [])) h.set?.(1, 0.3 + (i % 40) * 0.03); // rise, in a wave
     } catch (err) {
@@ -104,6 +113,11 @@ function makeContext(H) {
       car.scale.setScalar(0.93);
       H.scene.add(car);
       return null;
+    },
+    person(id, x, z) { // a character standing still, as the game builds the walker
+      const doll = createWalker(H, id);
+      doll.rotation.y = 0.5;
+      return popup(null, null, { node: doll, height: 3.1, x, z, scale: scaleOf('walker') });
     },
     cyclist(look, x, z) {
       if (!riders.has(look)) riders.set(look, printOnce(H, cyclist(look)));

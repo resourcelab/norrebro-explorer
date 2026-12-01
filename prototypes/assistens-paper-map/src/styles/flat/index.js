@@ -14,6 +14,7 @@ import { drawGround, drawMarkings } from './ground.js';
 import { drawThing } from './things.js';
 import { drawStreetNames, streetLabels } from './labels.js';
 import { drawRider, drawHero } from './walker.js';
+import { characterById } from '../../data/characters.js';
 
 const EASE = 0.5; // seconds to ease between zooms
 const FOLLOW = 6; // how quickly the view catches up with the walker (1/s)
@@ -109,11 +110,12 @@ export function createFlatStyle(game) {
     for (const t of game.things) if (near.has(t.id) || t.always) drawThing(p, t);
     drawStreetNames(p, labels);
     for (const r of game.state.riders) drawRider(p, r);
-    drawHero(p, game.state.hero);
+    drawHero(p, game.state.hero, characterById(game.character).colour);
   }
 
   return {
     name: 'flat',
+    setCharacter() {}, // the walker's colour is read every frame
     build(nearIds) { for (const id of nearIds) near.add(id); },
     start(step) {
       let last = performance.now();

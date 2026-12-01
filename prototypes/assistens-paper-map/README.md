@@ -16,7 +16,9 @@ street you are on.
 
 ## Find your way home
 
-The game opens on a **first screen**: what the game is, and two ways to play it, *Find vej hjem* or *Gå på
+The game opens on a **first screen**: who you want to walk as (the local, a girl, a boy, mum, dad, grandma or
+granddad: `src/data/characters.js`, drawn in `styles/papercraft/pieces/walker.js`; the choice is kept on the
+device and can be changed on the Find vej hjem card too), what the game is, and two ways to play it, *Find vej hjem* or *Gå på
 opdagelse · Explore*, with the rules and the keys the first time. Nothing else shows until you choose (no place
 cards, no hints). *Find vej hjem* (also the 🏠 button in the corner, any time) opens the setup card: **pick a place
 you know** first (your school, a church, a park, a bakery, the big playground: `src/data/home-places.js`), or type

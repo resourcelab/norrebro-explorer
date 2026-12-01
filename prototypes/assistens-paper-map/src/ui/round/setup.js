@@ -7,15 +7,16 @@ import { el, button } from './dom.js';
 import { rulesList } from './rules.js';
 import { loadChoice, saveChoice, forgetChoice } from './saved.js';
 import { parse } from '../../core/address.js';
+import { characterPicker } from './characters.js';
 
 const ICON = { school: '🏫', church: '⛪', park: '🌳', bakery: '🥐', playground: '🛝' };
 
 /**
- * @param ctx { card, show, round, book }
+ * @param ctx { card, show, round, book, game, style }
  * @param onStart (home, level) once a home is settled
  * @param onExplore the "just explore" button
  */
-export function showSetup({ card, show, round, book }, { onStart, onExplore }) {
+export function showSetup({ card, show, round, book, game, style }, { onStart, onExplore }) {
   const saved = loadChoice() ?? {};
   const choice = { placeId: saved.placeId ?? (saved.address ? null : round.places[0].id), address: saved.address ?? '', level: saved.level ?? 'small' };
   let typing = Boolean(choice.address); // the address way is open
@@ -51,6 +52,8 @@ export function showSetup({ card, show, round, book }, { onStart, onExplore }) {
     mark();
   };
 
+  card.appendChild(characterPicker(game, style));
+
   // how hard
   card.append(el('h3', null, 'Hvor svært? · How hard?'));
   const levels = el('div', 'round-levels');
@@ -70,7 +73,7 @@ export function showSetup({ card, show, round, book }, { onStart, onExplore }) {
   const row = el('div', 'round-row');
   const left = el('div');
   left.appendChild(button('quiet', 'Bare gå rundt · Just explore', () => { show(false); onExplore(); }));
-  if (loadChoice()) left.appendChild(button('quiet', 'Glem mit valg · Forget my choice', () => { forgetChoice(); showSetup({ card, show, round, book }, { onStart, onExplore }); }));
+  if (loadChoice()) left.appendChild(button('quiet', 'Glem mit valg · Forget my choice', () => { forgetChoice(); showSetup({ card, show, round, book, game, style }, { onStart, onExplore }); }));
   const go = button('go', 'Start ▸', start);
   row.append(left, go);
   card.append(row, el('p', 'small', 'Dit valg bliver kun gemt på denne enhed · Your choice stays on this device'));

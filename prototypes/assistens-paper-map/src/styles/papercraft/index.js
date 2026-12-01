@@ -65,12 +65,15 @@ export function createPapercraftStyle(game) {
   const tall = new Set(); // the blocks of three storeys and up: the camera looks round them before they fold
   let riders = [];
   let soundOn = true;
+  let setCharacter = () => {}; // set once the walker is built
 
   return {
     name: 'papercraft',
     harness: H,
     /** Sound on or off (the footsteps): ui/sound-button.js. */
     setSound(on) { soundOn = on; H.sound?.setMuted(!on); },
+    /** Walk as someone else (src/data/characters.js): ui/character-picker.js. */
+    setCharacter: (id) => setCharacter(id),
     pins: REGION, // the ground sheet is printed once, so every tile of the play area must be loaded first
 
     build(nearIds) {
@@ -87,10 +90,19 @@ export function createPapercraftStyle(game) {
       };
       const makers = makeFor(game.things);
 
-      // the walker: a small 3D paper model; the game moves him, the harness swings his limbs by his stride
-      const doll = createWalker(H);
-      const hero = popup(null, null, { node: doll, height: 3.1, x: START[0], z: START[1], sway: 0.2, scale: scaleOf('walker') });
-      H.setHero(hero, { stride: doll.userData.stride });
+      // the walker: a small 3D paper model of the chosen character; the game moves him, the harness swings his limbs
+      // by his stride. The model sits in a holder, so choosing someone else swaps it in place (setCharacter)
+      const holder = new H.THREE.Group();
+      let doll = createWalker(H, game.character ?? 'local');
+      holder.add(doll);
+      const hero = popup(null, null, { node: holder, height: 3.1, x: START[0], z: START[1], sway: 0.2, scale: scaleOf('walker') });
+      H.setHero(hero, { stride: (walked, gait) => doll.userData.stride(walked, gait) });
+      setCharacter = (id) => {
+        holder.remove(doll);
+        doll.traverse((o) => { o.geometry?.dispose(); });
+        doll = createWalker(H, id);
+        holder.add(doll);
+      };
 
       presenter = createPresenter(H, makers, { zoom: () => game.state.zoom, radius: game.settings.nearby.radius });
       presenter.start(nearIds, game.settings.nearby.radius);

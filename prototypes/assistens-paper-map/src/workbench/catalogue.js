@@ -8,6 +8,7 @@
  * car, cyclist }: piece(thing) runs the game's own maker (world/build.js) for a made-up thing at (x, z).
  */
 import { SPECIES } from '../core/trees.js';
+import { CHARACTERS } from '../data/characters.js';
 import { PLAYGROUND } from '../styles/papercraft/pieces/playground.js';
 import { MORE_PLAYGROUND, SPORT } from '../styles/papercraft/pieces/kids.js';
 import { SHAPES, CAR_COLOURS, carSide } from '../styles/papercraft/pieces/cars.js';
@@ -22,7 +23,8 @@ const P = 'src/styles/papercraft/pieces/';
 const footprint = (x, z, w, d) => [[x - w / 2, z], [x + w / 2, z], [x + w / 2, z - d], [x - w / 2, z - d]];
 
 export const GROUPS = [
-  { id: 'walker', title: 'The walker and the cyclists' },
+  { id: 'people', title: 'Who you walk as' },
+  { id: 'walker', title: 'The cyclists' },
   { id: 'trees', title: 'Trees (one per species; the game prints five variants of each)' },
   { id: 'street', title: 'Street furniture' },
   { id: 'signs', title: 'Signs' },
@@ -35,7 +37,8 @@ export const GROUPS = [
 ];
 
 export const CATALOGUE = [
-  // the walker stands at the start (workbench.js): he is the hero, so he can walk among the pieces
+  ...CHARACTERS.map((ch) => ({ group: 'people', id: ch.id, name: ch.en.toLowerCase(), src: `${P}walker.js (LOOKS.${ch.id}) + data/characters.js`, make: (c, x, z) => c.person(ch.id, x, z) })),
+  // the walker (the chosen character) stands at the start (bench3d.js): he is the hero, so he can walk among the pieces
   ...[3, 4, 5, 6, 7, 8, 9, 10].map((k) => ({ group: 'walker', name: `cyclist ${k - 2}`, src: `${P}street.js (cyclist)`, make: (c, x, z) => c.cyclist(k, x, z), print: () => cyclist(k) })),
 
   ...Object.keys(SPECIES).map((s) => ({ group: 'trees', name: s, src: `${P}trees.js (LOOK, SHAPE) + core/trees.js`, gap: 1.6, make: (c, x, z) => c.tree(s, x, z) })),

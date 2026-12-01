@@ -24,11 +24,13 @@ import { isCaptureMode } from './ui/overlay.js';
 import { createRound } from './core/round.js';
 import { attachRound } from './ui/round/index.js';
 import { attachSoundButton } from './ui/sound-button.js';
+import { savedCharacter } from './data/characters.js';
 
 // the world: baked into the page (the offline file), or fetched tile by tile from beside it (the hosted game, dev)
 const worldUrl = new URL(document.querySelector('meta[name=world]')?.content ?? './world/', location.href);
 const loader = window.__WORLD__ ? inlineLoader(window.__WORLD__) : fetchLoader(worldUrl);
 const game = await createGame({ loader });
+game.character = savedCharacter().id; // who you walk as (src/data/characters.js), kept on this device
 const style = await game.attach(STYLES[chooseStyle()].create(game));
 
 // the page shell: the style's credit and controls hint
@@ -58,7 +60,7 @@ attachSoundButton(style);
 
 // find your way home: the first screen offers it (or explore); the corner button starts a round any time
 const round = createRound(game);
-attachRound(game, round, loader);
+attachRound(game, round, loader, { style });
 window.__round = round;
 if (new URLSearchParams(location.search).get('zoom') === 'map') game.toggleZoom('map', { instant: true }); // ?zoom=map
 
