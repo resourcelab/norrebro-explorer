@@ -5,6 +5,7 @@
  */
 import { createOverlay } from '../overlay.js';
 import { el, button, clock, stars } from './dom.js';
+import { t, onLang } from '../lang.js';
 
 const TIP_SECONDS = 6; // the first tip at the start of a walk
 const NEAR_HOME = 8; // units: "almost home"
@@ -26,13 +27,17 @@ export function attachHud(game, round, { onStopped }) {
   buttons.append(peekBtn, arrowBtn, stopBtn);
   const ask = el('div', 'ask');
   ask.hidden = true;
-  ask.append(
-    el('p', null, 'Stoppe turen? Du får ingen stjerner, men kan gå rundt eller prøve igen.'),
-    el('p', 'en', 'Stop this walk? You get no stars, but you can explore or try again.'),
-  );
+  const askText = el('p');
+  const keepGoing = button('', '', () => confirmStop(false));
   const askRow = el('div', 'buttons');
-  askRow.append(button('', 'Fortsæt · Keep going', () => confirmStop(false)), button('stop', 'Stop', () => { confirmStop(false); round.stop(); onStopped(); }));
-  ask.appendChild(askRow);
+  askRow.append(keepGoing, button('stop', 'Stop', () => { confirmStop(false); round.stop(); onStopped(); }));
+  ask.append(askText, askRow);
+  const words = () => {
+    askText.textContent = t('Stoppe turen? Du får ingen stjerner.', 'Stop this walk? You get no stars.');
+    keepGoing.textContent = t('Fortsæt', 'Keep going');
+  };
+  words();
+  onLang(words);
   hud.append(homeLine, starLine, timeLine, buttons, ask);
   function confirmStop(on) { ask.hidden = !on; buttons.hidden = on; }
 
@@ -46,13 +51,13 @@ export function attachHud(game, round, { onStopped }) {
     if (!walking) { arrow.classList.remove('visible'); nudge.classList.remove('visible'); startedAt = null; confirmStop(false); return; }
     startedAt ??= state.time;
     homeLine.textContent = `🏠 ${r.home.name}`;
-    starLine.textContent = `${stars(Math.max(1, 3 - r.peeksUsed - r.arrowsUsed))} at vinde · to win`;
+    starLine.textContent = `${stars(Math.max(1, 3 - r.peeksUsed - r.arrowsUsed))} ${t('at vinde', 'to win')}`;
     timeLine.textContent = `⏱ ${clock(r.time)}`;
-    peekBtn.textContent = `🗺 Kig · Peek (${r.peeksLeft})`;
-    peekBtn.title = 'Se kortet i 4 sekunder (koster en stjerne) · See the map for 4 seconds (costs a star)';
+    peekBtn.textContent = `🗺 ${t('Kig', 'Peek')} (${r.peeksLeft})`;
+    peekBtn.title = t('Se kortet i 4 sekunder (koster en stjerne)', 'See the map for 4 seconds (costs a star)');
     peekBtn.disabled = r.peeksLeft <= 0;
-    arrowBtn.textContent = `➜ Pil · Arrow (${r.arrowsLeft})`;
-    arrowBtn.title = 'En pil peger hjem i 4 sekunder (koster en stjerne) · An arrow points home for 4 seconds (costs a star)';
+    arrowBtn.textContent = `➜ ${t('Pil', 'Arrow')} (${r.arrowsLeft})`;
+    arrowBtn.title = t('En pil peger hjem i 4 sekunder (koster en stjerne)', 'An arrow points home for 4 seconds (costs a star)');
     arrowBtn.disabled = r.arrowsLeft <= 0;
     arrowBtn.hidden = r.level.arrows === 0;
 
@@ -69,9 +74,9 @@ export function attachHud(game, round, { onStopped }) {
 
     // one nudge at a time: the first tip, crossing badly, almost home
     const near = Math.hypot(r.home.x - state.hero.x, r.home.z - state.hero.z) < NEAR_HOME;
-    const text = state.time - r.lastJaywalk < 3.5 ? 'Gå over ved fodgængerovergangen · Cross at the zebra crossing'
-      : state.time - startedAt < TIP_SECONDS ? `Gå hjem til ${r.home.name} · Walk home${r.level.minimap ? ': 🏠 er på kortet i hjørnet · it is on the corner map' : ''}`
-        : near ? 'Du er næsten hjemme! · Almost home!' : '';
+    const text = state.time - r.lastJaywalk < 3.5 ? t('Gå over ved fodgængerovergangen', 'Cross at the zebra crossing')
+      : state.time - startedAt < TIP_SECONDS ? `${t('Gå hjem til', 'Walk home to')} ${r.home.name}${r.level.minimap ? t(': 🏠 er på kortet', ': 🏠 is on the map') : ''}`
+        : near ? t('Du er næsten hjemme!', 'Almost home!') : '';
     if (text && nudge.textContent !== text) nudge.textContent = text;
     nudge.classList.toggle('visible', Boolean(text));
   });

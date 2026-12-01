@@ -1,8 +1,9 @@
 /**
- * The end of a walk: home ("Du er hjemme! · You're home!": stars, what they were for, time, how far, the Safe walker
+ * The end of a walk: home (stars, what they were for, time, how far, the Safe walker
  * badge, the route walked on a little map), or stopped (no stars; try again or explore).
  */
 import { el, button, clock, metres, stars } from './dom.js';
+import { t } from '../lang.js';
 
 const MAP_W = 420;
 const MAP_H = 260;
@@ -10,38 +11,37 @@ const MAP_H = 260;
 /** @param actions { again, change, explore } */
 export function showHome(card, show, game, r, actions) {
   card.replaceChildren();
-  card.append(el('h2', null, 'Du er hjemme!'), el('p', 'en', "You're home!"));
+  card.append(el('h2', null, t('Du er hjemme!', "You're home!")));
   card.append(el('div', 'stars', stars(r.stars)));
   const used = r.peeksUsed + r.arrowsUsed;
-  card.append(el('p', 'why', used === 0 ? 'Helt uden kort og pile! · No map and no arrows!'
-    : `${used} kig og pile brugt · ${used} peek${used === 1 ? '' : 's'} and arrows used (each costs a star)`));
+  card.append(el('p', 'why', used === 0 ? t('Helt uden kort og pile!', 'No map and no arrows!')
+    : t(`${used} kig og pile brugt`, `${used} peeks and arrows used`)));
   const facts = el('div', 'facts');
   facts.append(
     el('div', null, `⏱ ${clock(r.time)}`),
-    el('div', null, `👣 ${metres(r.walked)} gået · walked`),
-    el('div', null, `📏 ${metres(r.straight)} i fugleflugt · as the crow flies`),
+    el('div', null, `👣 ${metres(r.walked)} ${t('gået', 'walked')}`),
+    el('div', null, `📏 ${metres(r.straight)} ${t('i fugleflugt', 'as the crow flies')}`),
   );
   card.appendChild(facts);
-  if (r.jaywalks === 0) card.appendChild(el('div', 'badge', '🦓 Sikker fodgænger · Safe walker: altid over ved fodgængerovergangen'));
-  card.append(routeMap(game, r), el('p', 'en', `Fra · From: ${r.from.name}`));
-  card.appendChild(choiceRow(actions, 'Ny tur · New walk ▸'));
+  if (r.jaywalks === 0) card.appendChild(el('div', 'badge', `🦓 ${t('Sikker fodgænger', 'Safe walker')}`));
+  card.append(routeMap(game, r), el('p', 'en', `${t('Fra', 'From')}: ${r.from.name}`));
+  card.appendChild(choiceRow(actions, `${t('Ny tur', 'New walk')} ▸`));
   show(true);
 }
 
 /** After Stop: nothing won, and the ways on. */
 export function showStopped(card, show, actions) {
   card.replaceChildren();
-  card.append(el('h2', null, 'Turen er stoppet'), el('p', 'en', 'Walk stopped'));
-  card.append(el('p', null, 'Ingen stjerner denne gang. Prøv igen, eller gå rundt og lær gaderne at kende.'),
-    el('p', 'en', 'No stars this time. Try again, or explore and get to know the streets.'));
-  card.appendChild(choiceRow(actions, 'Prøv igen · Try again ▸'));
+  card.append(el('h2', null, t('Turen er stoppet', 'Walk stopped')));
+  card.append(el('p', null, t('Ingen stjerner denne gang.', 'No stars this time.')));
+  card.appendChild(choiceRow(actions, `${t('Prøv igen', 'Try again')} ▸`));
   show(true);
 }
 
 function choiceRow({ again, change, explore }, againText) {
   const row = el('div', 'round-row');
   const left = el('div');
-  left.append(button('quiet', 'Gå rundt · Explore', explore), button('quiet', 'Skift · Change', change));
+  left.append(button('quiet', t('Gå rundt', 'Explore'), explore), button('quiet', t('Skift', 'Change'), change));
   row.append(left, button('go', againText, again));
   return row;
 }

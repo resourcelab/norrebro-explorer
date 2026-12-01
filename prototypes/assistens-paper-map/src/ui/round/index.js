@@ -5,12 +5,13 @@
  *   hud.js     during the walk: home, stars to win, time, Peek, Arrow, Stop (asks first); the arrow; nudges
  *   finish.js  home (stars and why, the route), or stopped
  * The "Find vej hjem" button in the corner opens the setup card at any time. Nothing here runs in capture mode.
- * Text is Danish first, English second, like the rest of the game.
+ * Text is Danish by default, English with the language button (ui/lang.js); a card on screen is drawn again when it changes.
  */
 import { isCaptureMode, createOverlay } from '../overlay.js';
 import { REGION } from '../../config.js';
 import { createAddressBook } from '../../core/address.js';
 import { el } from './dom.js';
+import { t, onLang } from '../lang.js';
 import { showIntro } from './intro.js';
 import { showSetup } from './setup.js';
 import { attachHud } from './hud.js';
@@ -29,7 +30,8 @@ export function attachRound(game, round, loader, { intro = true, style = null } 
   backdrop.appendChild(card);
   backdrop.addEventListener('pointerdown', (e) => { if (e.target === backdrop) close(); });
   const opener = createOverlay('round-open');
-  opener.textContent = '🏠 Find vej hjem';
+  const openerText = () => { opener.textContent = `🏠 ${t('Find vej hjem', 'Find your way home')}`; };
+  openerText();
   opener.onclick = () => setup();
 
   let home = null; // the home of the last walk (a new walk goes to the same one)
@@ -41,7 +43,9 @@ export function attachRound(game, round, loader, { intro = true, style = null } 
   };
   const close = () => { if (!round.current || round.current.status !== 'walking') show(false); };
   const explore = () => { round.stop(); show(false); };
-  const setup = () => { round.stop(); showSetup({ card, show, round, book, game, style }, { onStart: (h, l) => { home = h; level = l; walk(); }, onExplore: explore }); };
+  let redraw = null; // the card on screen, to draw again in the other language
+  onLang(() => { openerText(); if (backdrop.classList.contains('visible')) redraw?.(); });
+  const setup = () => { redraw = setup; round.stop(); showSetup({ card, show, round, book, game, style }, { onStart: (h, l) => { home = h; level = l; walk(); }, onExplore: explore }); };
   const actions = { again: () => walk(), change: setup, explore };
 
   async function walk() {
@@ -49,8 +53,8 @@ export function attachRound(game, round, loader, { intro = true, style = null } 
     await round.start({ home, level });
   }
 
-  attachHud(game, round, { onStopped: () => showStopped(card, show, actions) });
-  round.onFinish((r) => showHome(card, show, game, r, actions));
+  attachHud(game, round, { onStopped: () => { redraw = () => showStopped(card, show, actions); redraw(); } });
+  round.onFinish((r) => { redraw = () => showHome(card, show, game, r, actions); redraw(); });
   game.onFrame((state) => opener.classList.toggle('visible', !state.round));
-  if (intro) showIntro(card, show, { onPlay: setup, onExplore: () => {}, game, style });
+  if (intro) { redraw = () => showIntro(card, show, { onPlay: setup, onExplore: () => {}, game, style }); redraw(); }
 }

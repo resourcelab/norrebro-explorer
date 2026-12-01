@@ -148,7 +148,7 @@ export function createPapercraftStyle(game) {
     },
 
     credit: 'papercraft style by xikhar (MIT)',
-    hint: 'arrows / WASD walk · Shift run · Z zoom · walk up to a shop, a grave or a church · drag to look around',
+    hint: 'Gå med piletaster eller WASD, eller knappen nederst til venstre · Walk with the arrow keys or WASD, or the pad bottom left',
     // the generic capture hooks (tools/capture.py); the harness's own window.__papercraft has more (moods, walks)
     capture: {
       ready: () => Boolean(window.__papercraft?.ready),

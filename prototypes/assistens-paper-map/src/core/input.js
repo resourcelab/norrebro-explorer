@@ -1,7 +1,7 @@
 /**
  * Input: the keyboard (arrows or WASD to walk, Shift to run, Z to switch zoom) turned into an intent the game reads
  * each step: { x, z, run } with x east and z south. Physical keys (any layout); all released when the page loses focus.
- * Touch controls can feed the same intent later.
+ * Touch controls (ui/touch-pad.js) feed the same intent through setStick.
  */
 const KEYS = {
   ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1],
@@ -11,6 +11,7 @@ const KEYS = {
 export function createKeyboard({ onZoom } = {}) {
   const down = new Set();
   let run = false;
+  let stick = { x: 0, z: 0, run: false }; // a thumb pad's push, already in world directions
   addEventListener('keydown', (e) => {
     run = e.shiftKey;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
@@ -29,9 +30,12 @@ export function createKeyboard({ onZoom } = {}) {
       let x = 0;
       let z = 0;
       for (const c of down) { x += KEYS[c][0]; z += KEYS[c][1]; }
+      if (!x && !z) return { x: stick.x, z: stick.z, run: stick.run };
       return { x, z, run };
     },
-    clear() { down.clear(); },
+    /** A touch pad's push (x east, z south, any length up to 1) and whether it is pushed to run. */
+    setStick(x, z, running = false) { stick = { x, z, run: running }; },
+    clear() { down.clear(); stick = { x: 0, z: 0, run: false }; },
   };
 }
 

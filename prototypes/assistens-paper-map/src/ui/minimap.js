@@ -13,6 +13,7 @@
  */
 import { HOME, SCALE } from '../config.js';
 import { isCaptureMode, createOverlay } from './overlay.js';
+import { t, onLang } from './lang.js';
 
 const SIZE = 210; // css px
 const SPAN = 120; // units across the map (600 m)
@@ -67,7 +68,9 @@ export function attachMinimap(game) {
   canvas.style.width = `${SIZE}px`;
   canvas.style.height = `${SIZE}px`;
   wrap.appendChild(canvas);
-  wrap.title = 'Kort · Map: click to switch views (Z)';
+  const title = () => { wrap.title = t('Kort: klik for at skifte visning (Z)', 'Map: click to switch views (Z)'); };
+  title();
+  onLang(title);
   wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
   wrap.addEventListener('click', (e) => { e.stopPropagation(); game.toggleZoom(); });
 

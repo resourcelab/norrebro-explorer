@@ -142,7 +142,7 @@ export function createFlatStyle(game) {
       stepByHand = (sec, fps = 60) => { for (let i = 0; i < Math.round(sec * fps); i++) step(1 / fps); const h = game.state.hero; view.x = h.x; view.z = h.z; view.across = view.to; view.t = 1; p.ppu = p.W / view.across; draw(); };
     },
     credit: '',
-    hint: 'arrows / WASD walk · Shift run · Z zoom · walk up to a shop, a grave or a church',
+    hint: 'Gå med piletaster eller WASD · Walk with the arrow keys or WASD',
     capture: { ready: () => stepByHand !== null, step: (sec) => stepByHand(sec), restart: () => game.reset() },
     add() {}, // things are read from game.things as they are drawn
     remove(ids) { for (const id of ids) near.delete(id); },

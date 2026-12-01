@@ -25,6 +25,9 @@ import { createRound } from './core/round.js';
 import { attachRound } from './ui/round/index.js';
 import { attachSoundButton } from './ui/sound-button.js';
 import { savedCharacter } from './data/characters.js';
+import { say, t, onLang } from './ui/lang.js';
+import { attachLangButton } from './ui/lang-button.js';
+import { attachTouchPad } from './ui/touch-pad.js';
 
 // the world: baked into the page (the offline file), or fetched tile by tile from beside it (the hosted game, dev)
 const worldUrl = new URL(document.querySelector('meta[name=world]')?.content ?? './world/', location.href);
@@ -34,10 +37,18 @@ game.character = savedCharacter().id; // who you walk as (src/data/characters.js
 const style = await game.attach(STYLES[chooseStyle()].create(game));
 
 // the page shell: the style's credit and controls hint
-const credit = document.getElementById('credit');
 const hint = document.getElementById('hint'); // a style may take the hint over (the papercraft harness fades it out)
-if (credit && style.credit) credit.textContent += ` · ${style.credit}`;
-if (hint && style.hint) hint.textContent = style.hint;
+const styleCredit = document.getElementById('credit-style');
+if (styleCredit && style.credit) styleCredit.textContent = ` · ${style.credit}`;
+const shell = () => {
+  if (hint && style.hint) hint.textContent = say(style.hint);
+  const kk = document.getElementById('credit-kk');
+  if (kk) kk.textContent = t('træer, bænke, skraldespande, parkering: Københavns Kommune', 'trees, benches, bins, parking: Københavns Kommune');
+  const osm = document.querySelector('#credit a');
+  if (osm) osm.textContent = t('© OpenStreetMap-bidragydere', '© OpenStreetMap contributors');
+};
+shell();
+onLang(shell);
 
 // review captures (tools/capture.py), the same for every style
 window.__capture = {
@@ -57,6 +68,8 @@ attachStreetSign(game);
 attachMinimap(game);
 if (!isCaptureMode()) attachZoomButton(game);
 attachSoundButton(style);
+attachLangButton();
+attachTouchPad(game);
 
 // find your way home: the first screen offers it (or explore); the corner button starts a round any time
 const round = createRound(game);

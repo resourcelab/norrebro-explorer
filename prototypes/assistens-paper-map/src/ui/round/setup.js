@@ -1,44 +1,50 @@
 /**
- * The setup card: "Hvor bor du? · Where do you live?". Picking a place you know comes first (a school, a church, a
- * park); typing your own address is the other way, a click away (suggestions as you type, from the map's own address
- * list: core/address.js). Then how hard, the rules, and Start. The choice is kept on this device only (saved.js).
+ * The setup card, short: where home is (six places you know first, the rest one tap away, or your own address with
+ * suggestions as you type: core/address.js), how hard, and Start. The choice is kept on this device only (saved.js).
+ * In the chosen language; drawn again when it changes.
  */
 import { el, button } from './dom.js';
-import { rulesList } from './rules.js';
 import { loadChoice, saveChoice, forgetChoice } from './saved.js';
 import { parse } from '../../core/address.js';
+import { t } from '../lang.js';
 
 const ICON = { school: '🏫', church: '⛪', park: '🌳', bakery: '🥐', playground: '🛝' };
+const FIRST_PLACES = 6; // shown at once; the rest behind "more"
 
 /**
- * @param ctx { card, show, round, book, game, style }
+ * @param ctx { card, show, round, book }
  * @param onStart (home, level) once a home is settled
  * @param onExplore the "just explore" button
  */
-export function showSetup({ card, show, round, book, game, style }, { onStart, onExplore }) {
+export function showSetup(ctx, { onStart, onExplore }) {
+  const { card, show, round, book } = ctx;
   const saved = loadChoice() ?? {};
   const choice = { placeId: saved.placeId ?? (saved.address ? null : round.places[0].id), address: saved.address ?? '', level: saved.level ?? 'small' };
   let typing = Boolean(choice.address); // the address way is open
   let found = null; // the typed address, once looked up
+  const chosenIndex = round.places.findIndex((p) => p.id === choice.placeId);
+  let allPlaces = chosenIndex >= FIRST_PLACES;
 
   card.replaceChildren();
-  card.append(el('h2', null, 'Find vej hjem'), el('p', 'en', 'Find your way home'));
+  card.append(el('h2', null, t('Hvor bor du?', 'Where do you live?')));
 
   // where home is: a place you know, or your address
-  card.append(el('h3', null, 'Hvor bor du? Vælg et sted du kender · Where do you live? Pick a place you know'));
   const places = el('div', 'round-places');
-  const placeButtons = round.places.map((p) => {
+  const placeButtons = round.places.map((p, i) => {
     const b = button('', '', () => { choice.placeId = p.id; choice.address = ''; input.value = ''; found = null; setTyping(false); mark(); });
-    b.append(el('span', 'icon', ICON[p.kind] ?? '📍'), el('span', null, p.name));
+    b.append(el('span', 'icon', ICON[p.kind] ?? '📍'), el('span', null, p.name.replace(/^Ved (.)/, (_, c) => c.toUpperCase())));
+    b.hidden = i >= FIRST_PLACES && !allPlaces;
     places.appendChild(b);
     return [p.id, b];
   });
-  card.appendChild(places);
+  const more = button('quiet', t('Flere steder…', 'More places…'), () => { allPlaces = true; for (const [, b] of placeButtons) b.hidden = false; more.hidden = true; });
+  more.hidden = allPlaces || round.places.length <= FIRST_PLACES;
+  card.append(places, more);
 
   const toggle = button('quiet', '', () => { setTyping(!typing); if (typing) input.focus(); });
   const field = el('div', 'round-address');
   const input = el('input');
-  Object.assign(input, { type: 'text', placeholder: 'Din adresse, fx Blågårdsgade 12 · Your address', autocomplete: 'off', spellcheck: false, value: choice.address });
+  Object.assign(input, { type: 'text', placeholder: t('Fx Blågårdsgade 12', 'E.g. Blågårdsgade 12'), autocomplete: 'off', spellcheck: false, value: choice.address });
   const list = el('div', 'round-suggest');
   const status = el('div', 'round-status');
   field.append(input, list, status);
@@ -46,34 +52,30 @@ export function showSetup({ card, show, round, book, game, style }, { onStart, o
   const setTyping = (on) => {
     typing = on;
     field.hidden = !on;
-    toggle.textContent = on ? '← Vælg hellere et sted · Pick a place instead' : '…eller skriv din egen adresse · …or type your own address';
+    toggle.textContent = on ? t('← Vælg et sted', '← Pick a place') : t('…eller skriv din adresse', '…or type your address');
     if (!on) { choice.address = ''; found = null; } else choice.placeId = null;
     mark();
   };
 
-  // how hard
-  card.append(el('h3', null, 'Hvor svært? · How hard?'));
+  // how hard: three buttons, what each gives as icons
+  card.append(el('h3', null, t('Hvor svært?', 'How hard?')));
   const levels = el('div', 'round-levels');
   const levelButtons = Object.values(round.levels).map((L) => {
-    const what = `${L.minimap ? 'kort i hjørnet · map in the corner' : 'intet kort · no map'}, ${L.peeks} kig · peeks, ${L.arrows} pile · arrows`;
     const b = button('', '', () => { choice.level = L.id; mark(); });
-    b.append(el('b', null, `${L.label} · ${L.en}`), el('small', null, what));
+    b.title = `${L.minimap ? t('Kort i hjørnet', 'Map in the corner') : t('Intet kort', 'No map')}, ${L.peeks} ${t('kig', 'peeks')}, ${L.arrows} ${t('pile', 'arrows')}`;
+    b.append(el('b', null, t(L.label, L.en)), el('small', null, `${L.minimap ? '🗺 ' : ''}👀 ${L.peeks}  ➜ ${L.arrows}`));
     levels.appendChild(b);
     return [L.id, b];
   });
   card.appendChild(levels);
 
-  const rules = el('details', 'round-how');
-  rules.append(el('summary', null, 'Sådan spiller du · How to play'), rulesList());
-  card.appendChild(rules);
-
   const row = el('div', 'round-row');
   const left = el('div');
-  left.appendChild(button('quiet', 'Bare gå rundt · Just explore', () => { show(false); onExplore(); }));
-  if (loadChoice()) left.appendChild(button('quiet', 'Glem mit valg · Forget my choice', () => { forgetChoice(); showSetup({ card, show, round, book, game, style }, { onStart, onExplore }); }));
+  left.appendChild(button('quiet', t('Bare gå rundt', 'Just explore'), () => { show(false); onExplore(); }));
+  if (loadChoice()) left.appendChild(button('quiet', t('Glem mit valg', 'Forget my choice'), () => { forgetChoice(); showSetup(ctx, { onStart, onExplore }); }));
   const go = button('go', 'Start ▸', start);
   row.append(left, go);
-  card.append(row, el('p', 'small', 'Dit valg bliver kun gemt på denne enhed · Your choice stays on this device'));
+  card.appendChild(row);
 
   function mark() {
     for (const [id, b] of placeButtons) b.classList.toggle('chosen', !typing && id === choice.placeId);
@@ -98,9 +100,9 @@ export function showSetup({ card, show, round, book, game, style }, { onStart, o
     }
     status.className = `round-status ${found ? 'ok' : noNumber && best && !best.outside ? '' : 'no'}`;
     status.textContent = found ? `🏠 ${found.label}`
-      : best && !best.outside && noNumber ? 'Skriv dit husnummer · Add your house number'
-        : best?.outside ? 'Den gade er uden for kortet endnu · That street is outside the map for now'
-          : 'Kan ikke finde adressen · Can\'t find that address (try the street name)';
+      : best && !best.outside && noNumber ? t('Skriv dit husnummer', 'Add your house number')
+        : best?.outside ? t('Den gade er uden for kortet endnu', 'That street is outside the map for now')
+          : t('Kan ikke finde adressen', "Can't find that address");
     mark();
   }
   input.addEventListener('input', lookUp);
@@ -115,7 +117,7 @@ export function showSetup({ card, show, round, book, game, style }, { onStart, o
       home = await round.homeAt(found ?? await book.find(choice.address));
       if (!home) {
         status.className = 'round-status no';
-        status.textContent = 'Adressen ligger lige ved kanten af kortet · That address is just at the edge of the map: try another';
+        status.textContent = t('Adressen ligger ved kanten af kortet: prøv en anden', 'That address is at the edge of the map: try another');
         go.textContent = 'Start ▸';
         go.disabled = false;
         return;

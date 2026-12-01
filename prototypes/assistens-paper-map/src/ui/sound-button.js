@@ -1,8 +1,8 @@
 /**
- * Sound on and off (only for a style that makes sound: style.setSound). Remembered on this device. Text is Danish
- * first, English second, like the rest of the game.
+ * Sound on and off (only for a style that makes sound: style.setSound). Remembered on this device.
  */
 import { createOverlay, isCaptureMode } from './overlay.js';
+import { t, onLang } from './lang.js';
 
 const SAVED = 'norrebro-explorer.sound';
 const load = () => { try { return localStorage.getItem(SAVED) !== 'off'; } catch { return true; } };
@@ -13,7 +13,8 @@ export function attachSoundButton(style) {
   let on = load();
   const button = createOverlay('sound-button');
   button.setAttribute('role', 'button');
-  const show = () => { button.textContent = on ? '🔊 Lyd · Sound' : '🔇 Lyd · Sound'; button.title = on ? 'Slå lyden fra · Sound off' : 'Slå lyden til · Sound on'; };
+  const show = () => { button.textContent = `${on ? '🔊' : '🔇'} ${t('Lyd', 'Sound')}`; button.title = on ? t('Slå lyden fra', 'Sound off') : t('Slå lyden til', 'Sound on'); };
+  onLang(show);
   style.setSound(on);
   show();
   button.addEventListener('pointerdown', (e) => e.stopPropagation()); // not a click on the scene

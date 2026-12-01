@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="en">
+<html lang="da">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Assistens Kirkegård — a paper walk</title>
+  <title>Find vej hjem · Nørrebro</title>
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="./styles.css">
   <!-- where the packed world is, relative to this page (npm run pack-world makes it; the build puts it beside the page) -->
@@ -18,8 +18,12 @@
 </head>
 <body>
   <!-- the style adds its own credit and hint (main.js) -->
-  <div class="credit" id="credit">Layout © OpenStreetMap contributors · trees, benches, bins, parking: Københavns Kommune</div>
-  <div class="hint" id="hint">arrows / WASD walk · Shift run · Z zoom</div>
+  <div class="credit" id="credit">
+    <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap contributors</a>
+    (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>)
+    · <span id="credit-kk">trees, benches, bins, parking: Københavns Kommune</span><span id="credit-style"></span>
+  </div>
+  <div class="hint" id="hint"></div>
   <script type="module" src="./main.js"></script>
 </body>
 </html>

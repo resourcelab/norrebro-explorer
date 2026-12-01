@@ -3,11 +3,13 @@
  * landmark (a church, a park, a square). The game works out which (game.state.place); this only shows it.
  */
 import { isCaptureMode, createOverlay } from './overlay.js';
+import { say, onLang } from './lang.js';
 
 export function attachPlaceLabels(game) {
   if (isCaptureMode()) return;
   const tag = createOverlay('grave-label');
   let shown = null;
+  onLang(() => { shown = undefined; });
   game.onFrame((state) => {
     if (state.place === shown) return;
     shown = state.place;
@@ -15,7 +17,7 @@ export function attachPlaceLabels(game) {
       const name = document.createElement('b');
       name.textContent = shown.name;
       const about = document.createElement('span');
-      about.textContent = shown.about;
+      about.textContent = say(shown.about);
       tag.replaceChildren(name, document.createElement('br'), about);
     }
     tag.classList.toggle('visible', !!shown);

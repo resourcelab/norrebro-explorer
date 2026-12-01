@@ -16,6 +16,15 @@ street you are on.
 
 ## Find your way home
 
+**Language:** Danish first; the *English / Dansk* button (top right, over the menus too) switches every text in the
+game (`src/ui/lang.js`: `t(da, en)`, or `say('dansk · English')` for the data's paired names), kept on the device.
+The page title and `<html lang>` follow it: *Find vej hjem · Nørrebro* / *Find Your Way Home · Nørrebro*.
+
+**Touch:** on a touch screen a thumb pad appears bottom left (`src/ui/touch-pad.js`): push the way you want to go on
+the screen, to the rim to run; dragging anywhere else still looks around.
+
+**Credits:** the map credit links to OpenStreetMap's copyright page and the ODbL licence.
+
 The game opens on a short **first screen**, a paper card like the rest of the game: who you walk as (the local, a
 girl, a boy, mum, dad, grandma or granddad, shown as paper portraits: `src/data/characters.js`, drawn in
 `styles/papercraft/pieces/walker.js`; kept on the device), and two ways to play, *Find vej hjem* or *Gå på opdagelse ·

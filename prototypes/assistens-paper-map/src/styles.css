@@ -40,11 +40,11 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
   --shadow: 0 2px 0 var(--lip), 0 6px 14px rgba(60, 30, 10, .25);
   --serif: Georgia, 'Times New Roman', serif;
 }
-.zoom-button, .sound-button, .round-open, .round-card button, .round-hud button {
+.zoom-button, .sound-button, .lang-button, .round-open, .round-card button, .round-hud button {
   font: 600 14px/1.2 var(--serif); color: var(--ink); background: var(--paper); cursor: pointer; user-select: none;
   border: 0; border-radius: 3px; padding: 7px 12px; box-shadow: var(--shadow); transition: transform .12s, box-shadow .12s;
 }
-.zoom-button:hover, .sound-button:hover, .round-open:hover, .round-card button:hover:not(:disabled), .round-hud button:hover:not(:disabled) {
+.zoom-button:hover, .sound-button:hover, .lang-button:hover, .round-open:hover, .round-card button:hover:not(:disabled), .round-hud button:hover:not(:disabled) {
   transform: translateY(-1px); background: var(--paper-hi);
 }
 .zoom-button:active, .round-card button:active, .round-hud button:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--lip), 0 2px 6px rgba(60, 30, 10, .25); }
@@ -163,3 +163,24 @@ body.round-card-open .round-open { opacity: 0; pointer-events: none; }
 .round-nudge.visible { opacity: 1; }
 body.round-no-map .minimap { display: none; }
 body.round-on .zoom-button { display: none; }
+
+/* the language switch (ui/lang-button.js): over everything, the menus too */
+.lang-button { position: fixed; right: 12px; top: 26px; z-index: 30; padding: 5px 10px; font-size: 13px; }
+.credit { pointer-events: auto; }
+.credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+
+/* touch walking (ui/touch-pad.js): a paper disc with a knob, bottom left */
+.touch-pad {
+  position: fixed; left: 22px; bottom: 22px; width: 150px; height: 150px; border-radius: 50%; z-index: 12;
+  background: rgba(243, 234, 214, .55); box-shadow: inset 0 0 0 3px rgba(185, 159, 116, .8), 0 6px 14px rgba(60, 30, 10, .25);
+  touch-action: none; opacity: 0; pointer-events: none; transition: opacity .3s;
+}
+.touch-pad.visible { opacity: 1; pointer-events: auto; }
+.touch-pad .knob {
+  position: absolute; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; border-radius: 50%;
+  background: var(--paper); box-shadow: var(--shadow); transition: transform .08s;
+}
+.touch-pad.held .knob { transition: none; background: var(--paper-hi); }
+body.touch .street-sign { left: 190px; }
+body.intro-open .touch-pad, body.round-card-open .touch-pad { opacity: 0; pointer-events: none; }
+@media (pointer: coarse) { .hint { display: none; } }
