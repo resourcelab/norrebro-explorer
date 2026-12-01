@@ -160,7 +160,7 @@ export function shopfront(f) {
 
 /**
  * Where a shopfront stands on a block as papercraft folds it: blocks fold on their tidied outline (pieces/buildings.js
- * blockParts), so the front goes onto the nearest wall of that outline that faces the same way, a hair proud of it.
+ * apartmentBlock), so the front goes onto the nearest wall of that outline that faces the same way, a hair proud of it.
  * Returns { x, z, yaw }.
  */
 export function onFoldedFacade(f) {

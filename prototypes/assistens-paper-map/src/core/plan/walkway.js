@@ -25,15 +25,30 @@ const ORDER = ['bin', 'bike-rack', 'tap', 'lamp', 'picnic-table', 'bench', 'bus-
 /** What moves to the kerb's edge of the sidewalk when it closes the sidewalk. */
 const KERBSIDE = new Set(['bike-rack', 'bus-stop', 'corner-sign', 'traffic-light', 'tree']);
 const KERB_EDGE = 0.02; // units in from the kerb that a kerbside thing's near side stands
-const MAX_SHIFT = 0.6;
-const SLIDES = [0.6, -0.6, 1.2, -1.2]; // units up or down the kerb a bus stop or a sign may slide to leave the way open // units a thing may move to reach the kerb (further, and it would be somewhere else)
+const MAX_SHIFT = 0.6; // units a thing may move to reach the kerb (further, and it would be somewhere else)
+const SLIDES = [0.6, -0.6, 1.2, -1.2]; // units up or down the kerb a bus stop or a sign may slide to leave the way open
 const order = (o) => { const i = ORDER.indexOf(o.kind); return i < 0 ? ORDER.length : i; };
+
+/** The lines across a street's sidewalk (kerb to house side, every 0.05 units), worked out once per street and side. */
+const LINES = new WeakMap();
+function sidewalkLines(st, i) {
+  if (!LINES.has(st)) LINES.set(st, []);
+  const cache = LINES.get(st);
+  if (!cache[i]) {
+    const sign = i === 0 ? 1 : -1;
+    cache[i] = [];
+    for (let d = 0.02; d <= st.sides[i].sidewalk; d += 0.05) cache[i].push(offsetLine(st.pts, sign * (st.half + d)));
+  }
+  return cache[i];
+}
 
 export function keepWayClear(t, things, fixed = []) {
   const idx = t.tile.index;
   const own = things.filter((s) => s.solid && s.kind !== 'car');
   // parked cars count (a tree moved to the kerb mustn't stand in a car's way), but are never moved
-  const solids = [...own, ...things.filter((s) => s.solid && s.kind === 'car'), ...fixed.filter((s) => s.solid)];
+  const { rect } = t.tile;
+  const nearTile = (s) => s.x > rect.x0 - 3 && s.x < rect.x1 + 3 && s.z > rect.z0 - 3 && s.z < rect.z1 + 3;
+  const solids = [...own, ...things.filter((s) => s.solid && s.kind === 'car'), ...fixed.filter((s) => s.solid && nearTile(s))];
   const dropped = new Set();
   /** Whether s would stand on another solid thing at `at`. */
   const crowds = (s, [x, z]) => solids.some((o) => o !== s && !dropped.has(o) && Math.hypot(o.x - x, o.z - z) < (o.solid + s.solid) * 0.85);
@@ -51,18 +66,18 @@ export function keepWayClear(t, things, fixed = []) {
   // every sidewalk in the tile, cross-section by cross-section (every half unit along it): where the map leaves a
   // walker's width of it, the things on it must leave him a spot to stand somewhere across it
   const blockedBy = (x, z) => solids.filter((o) => !dropped.has(o) && Math.abs(o.x - x) < 1 && Math.abs(o.z - z) < 1 && Math.hypot(o.x - x, o.z - z) < o.solid + WALK.radius);
-  const { rect } = t.tile;
   const mapStops = (x, z) => idx.buildingAt(x, z, BUILDING_CLEARANCE) !== null || idx.inWater(x, z) || siteBlocks(x, z) || !t.inRegion(x, z); // as the walk rules
   for (const st of idx.streetsIn(rect.x0 - 1.2, rect.z0 - 1.2, rect.x1 + 1.2, rect.z1 + 1.2)) {
     if (!st.sides) continue;
     st.sides.forEach((side, i) => {
       if (!side.sidewalk) return;
       const sign = i === 0 ? 1 : -1;
-      const lines = [];
-      for (let d = 0.02; d <= side.sidewalk; d += 0.05) lines.push(offsetLine(st.pts, sign * (st.half + d)));
-      // the carriageway's edge, far enough in that what stands there leaves the sidewalk his whole width
+      const lines = sidewalkLines(st, i);
       const mid = lines[Math.floor(lines.length / 2)];
       for (let k = 0; k < st.pts.length - 1; k++) {
+        const [p, q] = [st.pts[k], st.pts[k + 1]]; // a stretch nowhere near this tile: skip it whole
+        const m = st.half + side.sidewalk + 1.2;
+        if (Math.max(p[0], q[0]) < rect.x0 - m || Math.min(p[0], q[0]) > rect.x1 + m || Math.max(p[1], q[1]) < rect.z0 - m || Math.min(p[1], q[1]) > rect.z1 + m) continue;
         const L = Math.hypot(mid[k + 1][0] - mid[k][0], mid[k + 1][1] - mid[k][1]); // measured along the sidewalk itself
         for (let u = 0.25; u < L; u += 0.25) {
           const f = u / L;
@@ -70,6 +85,11 @@ export function keepWayClear(t, things, fixed = []) {
           const spots = lines.map(at);
           const [cx, cz] = spots[0];
           if (cx < rect.x0 - 1.2 || cx >= rect.x1 + 1.2 || cz < rect.z0 - 1.2 || cz >= rect.z1 + 1.2 || !t.inRegion(cx, cz)) continue; // (a little past its edge: its things may close a neighbour's sidewalk)
+          // only a cross-section with something solid on it can be closed: the rest need no map check (most of them)
+          const [ex, ez] = spots[spots.length - 1];
+          const [x0, x1, z0, z1] = [Math.min(cx, ex), Math.max(cx, ex), Math.min(cz, ez), Math.max(cz, ez)];
+          const touches = (o) => { const r = o.solid + WALK.radius; return o.x > x0 - r && o.x < x1 + r && o.z > z0 - r && o.z < z1 + r; };
+          if (!solids.some((o) => !dropped.has(o) && touches(o))) continue;
           let run = 0;
           let wide = 0;
           for (const [x, z] of spots) { run = mapStops(x, z) ? 0 : run + 1; wide = Math.max(wide, run); }

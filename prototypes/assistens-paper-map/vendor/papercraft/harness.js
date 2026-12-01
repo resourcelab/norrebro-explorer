@@ -684,7 +684,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     // capture hook: restart() folds everything flat and replays from t = 0, so step(0.8) is a true mid-rise frame;
     // step(sec) advances a fixed clock (stops the real-time loop) and renders
     window.__papercraft = { step(sec, fps = 60) { auto = false; for (let i = 0; i < Math.round(sec * fps); i++) step(1 / fps); render(); return time; }, restart,
-      resume() { last = performance.now(); auto = true; }, toggle: () => setOpen(!up), post, scene, camera, pieces: hinges.length, walk, view, target, heroPos,
+      resume() { last = performance.now(); auto = true; }, toggle: () => setOpen(!up), post, scene, camera, renderer, pieces: hinges.length, walk, view, target, heroPos,
       place: (x, z) => { const s = drive ? (H.placeHook?.(x, z) ? { y: 0 } : null) : walk.surface(x, z); if (!s) return null; if (drive) H.driven = { ...(H.driven ?? {}), x, z, heading }; heroPos.set(x, s.y, z); sync(); moved = true; follow(true); focusBlend = 1; assistOff(); updateAssist(0, true); return s.y; },
       walkPath, walkMap, look, spots, buildMs, ready: true, // ready: the build is synchronous
       /** Can the lens see him? rays (of 3: thigh, chest, hat) a large piece blocks from the plain view and from the

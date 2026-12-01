@@ -5,13 +5,14 @@
  * each is built from paper cards: poles are two slotted strips (they read from every side), seats, platforms and
  * planks are cards laid flat, panels are drawn cards.
  *
- * Every model is built once (its prints made once), then copied for each piece in the world, sharing geometry and
- * prints. Models stand on y = 0, front to +z, in units, the swing frame TOY.heights.playground tall.
+ * Every model is built once (its prints made once) and merged into one mesh per print (merge.js), then copied for
+ * each piece in the world, sharing geometry and prints: a climbing frame draws in a few calls, not hundreds. Models stand on y = 0, front to +z, in units, the swing frame TOY.heights.playground tall.
  */
 import * as THREE from 'three';
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { TOY, SCALE } from '../../../config.js';
+import { mergeByMaterial } from './merge.js';
 
 const D = P2.draw2;
 const RED = '#c4523a';
@@ -35,16 +36,18 @@ const plain = (col) => (P) => {
 const rect = (w, h, y0 = 0) => [[-w / 2, y0], [w / 2, y0], [w / 2, y0 + h], [-w / 2, y0 + h]];
 const circle = (r, n = 18) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 2 * Math.PI) * r, Math.sin((i / n) * 2 * Math.PI) * r]);
 
+const POLE_PRINT = 4; // units: the strip every pole is cut from
+
 export function createKit3d(H) {
   const prints = new Map();
   /** One card from an outline and a paint (the print shared by every card with the same key). */
-  const card = (pts, paint, key, { thickness = 0.02 } = {}) => {
-    if (!prints.has(key)) prints.set(key, H.printed(pts, paint, { res: 0.6 }));
+  const card = (pts, paint, key, { thickness = 0.02, printPts = pts } = {}) => {
+    if (!prints.has(key)) prints.set(key, H.printed(printPts, paint, { res: 0.6 }));
     const m = makeCard(pts, { materials: prints.get(key), paper: H.paper, thickness, edgeWidth: 0.012, folds: [], back: 'mirror' });
     m.castShadow = true;
     return m;
   };
-  const colourCard = (pts, col, key) => card(pts, plain(col), `${key}|${col}`);
+  const colourCard = (pts, col, key, opts) => card(pts, plain(col), `${key}|${col}`, opts);
 
   /** A pole from a to b ([x, y, z]), w wide: two strips slotted through each other. */
   function pole(parent, a, b, w0, col) {
@@ -56,9 +59,12 @@ export function createKit3d(H) {
     g.position.copy(A);
     g.quaternion.setFromUnitVectors(UP, dir.normalize());
     const pts = rect(w, L);
-    const key = `pole|${w.toFixed(3)}|${L.toFixed(3)}`;
-    const s1 = colourCard(pts, col, key);
-    const s2 = colourCard(pts, P2.shade(col, -0.08), key);
+    // a plain colour: one long strip printed per width and colour, every pole cut from it (no print per length)
+    const long = Math.max(POLE_PRINT, Math.ceil(L));
+    const opts = { printPts: rect(w, long) };
+    const key = `pole|${w.toFixed(3)}|${long}`;
+    const s1 = colourCard(pts, col, key, opts);
+    const s2 = colourCard(pts, P2.shade(col, -0.08), key, opts);
     s2.rotation.y = Math.PI / 2;
     g.add(s1, s2);
     parent.add(g);
@@ -276,7 +282,7 @@ export function createKit3d(H) {
   /** A copy of the model for `kind`, scaled to the world, sharing the template's geometry and prints. */
   return function make(kind) {
     if (!templates.has(kind)) {
-      const t = (MODELS[kind] ?? MODELS.climber)();
+      const t = mergeByMaterial((MODELS[kind] ?? MODELS.climber)()); // a few draw calls, not three per card
       t.scale.setScalar(TALL);
       t.traverse((o) => { if (o.geometry) o.geometry.userData.shared = true; }); // copies share it: never dispose it
       templates.set(kind, t);

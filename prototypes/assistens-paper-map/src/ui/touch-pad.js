@@ -1,5 +1,5 @@
 /**
- * Touch walking: a thumb pad in the bottom-left corner (a virtual joystick). Push the knob the way you want to go,
+ * Touch walking: a thumb pad at the bottom centre (a virtual joystick). Push the knob the way you want to go,
  * as seen on the screen (it turns with the camera); push it to the rim to run. Dragging anywhere else on the scene
  * still looks around. It is always there: on a touch screen for a thumb, on a computer to steer with the mouse
  * (hold the button down on the knob and drag), beside the arrow keys and WASD.

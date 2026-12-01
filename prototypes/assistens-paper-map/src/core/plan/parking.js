@@ -83,7 +83,7 @@ export function planParking(t) {
           // (and along the car's whole length, front to back: a house corner can stand beside one end)
           let wall = road.s.half + LOOK_OUT;
           for (const along of [-len / 2 - 0.2, 0, len / 2 + 0.2]) {
-            for (let d = 0; d < wall; d += 0.05) {
+            for (let d = depth / 2; d < wall; d += 0.05) { // (nearer the middle than half a car can't matter)
               const [px, pz] = [cx + dx * along + nx * d, cz + dz * along + nz * d];
               if (t.tile.index.buildingAt(px, pz, BUILDING_CLEARANCE) !== null || t.tile.index.inWater(px, pz)) { wall = d; break; }
             }

@@ -2,7 +2,8 @@
  * Walls, hedges and gate posts as thin prism folds (a box of card), so a wall seen end-on still shows a face and a lid.
  */
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { prismFold } from 'papercraft/lib/paperkit-3d.js';
+import { prismFold, makeCard } from 'papercraft/lib/paperkit-3d.js';
+import { mergeByMaterial } from './merge.js';
 import { PALETTE as C } from '../settings.js';
 export { splitRuns } from '../../../core/map/math.js';
 
@@ -29,16 +30,44 @@ export function hedgePaint(P) {
   P.marks('leaf', { color: P2.shade(C.hedge, -0.3), alpha: 0.5, size: 0.1 });
 }
 
-/** One wall or hedge run as a prism fold on a hinge, its front face turned toward the camera. */
+/** Prints shared by every run: by paint, length (rounded up to a step) and height or thickness. */
+const runPrints = new Map();
+const RUN_STEP = 0.5;
+const paintIds = new Map();
+const paintId = (fn) => { if (!paintIds.has(fn)) paintIds.set(fn, paintIds.size); return paintIds.get(fn); };
+const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+function runPrint(H, paint, w, h, tag) {
+  const wr = Math.ceil(w / RUN_STEP) * RUN_STEP;
+  const key = `${tag}|${paintId(paint)}|${wr}|${h.toFixed(2)}`;
+  if (!runPrints.has(key)) runPrints.set(key, H.printed(rect(0, 0, wr, h), paint, { res: 0.8 }));
+  return runPrints.get(key);
+}
+
+/**
+ * One wall or hedge run as a box of card on a hinge (two long faces, two ends, a lid), its front turned toward the
+ * camera. Faces are cut from prints shared across runs of about the same length, and the box is merged into one mesh
+ * per print: a street of fences prints a dozen faces and draws a few calls per run, not a fresh print per face.
+ */
 export function placeRun(H, popup, [[ax, az], [bx, bz]], { h, t, wall, lid }) {
   const L = Math.hypot(bx - ax, bz - az);
   const cx = (ax + bx) / 2;
   const cz = (az + bz) / 2;
   let yaw = Math.atan2(-(bz - az), bx - ax);
   if (Math.cos(yaw) < 0) yaw += Math.PI;
-  const footprint = [[-L / 2, t / 2], [L / 2, t / 2], [L / 2, -t / 2], [-L / 2, -t / 2]];
-  const print = H.cardOpts(cx, cz, 1, null, 0.8);
-  const node = prismFold(footprint, { h, roof: 'flat', paints: { wall, roof: lid }, ...print, print });
+  const box = new H.THREE.Group();
+  const card = { paper: H.paper, thickness: 0.04, edgeWidth: 0.04, folds: ['bottom'] };
+  const face = (w, x, z, ry) => {
+    const m = makeCard(rect(0, 0, w, h), { ...card, materials: runPrint(H, wall, w, h, 'face') });
+    m.position.set(x, 0, z); m.rotation.y = ry; box.add(m);
+  };
+  face(L, -L / 2, t / 2, 0);            // front (faces +z)
+  face(L, L / 2, -t / 2, Math.PI);      // back
+  face(t, L / 2, t / 2, Math.PI / 2);   // right end
+  face(t, -L / 2, -t / 2, -Math.PI / 2); // left end
+  const top = makeCard(rect(0, 0, L, t), { ...card, folds: [], materials: runPrint(H, lid, L, t, 'lid') });
+  top.rotation.x = -Math.PI / 2; top.position.set(-L / 2, h, t / 2); box.add(top);
+  const node = new H.THREE.Group();
+  node.add(mergeByMaterial(box));
   return popup(null, null, { node, height: h, x: cx, z: cz, yaw, level: true });
 }
 

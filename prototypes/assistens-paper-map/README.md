@@ -20,7 +20,7 @@ street you are on.
 game (`src/ui/lang.js`: `t(da, en)`, or `say('dansk · English')` for the data's paired names), kept on the device.
 The page title and `<html lang>` follow it: *Find vej hjem · Nørrebro* / *Find Your Way Home · Nørrebro*.
 
-**Walking pad:** a pad bottom left (`src/ui/touch-pad.js`), on every screen: push the knob with a finger or drag it
+**Walking pad:** a pad at the bottom centre (`src/ui/touch-pad.js`), on every screen: push the knob with a finger or drag it
 with the mouse the way you want to go on the screen, to the rim to run; dragging anywhere else still looks around.
 The arrow keys and WASD work as before.
 

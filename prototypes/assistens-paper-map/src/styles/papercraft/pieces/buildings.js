@@ -4,9 +4,10 @@
  * Nørrebro colours: ochre, red brick, cream and grey render. Facades are generic, not likenesses.
  */
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { prismFold } from 'papercraft/lib/paperkit-3d.js';
-import { convexHull, signedArea } from '../../../core/map/math.js';
-import { convexParts, simplifyRing } from '../../../core/map/convex.js';
+import { makeCard } from 'papercraft/lib/paperkit-3d.js';
+import { mergeByMaterial } from './merge.js';
+import { convexHull, signedArea, inPolygon } from '../../../core/map/math.js';
+import { simplifyRing } from '../../../core/map/convex.js';
 import { TOY } from '../../../config.js';
 
 const FACADES = [
@@ -22,8 +23,8 @@ const AWNINGS = ['#2f5d50', '#8a2f2a', '#c49a3a', '#2c3a5a'];
 const GROUND_FLOOR = TOY.groundFloor;
 const STOREY = TOY.storey;
 const LOW_HEIGHT = 0.8; // units (4 m): a shed, a garage, a courtyard workshop
-const MAX_PARTS = 12; // convex parts a block is folded in, at most
 /** Facades are printed coarser than small pieces: they are big and usually a little out of focus. */
+const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
 const FACADE_RES = 0.55;
 
 /** A stable 0..1 hash of a string (FNV-1a), so a building gets the same colours and height on every load. */
@@ -104,20 +105,6 @@ export function foldableFootprint(pts) {
   return orientPart(convexHull(pts));
 }
 
-/**
- * The convex parts a block is folded in (core/map/convex.js), so an L, a U or a courtyard block stands as its real
- * shape, and the walker's way round it matches what he sees. A very ragged outline is tidied harder until it is at
- * most MAX_PARTS parts.
- */
-export function blockParts(pts) {
-  let parts = [];
-  for (const tolerance of [0.08, 0.2, 0.45]) {
-    parts = convexParts(simplifyRing(pts, { tolerance, minEdge: 0.2 + tolerance }));
-    if (parts.length <= MAX_PARTS) break;
-  }
-  return parts.map(orientPart).filter((p) => p.length >= 3);
-}
-
 /** An outbuilding's walls (a shed, a garage, a courtyard workshop): brick or render with a door and a small window. */
 function lowPaint({ wall, brick }) {
   return (P) => {
@@ -143,29 +130,61 @@ const lowPaintFor = (id) => {
   return lowPaints.get(k);
 };
 
+/** Facade prints shared between buildings: by paint, wall length (rounded up to a unit) and height. */
+const wallPrints = new Map();
+const WALL_STEP = 1; // walls are cut from a print up to a unit longer (the end of the row of windows is trimmed)
+const roofPrints = new Map();
+const ROOF_STEP = 2;
+
 /**
- * One building standing on its footprint, folded part by part (blockParts), all to the same height: an apartment block
- * with printed facades, or (low) an outbuilding a storey high.
+ * One building on its real outline (tidied: core/map/convex.js simplifyRing), so an L, a U or a courtyard block has
+ * its true shape: a wall card along every edge of the outline, facing out, and a flat roof card of the outline's shape
+ * on top. Walls of the same length and look share one print across every building (a street of blocks prints a few
+ * dozen walls, not hundreds), and only outside walls exist. It rises and sinks by growing (its hinge's grow).
  * @param b a block thing's building: { id, pts, levels (storeys), low }
- * @returns its hinges, or null when the footprint is degenerate
+ * @returns its hinge, or null when the footprint is degenerate
  */
 export function apartmentBlock(H, popup, b) {
-  const parts = blockParts(b.pts);
-  if (!parts.length) return null;
+  let ring = simplifyRing(b.pts);
+  if (ring.length < 3 || Math.abs(signedArea(ring)) < 0.05) return null;
+  if (signedArea(ring) > 0) ring = ring.slice().reverse();
   const levels = b.levels || 5;
   const h = b.low ? LOW_HEIGHT : GROUND_FLOOR + levels * STOREY;
+  const paintKey = b.low ? `low${Math.floor(hash(b.id + 'l') * FACADES.length)}` : `f${Math.floor(hash(b.id + 'f') * FACADES.length)}:${levels}`;
   const wall = b.low ? lowPaintFor(b.id) : facadePaintFor(b.id, levels);
-  const roof = pick(ROOF_PAINTS, b.id + 'r');
-  return parts.map((pts, i) => {
-    // prismFold builds the shape behind its first edge; the part is placed at that edge's midpoint, turned along it
-    const [p0, p1] = pts;
-    const x = (p0[0] + p1[0]) / 2;
-    const z = (p0[1] + p1[1]) / 2;
-    const yaw = Math.atan2(-(p1[1] - p0[1]), p1[0] - p0[0]);
-    const node = prismFold(pts, {
-      h, roof: 'flat', paints: { wall, roof },
-      paper: H.paper, seed: Math.floor(hash(b.id) * 1000) + i, print: H.cardOpts(x, z, 1, null, FACADE_RES),
-    });
-    return popup(null, null, { node, height: h, x, z, yaw, level: true });
-  });
+  const n = ring.length;
+  const [cx, cz] = ring.reduce(([sx, sz], [x, z]) => [sx + x / n, sz + z / n], [0, 0]);
+  const node = new H.THREE.Group();
+  const card = { paper: H.paper, thickness: 0.06, edgeWidth: 0.05, folds: ['bottom'] };
+  for (let i = 0; i < n; i++) {
+    let [a, c] = [ring[i], ring[(i + 1) % n]];
+    const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
+    if (L < 0.05) continue;
+    // a card's front faces its local +z: run the edge the way that puts the front outside the building
+    const [mx, mz] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+    if (inPolygon(mx + (-(c[1] - a[1]) / L) * 0.05, mz + ((c[0] - a[0]) / L) * 0.05, ring)) [a, c] = [c, a];
+    const Lr = Math.max(WALL_STEP, Math.ceil(L / WALL_STEP) * WALL_STEP);
+    const key = `${paintKey}|${Lr}|${h.toFixed(2)}`;
+    if (!wallPrints.has(key)) wallPrints.set(key, H.printed(rect(0, 0, Lr, h), wall, { res: FACADE_RES }));
+    const m = makeCard(rect(0, 0, L, h), { ...card, materials: wallPrints.get(key) });
+    m.position.set(a[0] - cx, 0, a[1] - cz);
+    m.rotation.y = Math.atan2(-(c[1] - a[1]), c[0] - a[0]);
+    node.add(m);
+  }
+  // the roof: the outline as a card, lying flat on top
+  // (cut from one square print per roof colour and size, shared by every roof that fits in it)
+  const roofPts = ring.map(([x, z]) => [x - cx, -(z - cz)]);
+  const R = Math.ceil(Math.max(...roofPts.map(([x, y]) => Math.max(Math.abs(x), Math.abs(y)))) / ROOF_STEP) * ROOF_STEP;
+  const roofPaint = pick(ROOF_PAINTS, b.id + 'r');
+  const roofKey = `${ROOF_PAINTS.indexOf(roofPaint)}|${R}`;
+  if (!roofPrints.has(roofKey)) roofPrints.set(roofKey, H.printed(rect(-R, -R, R, R), roofPaint, { res: 0.3 }));
+  const roof = makeCard(roofPts, { ...card, folds: [], materials: roofPrints.get(roofKey) });
+  roof.rotation.x = -Math.PI / 2;
+  roof.position.y = h;
+  node.add(roof);
+  const merged = new H.THREE.Group();
+  merged.add(mergeByMaterial(node)); // walls of the same print, and the roof, draw together
+  const hinge = popup(null, null, { node: merged, height: h, x: cx, z: cz, yaw: 0, level: true });
+  hinge.grow = true;
+  return [hinge];
 }

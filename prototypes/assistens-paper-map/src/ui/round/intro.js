@@ -29,8 +29,8 @@ export function showIntro(card, show, { onPlay, onExplore, game, style }) {
   how.append(el('summary', null, t('Sådan spiller du', 'How to play')), rulesList());
   const touch = matchMedia('(pointer: coarse)').matches;
   card.append(how, el('p', 'keys', touch
-    ? t('Gå med knappen nederst til venstre · træk for at se dig om', 'Walk with the pad bottom left · drag to look around')
-    : t('Gå med knappen nederst til venstre eller piletaster / WASD · Shift: løb · Z: zoom', 'Walk with the pad bottom left or arrows / WASD · Shift: run · Z: zoom')));
+    ? t('Gå med knappen nederst i midten · træk for at se dig om', 'Walk with the pad at the bottom · drag to look around')
+    : t('Gå med knappen nederst i midten eller piletaster / WASD · Shift: løb · Z: zoom', 'Walk with the pad at the bottom or arrows / WASD · Shift: run · Z: zoom')));
   document.body.classList.add('intro-open');
   show(true);
 }
