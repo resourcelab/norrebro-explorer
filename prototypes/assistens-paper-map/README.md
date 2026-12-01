@@ -20,8 +20,9 @@ street you are on.
 game (`src/ui/lang.js`: `t(da, en)`, or `say('dansk · English')` for the data's paired names), kept on the device.
 The page title and `<html lang>` follow it: *Find vej hjem · Nørrebro* / *Find Your Way Home · Nørrebro*.
 
-**Touch:** on a touch screen a thumb pad appears bottom left (`src/ui/touch-pad.js`): push the way you want to go on
-the screen, to the rim to run; dragging anywhere else still looks around.
+**Walking pad:** a pad bottom left (`src/ui/touch-pad.js`), on every screen: push the knob with a finger or drag it
+with the mouse the way you want to go on the screen, to the rim to run; dragging anywhere else still looks around.
+The arrow keys and WASD work as before.
 
 **Credits:** the map credit links to OpenStreetMap's copyright page and the ODbL licence.
 

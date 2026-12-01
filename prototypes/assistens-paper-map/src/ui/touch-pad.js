@@ -1,7 +1,8 @@
 /**
  * Touch walking: a thumb pad in the bottom-left corner (a virtual joystick). Push the knob the way you want to go,
  * as seen on the screen (it turns with the camera); push it to the rim to run. Dragging anywhere else on the scene
- * still looks around, as with a mouse. It appears on touch screens (and the first time the screen is touched).
+ * still looks around. It is always there: on a touch screen for a thumb, on a computer to steer with the mouse
+ * (hold the button down on the knob and drag), beside the arrow keys and WASD.
  * It feeds the same walking intent as the keyboard: game.input.setStick(x, z, run).
  */
 import { createOverlay, isCaptureMode } from './overlay.js';
@@ -20,9 +21,9 @@ export function attachTouchPad(game) {
   const label = () => pad.setAttribute('aria-label', t('Gå: skub knappen', 'Walk: push the knob'));
   label();
   onLang(label);
-  const show = () => { pad.classList.add('visible'); document.body.classList.add('touch'); };
-  if (matchMedia('(pointer: coarse)').matches) show();
-  addEventListener('touchstart', show, { once: true, passive: true });
+  // shown on every screen: a finger or the mouse can steer with it (the keys still work too)
+  pad.classList.add('visible');
+  document.body.classList.add('touch');
 
   let id = null;
   let push = [0, 0]; // the knob, as a share of RADIUS: x right, y down on the screen
