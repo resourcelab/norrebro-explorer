@@ -1,6 +1,5 @@
 /**
- * Paper pieces for where children play and walk: more playground equipment (basket swing, sandpit, spring rider,
- * roundabout, playhouse), the kit on pitches (goal, basketball hoop, table-tennis table, skate ramp), a school's
+ * Paper pieces for where children play and walk (the playground equipment is 3D: playground3d.js): the kit on pitches (goal, basketball hoop, table-tennis table, skate ramp), a school's
  * flagpole, and the street things a child learns to read (traffic light, bus stop, crossing sign, bin, picnic table).
  * Each is a single painted card, [pts, paint] for popup, drawn at about life size in units (build.js scales it).
  */
@@ -11,79 +10,8 @@ const D = P2.draw2;
 const RED = '#c4523a';
 const YELLOW = '#e8b93a';
 const BLUE = '#3f7fb5';
-const GREEN = '#5f9a48';
 const IRON = '#3a3a36';
 const WOOD = '#b88a52';
-
-// ---- playground --------------------------------------------------------------------------------------------------------
-const basketswing = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(GREEN);
-  D.poly(g, [[-1.5, 0], [-1.25, 0], [-0.95, 2.2], [-1.1, 2.2]]);
-  D.poly(g, [[1.5, 0], [1.25, 0], [0.95, 2.2], [1.1, 2.2]]);
-  D.rect(g, -1.15, 2.1, 2.3, 0.16, 0.04);
-  g.fillStyle = ink(IRON);
-  for (const x of [-0.5, 0.5]) D.poly(g, [[x - 0.02, 2.1], [x + 0.02, 2.1], [x * 0.9 + 0.02, 0.62], [x * 0.9 - 0.02, 0.62]]);
-  g.fillStyle = ink('#d86a3a'); // the round nest seat, seen from the side
-  D.ell(g, 0, 0.55, 0.75, 0.16);
-  g.fillStyle = ink('#a84a2a', 'print');
-  for (let k = -3; k <= 3; k++) D.rect(g, k * 0.2 - 0.02, 0.45, 0.04, 0.2);
-  D.rect(g, -1.5, 0, 3.0, 0.08);
-}, { w: 3.3, h: 2.4, name: 'basketswing' });
-
-const sandpit = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(WOOD); // the low wooden frame
-  D.rect(g, -1.3, 0, 2.6, 0.28, 0.04);
-  g.fillStyle = ink('#e9cf8e'); // the sand heaped inside, a castle on it
-  D.poly(g, [[-1.2, 0.26], [-0.6, 0.5], [0.1, 0.42], [0.8, 0.55], [1.2, 0.26]]);
-  g.fillStyle = ink('#d8b56a', 'print');
-  D.rect(g, -0.25, 0.4, 0.3, 0.25);
-  D.poly(g, [[-0.28, 0.65], [-0.1, 0.8], [0.08, 0.65]]);
-  g.fillStyle = ink(RED); // a bucket and spade
-  D.poly(g, [[0.5, 0.45], [0.75, 0.45], [0.7, 0.75], [0.55, 0.75]]);
-  g.fillStyle = ink(BLUE);
-  D.rect(g, 0.88, 0.45, 0.05, 0.42);
-  D.poly(g, [[0.82, 0.42], [0.99, 0.42], [0.95, 0.3], [0.86, 0.3]]);
-}, { w: 2.8, h: 0.95, name: 'sandpit' });
-
-const springy = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(IRON); // the spring, on a rod that ties the base, the coils and the horse into one card
-  D.rect(g, -0.05, 0, 0.1, 0.75);
-  for (let k = 0; k < 5; k++) D.rect(g, -0.22, 0.08 + k * 0.12, 0.44, 0.06, 0.03);
-  g.fillStyle = ink(RED); // a little horse
-  D.poly(g, [[-0.55, 0.7], [0.4, 0.7], [0.55, 0.95], [0.45, 1.25], [0.2, 1.1], [0.2, 0.9], [-0.55, 0.9]]);
-  D.rect(g, -0.6, 0.8, 0.12, 0.25, 0.04); // its tail
-  g.fillStyle = ink(YELLOW);
-  D.rect(g, 0.12, 0.85, 0.06, 0.32); // handle, from the horse's neck
-  g.fillStyle = ink(IRON, 'print');
-  D.ell(g, 0.38, 1.08, 0.04, 0.04); // eye
-  g.fillStyle = ink(GREEN);
-  D.rect(g, -0.4, 0, 0.8, 0.08, 0.03);
-}, { w: 1.3, h: 1.35, name: 'springy' });
-
-const roundabout = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink(IRON);
-  D.rect(g, -0.08, 0, 0.16, 0.3);
-  g.fillStyle = ink(BLUE); // the turning disc, seen from the side
-  D.ell(g, 0, 0.32, 1.1, 0.14);
-  g.fillStyle = ink(YELLOW); // the hand rails
-  for (const x of [-0.8, -0.27, 0.27, 0.8]) D.rect(g, x - 0.03, 0.35, 0.06, 0.45);
-  D.rect(g, -0.85, 0.75, 1.7, 0.07, 0.03);
-}, { w: 2.4, h: 0.9, name: 'roundabout' });
-
-const playhouse = () => P2.drawnPiece((g, ink) => {
-  g.fillStyle = ink('#e6d0a0'); // walls
-  D.rect(g, -0.75, 0, 1.5, 1.0);
-  g.fillStyle = ink(RED); // roof
-  D.poly(g, [[-0.95, 0.95], [0, 1.6], [0.95, 0.95]]);
-  g.fillStyle = ink('#7a5236'); // door
-  D.rect(g, -0.2, 0, 0.4, 0.7, 0.18);
-  g.fillStyle = ink('#9fc3d8'); // window
-  D.rect(g, 0.35, 0.5, 0.28, 0.25);
-  g.fillStyle = ink(GREEN, 'print'); // a flower box
-  D.rect(g, 0.32, 0.42, 0.34, 0.07);
-}, { w: 2.0, h: 1.7, name: 'playhouse' });
-
-export const MORE_PLAYGROUND = { basketswing, sandpit, springy, roundabout, playhouse };
 
 // ---- sports ------------------------------------------------------------------------------------------------------------
 const goal = () => P2.drawnPiece((g, ink) => {

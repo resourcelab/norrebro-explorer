@@ -297,8 +297,9 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
   mapped storeys, else guessed (outbuildings and footprints under 100 m² one storey, small untagged ones two, blocks
   5–6). Open roofs (carports) stay printed, and the walker goes under them. Every mapped fence, hedge and wall stands
   as a run and stops him, open where a street, sidewalk or path passes (that is where the gate is). Footways and
-  cycleways mapped along a road are drawn by the road's own sidewalks and cycle tracks, not twice. Facades, colours
-  and playground equipment are generic.
+  cycleways mapped along a road are drawn by the road's own sidewalks and cycle tracks, not twice. Facades and colours
+  are generic; playground equipment is a 3D model of its kind (swing, slide, climbing frame...), not the exact model
+  installed there.
 
 ## Credits
 

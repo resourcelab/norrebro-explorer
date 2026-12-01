@@ -9,8 +9,8 @@
  */
 import { SPECIES } from '../core/trees.js';
 import { CHARACTERS } from '../data/characters.js';
-import { PLAYGROUND } from '../styles/papercraft/pieces/playground.js';
-import { MORE_PLAYGROUND, SPORT } from '../styles/papercraft/pieces/kids.js';
+import { KIT_3D } from '../styles/papercraft/pieces/playground3d.js';
+import { SPORT } from '../styles/papercraft/pieces/kids.js';
 import { SHAPES, CAR_COLOURS, carSide } from '../styles/papercraft/pieces/cars.js';
 import { cyclist, bikeRack } from '../styles/papercraft/pieces/street.js';
 import { parkBench } from '../styles/papercraft/pieces/props.js';
@@ -61,7 +61,7 @@ export const CATALOGUE = [
   ...Object.keys(SHAPES).flatMap((shape, k) => (SHAPES[shape].van ? [0, 4] : [k + 2, (k * 3 + 5) % 9]).map((ci, n) => ({
     group: 'cars', name: `${shape}${n ? ' ' : ''}${n ? '2' : ''}`, src: `${P}cars.js (SHAPES) + world/cars.js`, make: (c, x, z) => c.car(shape, ci, x, z), print: () => carSide(CAR_COLOURS[ci], SHAPES[shape], ci) }))),
 
-  ...Object.keys({ ...PLAYGROUND, ...MORE_PLAYGROUND }).map((k) => ({ group: 'play', name: k, src: `${P}${PLAYGROUND[k] ? 'playground.js' : 'kids.js'}`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'playground', x, z, equipment: k, yaw: 0 }) })),
+  ...KIT_3D.map((k) => ({ group: 'play', name: k, src: `${P}playground3d.js (MODELS.${k})`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'playground', x, z, equipment: k, yaw: 0 }) })),
   ...Object.keys(SPORT).map((k) => ({ group: 'play', name: k, src: `${P}kids.js (SPORT)`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'sport-kit', x, z, equipment: k, yaw: 0 }) })),
 
   ...[0, 1, 2, 3, 4, 5].map((v) => ({ group: 'cemetery', name: `grave ${v + 1}`, src: `${P}graves.js (createPlotPrints)`, make: (c, x, z) => c.piece({ kind: 'grave', x, z, variant: v, size: 1 }) })),

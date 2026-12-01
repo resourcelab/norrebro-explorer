@@ -12,13 +12,13 @@ import { chapelFold } from '../pieces/chapel.js';
 import { createPropPrints, shed } from '../pieces/props.js';
 import { crow, squirrel } from '../pieces/critters.js';
 import { apartmentBlock } from '../pieces/buildings.js';
-import { PLAYGROUND } from '../pieces/playground.js';
+import { createKit3d } from '../pieces/playground3d.js';
 import { DRAWS } from '../kinds.js';
 import { bikeRack } from '../pieces/street.js';
 import { church, flag, fingerpost } from '../pieces/landmarks.js';
 import { cornerSign } from '../pieces/signs.js';
 import { shopfront, onFoldedFacade } from '../pieces/shopfront.js';
-import { MORE_PLAYGROUND, SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable, fencePaint } from '../pieces/kids.js';
+import { SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable, fencePaint } from '../pieces/kids.js';
 import { printOnce } from './popup.js';
 
 
@@ -39,7 +39,7 @@ const CONSTRUCTIONS = new Set(['chapel', 'shed', 'wall', 'gate-post', 'block', '
 export function createMakers(H, popup, { onCritter }) {
   const props = createPropPrints(H);
   const plotPrints = createPlotPrints(H);
-  const kit = Object.fromEntries(Object.entries({ ...PLAYGROUND, ...MORE_PLAYGROUND }).map(([kind, make]) => [kind, printOnce(H, make())]));
+  const kit3d = createKit3d(H);
   const sport = Object.fromEntries(Object.entries(SPORT).map(([kind, make]) => [kind, printOnce(H, make())]));
   const shared = Object.fromEntries(Object.entries({ flagpole, trafficLight, busStop, crossingSign, bin, picnicTable }).map(([k, make]) => [k, printOnce(H, make())]));
   const stand = (p, t, scale, yaw = t.yaw ?? 0) => popup(p.pts, null, { x: t.x, z: t.z, materials: p.mat, scale, yaw });
@@ -69,7 +69,8 @@ export function createMakers(H, popup, { onCritter }) {
       return h;
     },
     block: (t) => apartmentBlock(H, popup, { id: t.buildingId, pts: t.pts, levels: t.levels }),
-    playground: (t) => stand(kit[t.equipment] ?? kit.climber, t, S.playground),
+    // playground equipment: small 3D paper models (pieces/playground3d.js), so a child knows a slide from any side
+    playground: (t) => popup(null, null, { node: kit3d(t.equipment), height: 1, x: t.x, z: t.z, yaw: t.yaw ?? 0, level: true }),
     'sport-kit': (t) => stand(sport[t.equipment], t, S[t.equipment]),
     flagpole: (t) => stand(shared.flagpole, t, S.flagpole, 0.3),
     'traffic-light': (t) => stand(shared.trafficLight, t, S.trafficLight, 0),
