@@ -8,6 +8,7 @@
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { prismFold } from 'papercraft/lib/paperkit-3d.js';
 import { TOY } from '../../../config.js';
+import { snowy } from '../settings.js';
 import { foldableFootprint } from './buildings.js';
 import { letter, textWidth } from './lettering.js';
 
@@ -60,7 +61,7 @@ export function church(H, popup, c) {
   const x = (p0[0] + p1[0]) / 2;
   const z = (p0[1] + p1[1]) / 2;
   const nave = prismFold(pts, {
-    h: NAVE_WALL * k, roof: 'pyramid', roofH: NAVE_ROOF * k, paints: { wall: brickPaint, roof: roofPaint(SLATE) },
+    h: NAVE_WALL * k, roof: 'pyramid', roofH: NAVE_ROOF * k, paints: { wall: brickPaint, roof: snowy(roofPaint(SLATE)) },
     paper: H.paper, seed: 500 + c.id.length, print: H.cardOpts(x, z, 1, null, 0.6),
   });
   const naveHinge = popup(null, null, { node: nave, height: (NAVE_WALL + NAVE_ROOF) * k, x, z, yaw: Math.atan2(-(p1[1] - p0[1]), p1[0] - p0[0]), level: true });

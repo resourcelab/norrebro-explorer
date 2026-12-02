@@ -13,9 +13,17 @@ Hans Tavsens Park and the playgrounds) or in through the gates, with a street si
 - **Controls:** arrows / WASD walk · Shift run · Z (or the button) steps through the zooms: street, blocks, map ·
   click the minimap to switch too · drag to look around · click the scene to fold the world flat and back up.
 - **URL options:** `?style=flat` for the flat map style · `?mood=dusk` or `?mood=night` (papercraft) · `?zoom=map` opens
-  on the map view · `?area=<id>` plays another neighbourhood (`src/data/neighbourhoods.js`; one so far) · `?capture`
+  on the map view · `?season=spring|summer|autumn|winter` draws that season · `?area=<id>` plays another neighbourhood (`src/data/neighbourhoods.js`; one so far) · `?capture`
   hides the overlays (for screenshots; `?capture&hud` keeps them) · `?debug` puts `__game`, `__style` and `__round` on
   `window` for the console (they are not there otherwise).
+- **Seasons:** *Forår · Sommer · Efterår · Vinter* on the first screen (`src/season.js`; kept on this device, else
+  the season it is now in Copenhagen). Only the look changes, and the world reloads in it. Spring: fresh greens, pink
+  cherry and white fruit blossom, white chestnut candles, petals falling and on the grass, daisies. Summer: deep
+  greens, red cherries and rowan berries, daisies, no falling things. Autumn: the late-November look the art was made
+  in. Winter: bare broadleaf trees (trunk and branches, snow along the limbs), snow-dusted conifers, snow on the
+  lawns, roofs and wall tops, cleared grey streets, falling snowflakes, a cool paper and a pale low sun. All of it is
+  one table in `styles/papercraft/settings.js` (`SEASON_LOOKS`, `SEASON_MOODS`, `snowy()` for roofs). The flat style
+  keeps one look. Captures default to autumn (`tools/capture.py --season winter`).
 - **If it can't start** (no WebGL, the map didn't load), a paper card says so in Danish and English, with *Prøv igen ·
   Try again* (`src/index.html`: a plain script, so it shows even when the game's own code can't run).
 

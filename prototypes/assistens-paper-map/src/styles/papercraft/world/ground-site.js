@@ -5,11 +5,22 @@
  * See world/ground.js for the drawing context `k`.
  */
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { PALETTE as C } from '../settings.js';
+import { PALETTE as C, LOOK } from '../settings.js';
 import { besideSegment } from '../../../core/map/math.js';
 
-const LEAF_COLOURS = ['#dcae3c', '#c9772f', '#b5612f', '#e2bd5a', '#a8562c'];
-const LEAVES_PER_TREE = 70;
+/**
+ * What lies under the trees and over the lawns, by season (settings.js LOOK.litter): autumn leaves; spring petals
+ * under the trees and daisies in the grass; summer daisies and clover; winter snow, with blue-grey hollows and a few
+ * stalks through it.
+ */
+const LITTER = {
+  leaves: { under: ['#dcae3c', '#c9772f', '#b5612f', '#e2bd5a', '#a8562c'], perTree: 70, blades: ['#7b8452', '#969a62'], share: 0.6 },
+  petals: { under: ['#f6cbd6', '#fbe6ec', '#ffffff', '#f2b8c6'], perTree: 26, blades: ['#6f9445', '#86a552'], share: 0.25, flowers: true },
+  flowers: { under: [], perTree: 0, blades: ['#5f8a3e', '#76984a'], share: 0.2, flowers: true },
+  snow: { under: ['#dbe3ec', '#e6ecf2', '#ffffff'], perTree: 18, blades: ['#9a9a88', '#b2ae98'], share: 0.5 },
+}[LOOK.litter] ?? null;
+const LEAF_COLOURS = LITTER.under.length ? LITTER.under : ['#ffffff'];
+const LEAVES_PER_TREE = LITTER.perTree;
 const LAWN_DRIFT_MARKS = 26000;
 /** Fill for each kind of site area; lawns (cemetery, park) also get washes, plot beds and leaves. */
 const AREA_FILL = { cemetery: C.lawn, park: C.lawn, forecourt: '#ddd2b8' };
@@ -29,7 +40,7 @@ export function printSiteGround(k, site, plan = {}) {
     area.pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))));
     g.closePath();
     g.clip();
-    washes([C.wash, C.wash, C.washB, C.washB, '#a9a77d']);
+    washes([C.wash, C.wash, C.washB, C.washB, LOOK.snow ? '#e4e9ee' : '#a9a77d']);
     if (plan.plots) printPlotBeds(k, plan.plots);
     if (plan.trees) printLeaves(k, plan.trees, leaf);
     g.restore();
@@ -41,7 +52,7 @@ export function printSiteGround(k, site, plan = {}) {
   for (const area of areas.filter((a) => !LAWNS.has(a.kind))) torn(area.pts, AREA_FILL[area.kind] ?? C.path);
 }
 
-/** leaf(px, py, size): an autumn leaf (a tilted ellipse) at canvas pixels. */
+/** leaf(px, py, size): a leaf, petal or snow hollow of the season (a tilted ellipse) at canvas pixels. */
 function leafStamp({ g, rnd }) {
   return (x, y, s) => {
     g.fillStyle = P2.rgba(LEAF_COLOURS[Math.floor(rnd() * LEAF_COLOURS.length)], 0.85);
@@ -84,11 +95,16 @@ function printLeaves({ g, ppu, X, Z, rnd, drifts }, trees, leaf) {
     }
   }
   drifts((x, y) => {
-    if (rnd() < 0.6) {
-      leaf(x, y, (0.08 + rnd() * 0.07) * ppu);
+    if (rnd() < LITTER.share) {
+      if (LITTER.flowers) { // a daisy: white petals round a yellow eye
+        g.fillStyle = P2.rgba('#ffffff', 0.9);
+        g.beginPath(); g.arc(x, y, 0.05 * ppu, 0, 7); g.fill();
+        g.fillStyle = '#e8b830';
+        g.beginPath(); g.arc(x, y, 0.02 * ppu, 0, 7); g.fill();
+      } else leaf(x, y, (0.08 + rnd() * 0.07) * ppu);
       return;
     }
-    g.strokeStyle = P2.rgba(rnd() < 0.5 ? '#7b8452' : '#969a62', 0.7); // a grass blade
+    g.strokeStyle = P2.rgba(LITTER.blades[rnd() < 0.5 ? 0 : 1], 0.7); // a grass blade (a stalk through the snow)
     g.lineWidth = 1.4;
     g.beginPath();
     g.moveTo(x, y);
@@ -110,7 +126,7 @@ function printPaths(k, PATHS, leaf) {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
       for (let n = 0; n < L * 9; n++) {
         const [x, z] = besideSegment(a, b, rnd(), (rnd() - 0.5) * 2 * p.half * 0.9);
-        if (rnd() < 0.12) {
+        if (rnd() < (LEAVES_PER_TREE ? 0.12 : 0)) {
           leaf(X(x), Z(z), (0.09 + rnd() * 0.05) * ppu);
         } else {
           g.fillStyle = rnd() < 0.6 ? P2.rgba(P2.shade(C.path, -0.3), 0.5) : P2.rgba('#fff6e2', 0.7);

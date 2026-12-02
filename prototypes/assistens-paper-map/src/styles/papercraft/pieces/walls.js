@@ -4,7 +4,7 @@
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { prismFold, makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { mergeByMaterial } from './merge.js';
-import { PALETTE as C } from '../settings.js';
+import { PALETTE as C, snowy } from '../settings.js';
 export { splitRuns } from '../../../core/map/math.js';
 
 export function wallPaint(P) {
@@ -36,6 +36,9 @@ const RUN_STEP = 0.5;
 const paintIds = new Map();
 const paintId = (fn) => { if (!paintIds.has(fn)) paintIds.set(fn, paintIds.size); return paintIds.get(fn); };
 const rect = (x0, y0, x1, y1) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
+/** A wall's lid with snow on it in winter: one snowy paint per lid paint, so the prints stay shared. */
+const snowLids = new Map();
+const snowLid = (lid) => { if (!snowLids.has(lid)) snowLids.set(lid, snowy(lid)); return snowLids.get(lid); };
 function runPrint(H, paint, w, h, tag) {
   const wr = Math.ceil(w / RUN_STEP) * RUN_STEP;
   const key = `${tag}|${paintId(paint)}|${wr}|${h.toFixed(2)}`;
@@ -64,7 +67,7 @@ export function placeRun(H, popup, [[ax, az], [bx, bz]], { h, t, wall, lid }) {
   face(L, L / 2, -t / 2, Math.PI);      // back
   face(t, L / 2, t / 2, Math.PI / 2);   // right end
   face(t, -L / 2, -t / 2, -Math.PI / 2); // left end
-  const top = makeCard(rect(0, 0, L, t), { ...card, folds: [], materials: runPrint(H, lid, L, t, 'lid') });
+  const top = makeCard(rect(0, 0, L, t), { ...card, folds: [], materials: runPrint(H, snowLid(lid), L, t, 'lid') });
   top.rotation.x = -Math.PI / 2; top.position.set(-L / 2, h, t / 2); box.add(top);
   const node = new H.THREE.Group();
   node.add(mergeByMaterial(box));

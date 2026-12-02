@@ -9,14 +9,16 @@
  */
 import { printCars } from '../pieces/cars.js';
 import { printStreets } from './ground-streets.js';
+import { LOOK } from '../settings.js';
 
 /** Area fills, and the order they are laid down in (later ones on top). */
 const AREA_COLOURS = {
   parking: '#cfc8b6', schoolyard: '#e0d5bc', square: '#ddd3bb', park: '#b9bf8e', grass: '#bfc493', garden: '#b4bc88',
   pitch: '#a9b97f', playground: '#e2cf9c', flowerbed: '#d7b3a6', water: '#9fbfc6',
 };
-const SANDPIT = '#e6d29e';
-const FLAT_ROOFS = ['#a8735e', '#8f8e8a', '#9a6a58', '#b89a72', '#9b8f85'];
+Object.assign(AREA_COLOURS, LOOK.areas); // the season's lawns, beds and pitches (settings.js)
+const SANDPIT = LOOK.snow ? '#ece8dc' : '#e6d29e';
+const FLAT_ROOFS = LOOK.snow ? ['#eef1f4', '#e6eaee', '#f2f3f4', '#e9ecef', '#dfe4e9'] : ['#a8735e', '#8f8e8a', '#9a6a58', '#b89a72', '#9b8f85'];
 /** Streets at least this wide (m) are drawn as roads with kerbs; narrower ones as footway strips. */
 const ROAD_MIN_WIDTH = 5;
 

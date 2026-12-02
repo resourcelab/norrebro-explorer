@@ -4,7 +4,7 @@
  */
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { boxFold } from 'papercraft/lib/paperkit-3d.js';
-import { PALETTE as C } from '../settings.js';
+import { PALETTE as C, snowy } from '../settings.js';
 
 function front(P) {
   const { box } = P;
@@ -68,5 +68,5 @@ function roof(P) {
 }
 
 export function chapelFold(H) {
-  return boxFold({ w: 6.4, d: 4.6, wallH: 3.6, roofH: 2.6, overhang: 0.25, paints: { front, gable, roof }, paper: H.paper, seed: 77 });
+  return boxFold({ w: 6.4, d: 4.6, wallH: 3.6, roofH: 2.6, overhang: 0.25, paints: { front, gable, roof: snowy(roof) }, paper: H.paper, seed: 77 });
 }

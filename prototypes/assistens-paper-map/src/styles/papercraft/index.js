@@ -9,9 +9,9 @@ import { createTreeLayer } from './world/trees.js';
 import { createCarLayer } from './world/cars.js';
 import { createFootsteps } from './world/footsteps.js';
 import { SPECIES } from '../../core/trees.js';
-import { createHarness } from 'papercraft/harness.js';
+import { createHarness, MOODS } from 'papercraft/harness.js';
 import { WALK, SCALE } from '../../config.js';
-import { PALETTE, LENS, scaleOf } from './settings.js';
+import { PALETTE, LENS, scaleOf, LOOK, SEASON_MOODS } from './settings.js';
 import { printGround } from './world/ground.js';
 import { createPopup, printOnce } from './world/popup.js';
 import { createMakers } from './world/build.js';
@@ -45,7 +45,10 @@ export function createPapercraftStyle(game) {
   };
   const H = createHarness({
     ground: PALETTE.ground,
-    mood: 'golden', // ?mood=dusk or ?mood=night to try the others
+    // the season's light (settings.js: autumn is the kit's golden); ?mood=dusk or ?mood=night to try the others
+    mood: LOOK.mood,
+    moods: { ...MOODS, ...SEASON_MOODS },
+    stock: LOOK.stock, // the paper: a cooler white in winter
     play: true, // the camera follows the walker from the first step
     drive: true, // ...but the game moves him
     lens: { highlightBoost: 0 }, // no bokeh highlights (they flicker on some GPUs)

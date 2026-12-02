@@ -9,6 +9,7 @@ import { mergeByMaterial } from './merge.js';
 import { convexHull, signedArea, inPolygon } from '../../../core/map/math.js';
 import { simplifyRing } from '../../../core/map/convex.js';
 import { TOY } from '../../../config.js';
+import { snowy } from '../settings.js';
 import { letter, textWidth } from './lettering.js';
 
 const FACADES = [
@@ -84,7 +85,7 @@ function facadePaintFor(id, levels) {
   if (!facadePaints.has(key)) facadePaints.set(key, facadePaint(FACADES[k], k, GROUND_FLOOR / (GROUND_FLOOR + levels * STOREY)));
   return facadePaints.get(key);
 }
-const ROOF_PAINTS = ROOFS.map(roofPaint);
+const ROOF_PAINTS = ROOFS.map((col) => snowy(roofPaint(col))); // snow on them in winter (settings.js)
 
 /** A convex outline ready to fold: wound behind its first edge, near-duplicate corners dropped, the longest edge first
  *  (it becomes the front). */

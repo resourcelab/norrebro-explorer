@@ -101,6 +101,13 @@ body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hi
 .round-characters small { font: italic 400 11px var(--serif); color: var(--ink-soft); }
 @media (max-width: 640px) { .round-characters .row { grid-template-columns: repeat(4, 1fr); } .round-choices { grid-template-columns: 1fr; } }
 
+/* the season the world is drawn in (seasons.js): four small chips, the current one pressed */
+.season-row { display: flex; justify-content: center; gap: 6px; margin: 10px 0 2px; flex-wrap: wrap; }
+.round-card .season-row button.season { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; font-size: 13px;
+  border-radius: 999px; opacity: .72; }
+.round-card .season-row button.season.on { opacity: 1; box-shadow: inset 0 0 0 2px var(--red); font-weight: bold; }
+.round-card .season-row button.season .icon { font-size: 15px; }
+
 /* how to play, folded */
 .round-how { margin-top: 12px; text-align: left; }
 .round-how summary { cursor: pointer; font-size: 14px; color: var(--ink-soft); text-align: center; }

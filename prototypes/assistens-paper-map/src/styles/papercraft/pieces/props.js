@@ -4,6 +4,7 @@
 import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { prismFold } from 'papercraft/lib/paperkit-3d.js';
 import { lidPaint } from './walls.js';
+import { snowy } from '../settings.js';
 import { centroid } from '../../../core/map/math.js';
 
 const D = P2.draw2;
@@ -109,7 +110,7 @@ export function shed(H, popup, footprintUnits, scale = 1) {
     P.marks('brick', { color: '#5a2a1a', alpha: 0.4, size: 0.06 });
   };
   const node = prismFold([[-w / 2, d / 2], [w / 2, d / 2], [w / 2, -d / 2], [-w / 2, -d / 2]], {
-    h: 1.6, roof: 'pyramid', roofH: 0.9, paints: { wall: brick, roof: lidPaint('#5d5a55') }, paper: H.paper, seed: 60 + pts.length,
+    h: 1.6, roof: 'pyramid', roofH: 0.9, paints: { wall: brick, roof: snowy(lidPaint('#5d5a55')) }, paper: H.paper, seed: 60 + pts.length,
     print: H.cardOpts(cx, cz),
   });
   return popup(null, null, { node, height: 2.5, x: cx, z: cz, yaw, level: true, solid: 1.3, scale });

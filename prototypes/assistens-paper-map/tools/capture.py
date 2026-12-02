@@ -5,7 +5,7 @@ the fixed clock and saves a PNG. Prints the build time and pieces (papercraft), 
 error and console error, and exits non-zero on a page error, a spot the walker can't stand on, or a walk that does not
 arrive.
 
-    python tools/capture.py <project folder> [shots ...] [--page src/index.html] [--style flat] [--out frames]
+    python tools/capture.py <project folder> [shots ...] [--page src/index.html] [--style flat] [--season winter] [--out frames]
                             [--size 1600x900] [--ss 1]
 
 Shots for every style (default: overview):
@@ -73,6 +73,7 @@ def main():
     ap.add_argument('project'); ap.add_argument('shots', nargs='*')
     ap.add_argument('--page', default='src/index.html'); ap.add_argument('--out', default='frames')
     ap.add_argument('--style', default='', help='the style to open (?style=NAME); default: the game default')
+    ap.add_argument('--season', default='autumn', help='the season to draw (?season=NAME: spring, summer, autumn, winter); default autumn, so captures compare')
     ap.add_argument('--size', default='1600x900'); ap.add_argument('--ss', default='1')
     a = ap.parse_args()
     try:
@@ -92,7 +93,7 @@ def main():
         pg, cur = None, None
         for shot in (a.shots or ['overview']):
             name, query, js, kind = plan(shot)
-            q = '&'.join(t for t in ('capture', f'style={a.style}' if a.style else '', f'ss={a.ss}' if a.ss != '1' else '', query, os.environ.get('EXTRA_Q', '')) if t)
+            q = '&'.join(t for t in ('capture', f'style={a.style}' if a.style else '', f'season={a.season}' if a.season else '', f'ss={a.ss}' if a.ss != '1' else '', query, os.environ.get('EXTRA_Q', '')) if t)
             if q != cur:   # a fresh page per URL: a reload in the same tab builds slower (the old page's canvases)
                 if pg: pg.close()
                 pg = b.new_page(viewport={'width': W, 'height': H})

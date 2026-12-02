@@ -4,11 +4,11 @@
  * line, grit. See world/ground.js for the drawing context `k`.
  */
 import { sideBand, offsetLine, alongEvery } from '../../../core/map/sides.js';
-import { PALETTE as C } from '../settings.js';
+import { PALETTE as C, LOOK } from '../settings.js';
 import { besideSegment } from '../../../core/map/math.js';
 
-const PAVEMENT = '#e2d9c4';
-const FOOTWAY = '#e9dfc7';
+const PAVEMENT = LOOK.snow ? '#e9e9e5' : '#e2d9c4'; // in winter: swept, with snow at the edges
+const FOOTWAY = LOOK.snow ? '#eeeeea' : '#e9dfc7';
 const CYCLE_TRACK = '#4f7fc0'; // the cycle tracks: blue, so a child sees where bikes ride
 const KERB = '#efe6d0'; // a pale kerbstone edge, so the track and the sidewalk read apart
 const LANE = 0.32; // units: a painted cycle lane's width

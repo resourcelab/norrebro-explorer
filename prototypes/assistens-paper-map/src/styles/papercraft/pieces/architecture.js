@@ -12,6 +12,7 @@ import * as P2 from 'papercraft/lib/paperkit-2d.js';
 import { makeCard } from 'papercraft/lib/paperkit-3d.js';
 import { mergeByMaterial } from './merge.js';
 import { SCALE } from '../../../config.js';
+import { snowy } from '../settings.js';
 
 // ---- looks ----------------------------------------------------------------------------------------------------------
 
@@ -154,7 +155,7 @@ function paintOf(role, shape, extra = '') {
       blind: () => gablePaint(shape.walls, false),
       tower: () => towerPaint(shape.walls, extra === 'door'),
       plain: () => wallPaint(shape.walls, 'none'),
-      roof: () => roofPaint(shape.roof),
+      roof: () => snowy(roofPaint(shape.roof)), // snow in winter (settings.js)
       copper: () => roofPaint('copper'),
       lantern: () => lanternPaint,
     }[role]());
