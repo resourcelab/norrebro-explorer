@@ -183,6 +183,8 @@ export function prepareOverview(raw) {
     streets: raw.streets.map((s) => { const pts = s.pts.map(toUnits); return { type: 'street', ...s, pts, box: box(pts), half: drawnHalf(s.width) }; }),
     areas: raw.areas.map((a) => { const pts = a.pts.map(toUnits); return { type: 'area', ...a, pts, box: box(pts) }; }),
     buildings: raw.buildings.map((pts) => pts.map(toUnits)),
+    // places for children (core/map/play-places.js): areas with pts, points with x, z
+    play: (raw.play ?? []).map((p) => (p.pts ? { ...p, pts: p.pts.map(toUnits) } : { ...p, x: p.x * SCALE, z: p.z * SCALE })),
     landmarks: Object.fromEntries(Object.entries(raw.landmarks).map(([id, pts]) => {
       let p = pts.map(toUnits);
       if (signedArea(p) > 0) p = p.slice().reverse();

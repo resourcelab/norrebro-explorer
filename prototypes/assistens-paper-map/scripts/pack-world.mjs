@@ -16,7 +16,8 @@
  *
  * Output, format "norrebro-explorer/packed@1" (metres from the area's north-west corner, x east, z south):
  *   world/manifest.json      origin, bbox, tile size, grid, margin, the tile list, source and licence
- *   world/overview.json      { bounds, streets, areas, buildings, landmarks }
+ *   world/overview.json      { bounds, streets, areas, buildings, landmarks, play (places for children: playgrounds,
+ *                            courts, sports halls, pools, libraries... areas with pts, points with x, z) }
  *   world/addresses.json     { street: [[house number, x, z], ...] } (rounded to half metres), for "where do you live?"
  *   world/tiles/<i>_<j>.json { i, j, buildings, streets, areas, barriers, trees, props, pois, parking }
  *                            areas carry `sport` for pitches; barriers are fences, hedges and walls (lines);
@@ -100,6 +101,26 @@ const T = manifest.tileSize;
 const { nx: NX, nz: NZ } = manifest.grid;
 const seen = new Set();
 const all = { buildings: [], streets: [], areas: [], barriers: [], trees: new Map(), props: [], pois: [] };
+const playPois = [];
+
+/**
+ * Places for children to play and learn (the game's play places, core/map/play-places.js), as OpenStreetMap maps them:
+ * playgrounds, ball courts, sports halls, swimming pools, skate parks, outdoor gyms, table tennis, sledding hills,
+ * libraries and culture houses. A point's kind, or null.
+ */
+function playKindOf(p) {
+  const t = p.tags ?? {};
+  if (t['piste:type'] === 'sled') return 'sledding';
+  if (t.leisure === 'playground') return 'playground';
+  if (t.leisure === 'sports_centre' || t.leisure === 'sports_hall') return /swimming/.test(t.sport ?? '') ? 'swimming' : 'sports-hall';
+  if (t.leisure === 'swimming_pool' || t.leisure === 'water_park' || t.amenity === 'swimming_pool') return 'swimming';
+  if (t.leisure === 'pitch') return /skateboard/.test(t.sport ?? '') ? 'skate' : /table_tennis/.test(t.sport ?? '') ? 'table-tennis' : 'pitch';
+  if (t.leisure === 'skatepark') return 'skate';
+  if (t.leisure === 'fitness_station') return 'fitness';
+  if (t.amenity === 'library') return 'library';
+  if (t.amenity === 'community_centre' && /kulturhus/i.test(p.name ?? '')) return 'culture';
+  return null;
+}
 for (const key of manifest.tiles) {
   const tile = JSON.parse(readFileSync(join(SRC, 'tiles', `${key}.json`), 'utf8'));
   for (const kind of ['buildings', 'streets', 'areas', 'barriers']) {
@@ -112,6 +133,8 @@ for (const key of manifest.tiles) {
   for (const [x, z] of tile.trees) all.trees.set(`${Math.round(x)},${Math.round(z)}`, [Math.round(x), Math.round(z)]);
   for (const [x, z, kind, angle, length] of tile.props) all.props.push(angle === undefined ? [Math.round(x * 2) / 2, Math.round(z * 2) / 2, kind] : [Math.round(x * 2) / 2, Math.round(z * 2) / 2, kind, angle, length]);
   for (const p of tile.pois) {
+    const kind = playKindOf(p);
+    if (kind && !seen.has('play:' + p.id)) { seen.add('play:' + p.id); playPois.push({ id: String(p.id), kind, name: p.name ?? null, x: Math.round(p.x), z: Math.round(p.z), ...(p.tags?.opening_hours ? { hours: p.tags.opening_hours } : {}), ...(p.tags?.sport ? { sport: p.tags.sport } : {}) }); }
     if (seen.has('poi:' + p.id) || !p.name) continue;
     seen.add('poi:' + p.id);
     const t = p.tags ?? {};
@@ -262,6 +285,13 @@ const overview = {
     .filter((a) => a.pts.length >= 3),
   buildings: all.buildings.map((b) => rounded(simplifyRing(b.pts, EPS.overview))).filter((pts) => pts.length >= 3),
   landmarks: Object.fromEntries(buildings.filter((b) => landmarkIds.has(b.id)).map((b) => [b.id, b.pts])),
+  // where children play: mapped areas (playgrounds, ball courts and named parks, with their outline) and points (a
+  // sports hall, a library...); a point inside an area of the same kind is that area (core/map/play-places.js)
+  play: [
+    ...all.areas.filter((a) => a.kind === 'playground' || a.kind === 'pitch' || (a.kind === 'park' && a.name))
+      .map((a) => ({ id: String(a.id), kind: a.kind === 'pitch' && /skateboard/.test(a.sport ?? '') ? 'skate' : a.kind, name: a.name ?? null, ...(a.sport ? { sport: a.sport } : {}), pts: rounded(simplifyRing(a.pts, EPS.area)) })),
+    ...playPois,
+  ],
 };
 for (const id of landmarkIds) if (!overview.landmarks[id]) throw new Error(`pack-world: landmark building ${id} is not in the world tiles`);
 const overviewText = JSON.stringify(overview);

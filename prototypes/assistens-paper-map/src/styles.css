@@ -211,3 +211,52 @@ body.intro-open .touch-pad, body.round-card-open .touch-pad { opacity: 0; pointe
 .start-error button { font: inherit; font-weight: bold; padding: 9px 18px; border: 0; border-radius: 10px; background: var(--red); color: #fff;
   box-shadow: 0 2px 0 var(--red-lip); cursor: pointer; }
 .start-error small { display: block; margin-top: 12px; opacity: .5; font-family: ui-monospace, monospace; font-size: 11px; word-break: break-word; }
+
+/* play places to find (ui/play-places.js): a card at each new find, a badge with the count, the list of finds */
+.play-card {
+  position: fixed; left: 18px; top: 74px; width: min(310px, 80vw); padding: 12px 14px 10px; z-index: 9; border-radius: 3px;
+  background: var(--paper); color: var(--ink); font: 14px/1.35 var(--serif); box-shadow: var(--shadow); border-top: 6px solid var(--kind, #e0703a);
+  opacity: 0; transform: translateX(-12px); pointer-events: none; transition: opacity .35s, transform .35s;
+}
+.play-card.visible { opacity: 1; transform: none; pointer-events: auto; }
+.play-card.small { width: auto; max-width: min(310px, 80vw); padding: 7px 12px 7px; }
+.play-card .head { display: flex; align-items: center; gap: 10px; }
+.play-card .icon { font-size: 30px; line-height: 1; }
+.play-card.small .icon { font-size: 22px; }
+.play-card .title { display: flex; flex-direction: column; }
+.play-card .title small { font-style: italic; color: var(--ink-soft); font-size: 12px; }
+.play-card .title b { font-size: 16px; }
+.play-card p { margin: 8px 0 0; }
+.play-card .note { font-style: italic; }
+.play-card .tip { padding: 6px 8px; background: rgba(255, 255, 255, .45); border-radius: 3px; font-size: 13px; }
+.play-card.small p, .play-card.small .row { display: none; }
+.play-card .row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 10px; }
+.play-card .count { font-size: 12px; color: var(--ink-soft); }
+.play-card button, .play-badge {
+  font: 600 14px/1.2 var(--serif); color: var(--ink); background: var(--paper-hi); cursor: pointer; user-select: none;
+  border: 0; border-radius: 3px; padding: 6px 12px; box-shadow: var(--shadow);
+}
+.play-badge { position: fixed; right: 240px; bottom: 114px; padding: 5px 10px; font-size: 13px; background: var(--paper); }
+.play-badge:hover { background: var(--paper-hi); transform: translateY(-1px); }
+.play-list {
+  position: fixed; right: 240px; bottom: 150px; width: min(330px, 86vw); max-height: 60vh; overflow: auto; z-index: 12;
+  padding: 12px 14px; border-radius: 3px; background: var(--paper); color: var(--ink); font: 14px/1.35 var(--serif); box-shadow: var(--shadow);
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.play-list.visible { opacity: 1; pointer-events: auto; }
+.play-list h3 { margin: 0 0 8px; font-size: 15px; }
+.play-list .kind { padding: 5px 0 6px 8px; border-left: 4px solid var(--kind); margin-bottom: 6px; }
+.play-list .line { display: flex; align-items: center; gap: 8px; }
+.play-list .got { margin-left: auto; font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.play-list .names { margin-top: 3px; font-size: 12px; color: var(--ink-soft); }
+.play-list .more { margin: 8px 0 0; font-size: 12px; font-style: italic; color: var(--ink-soft); }
+@media (max-width: 640px) { .play-badge { right: auto; left: 18px; bottom: 60px; } .play-list { right: 12px; bottom: 96px; } }
+
+/* have a go on a swing or a slide (ui/have-a-go.js) */
+.have-a-go {
+  position: fixed; left: 50%; bottom: 190px; transform: translateX(-50%) translateY(8px); z-index: 9; padding: 9px 18px;
+  font: 700 17px/1.2 var(--serif); color: #fff; background: var(--red); border-radius: 3px; cursor: pointer; user-select: none;
+  box-shadow: 0 2px 0 var(--red-lip), 0 6px 14px rgba(60, 30, 10, .3); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+}
+.have-a-go.visible { opacity: 1; pointer-events: auto; transform: translateX(-50%); }
+.have-a-go:hover { background: #d05f46; }

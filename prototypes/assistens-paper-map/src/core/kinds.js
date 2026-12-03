@@ -25,7 +25,7 @@ export const KIND_CATEGORY = {
   bench: 'prop', lamp: 'prop', tap: 'prop', 'bike-rack': 'prop', playground: 'prop', 'sport-kit': 'prop', bin: 'prop',
   'picnic-table': 'prop', flagpole: 'prop',
   critter: 'animal',
-  'corner-sign': 'sign', fingerpost: 'sign', 'traffic-light': 'sign', 'bus-stop': 'sign',
+  'corner-sign': 'sign', fingerpost: 'sign', 'play-pin': 'sign', 'traffic-light': 'sign', 'bus-stop': 'sign',
   crossing: 'marking',
   car: 'vehicle',
   shopfront: 'place',

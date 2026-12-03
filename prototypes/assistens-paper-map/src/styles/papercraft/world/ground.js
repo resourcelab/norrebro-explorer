@@ -5,7 +5,7 @@
  *
  * The sheet covers the play area and a ring of the overview round it, so the style pins the play area's tiles
  * (index.js): they are all loaded before the sheet is printed. Printing the ground tile by tile, so it too can stream,
- * is the next step before the map grows much bigger.
+ * is the next step before the map grows past the lakes (one sheet of 4096 px holds about 1.6 km across at 12.5 px a unit).
  *
  * Every layer function gets the same drawing context `k` from printGround:
  *   g        a 2D canvas context; X(x), Z(z) turn world units into canvas pixels, ppu = pixels per unit
@@ -17,13 +17,18 @@
 import { printNeighbourhoodGround } from './ground-neighbourhood.js';
 import { printSiteGround } from './ground-site.js';
 
-/** Ground print resolution: pixels per world unit. 14 keeps the ~240 × 255-unit sheet under 3600 px (GPU texture limits). */
+/**
+ * Ground print resolution: pixels per world unit, at most 14, and less on a sheet so big its longer side would pass
+ * MAX_SIDE pixels (a texture every GPU takes: 4096; the play area down to the lakes prints at about 12.5).
+ */
 const PIXELS_PER_UNIT = 14;
+const MAX_SIDE = 4096;
+export const groundPpu = (sheet) => Math.min(PIXELS_PER_UNIT, Math.floor((MAX_SIDE / Math.max(sheet.x1 - sheet.x0, sheet.z1 - sheet.z0)) * 10) / 10);
 
-/** @param map game.map */
-export function printGround(H, map) {
+/** @param map game.map  @param sheet the printed sheet's bounds (index.js) */
+export function printGround(H, map, sheet) {
   H.printGround((k) => {
     printNeighbourhoodGround(k, map);
     for (const site of map.sites) printSiteGround(k, site, map.sitePlans[site.id]);
-  }, { ppu: PIXELS_PER_UNIT });
+  }, { ppu: groundPpu(sheet) });
 }

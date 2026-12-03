@@ -10,7 +10,8 @@ const wrap = (a) => Math.atan2(Math.sin(a), Math.cos(a));
  * @param start [x, z]
  */
 export function createMover(walk, start) {
-  const s = { x: start[0], z: start[1], heading: 0, vx: 0, vz: 0, speed: 0, maxSpeed: walk.speed };
+  // y: how high his feet are (on a swing, up a slide's ladder); 0 when he walks. mode: the way he gets about (config.js MOVE_MODES)
+  const s = { x: start[0], z: start[1], y: 0, heading: 0, vx: 0, vz: 0, speed: 0, maxSpeed: walk.speed, mode: 'walk' };
 
   /**
    * One step. intent: { x, z, run } with x, z a direction (any length; 0, 0 to stop). blocked(x, z): true where he
@@ -50,10 +51,22 @@ export function createMover(walk, start) {
     return moved;
   }
 
-  /** Put him at (x, z), standing still. */
+  /** Put him at (x, z), standing still, on the ground. */
   function place(x, z, heading = s.heading) {
-    Object.assign(s, { x, z, heading, vx: 0, vz: 0, speed: 0 });
+    Object.assign(s, { x, z, y: 0, heading, vx: 0, vz: 0, speed: 0 });
   }
 
-  return { state: s, step, place };
+  /** Get about another way (config.js MOVE_MODES: its speed, run, accel, turn), keeping where he is. */
+  function setMode(id, numbers) { walk = numbers; s.mode = id; }
+
+  /**
+   * Put him in a pose the game works out (an activity: core/activities.js), keeping the velocity he shows, so a style
+   * animates him as moving. { x, z, y, heading }.
+   */
+  function pose(p, dt) {
+    if (dt > 0) { s.vx = (p.x - s.x) / dt; s.vz = (p.z - s.z) / dt; }
+    Object.assign(s, { x: p.x, z: p.z, y: p.y, heading: p.heading, speed: Math.hypot(s.vx, s.vz) });
+  }
+
+  return { state: s, step, place, pose, setMode };
 }

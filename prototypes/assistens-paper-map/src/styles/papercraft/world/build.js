@@ -18,6 +18,7 @@ import { bikeRack } from '../pieces/street.js';
 import { church, flag, fingerpost } from '../pieces/landmarks.js';
 import { shapedBuilding } from '../pieces/architecture.js';
 import { cornerSign } from '../pieces/signs.js';
+import { playPin } from '../pieces/play-pin.js';
 import { shopfront, onFoldedFacade } from '../pieces/shopfront.js';
 import { SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable, fencePaint } from '../pieces/kids.js';
 import { printOnce } from './popup.js';
@@ -45,6 +46,7 @@ export function createMakers(H, popup, { onCritter }) {
   const shared = Object.fromEntries(Object.entries({ flagpole, trafficLight, busStop, crossingSign, bin, picnicTable }).map(([k, make]) => [k, printOnce(H, make())]));
   const stand = (p, t, scale, yaw = t.yaw ?? 0) => popup(p.pts, null, { x: t.x, z: t.z, materials: p.mat, scale, yaw });
   const rack = printOnce(H, bikeRack());
+  const pins = {}; // play-pin prints by kind, made when first needed
   const wallLid = lidPaint(P2.shade(C.wall, -0.08));
 
   const piece = {
@@ -92,6 +94,8 @@ export function createMakers(H, popup, { onCritter }) {
     church: (t) => (t.shape ? shapedBuilding(H, popup, t.shape, { k: TOY.landmark })
       : church(H, popup, { id: t.landmarkId, pts: t.pts, tower: t.tower, name: t.name })),
     flag: (t) => popup(...flag(t.color), { x: t.x, z: t.z, scale: TOY.landmark * 0.8, yaw: 0.05, sway: 0.15 }),
+    // a play place's marker: one print per kind, shared; it sways a little, like a sign in the wind
+    'play-pin': (t) => { const p = (pins[t.playKind] ??= printOnce(H, playPin(t.playKind))); return popup(p.pts, null, { x: t.x, z: t.z, yaw: 0, scale: S.sign * 1.15, materials: p.mat, sway: 0.08 }); },
     'corner-sign': (t) => popup(...cornerSign(t.names), { x: t.x, z: t.z, yaw: 0, scale: S.sign, solid: 0.15 }),
     shopfront: (t) => {
       const at = onFoldedFacade(t);

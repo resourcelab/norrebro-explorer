@@ -3,6 +3,8 @@
  *   - you are here: an arrow pointing the way you walk
  *   - home: a little house (the round's home, or the neighbourhood's start: game.settings.home); at the rim with its distance when it is off the map
  *   - landmarks: churches and parks by name; places beyond the map (the lakes, Superkilen) as arrows on the rim
+ *   - play places (playgrounds, courts, the library...): a round badge in the kind's colour; a gold ring once found
+ *   - other players, in a shared game: blue dots
  *   - the edge of the walkable area as a dashed line
  *   - a compass rose (N Ø S V, Danish first) turned the way the 3D view is turned, so north on screen is easy to find
  * Click it to switch between the walking view and the map view.
@@ -14,6 +16,8 @@
 import { SCALE } from '../config.js';
 import { isCaptureMode, createOverlay, detacher, NOTHING_TO_DETACH } from './overlay.js';
 import { t, onLang } from './lang.js';
+import { finds } from './play-places.js';
+import { PLAY_KINDS } from '../data/play-places.js';
 
 const SIZE = 210; // css px
 const SPAN = 120; // units across the map (600 m)
@@ -77,6 +81,7 @@ export function attachMinimap(game) {
   const base = drawBase(game.map);
   const REGION = game.map.region;
   const { named: NAMED_PLACES, far: FAR } = game.map.landmarks;
+  const PLAY = game.map.play ?? [];
   const g = canvas.getContext('2d');
   const k = SIZE / SPAN; // css px per unit
   let since = Infinity;
@@ -139,6 +144,25 @@ export function attachMinimap(game) {
       label(l.name, lx, ly + 13);
     }
 
+    // play places: a coloured badge with its emoji; a gold ring once found
+    g.font = '8px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+    g.textBaseline = 'middle';
+    for (const pl of PLAY) {
+      const [px, py] = toScreen(pl.pin[0], pl.pin[1]);
+      if (!inView(px, py)) continue;
+      const kind = PLAY_KINDS[pl.kind];
+      const got = finds.has(pl.id);
+      g.globalAlpha = got ? 1 : 0.8;
+      g.fillStyle = got ? '#d9a33a' : '#fbf6ea';
+      g.beginPath(); g.arc(px, py, 6.5, 0, 2 * Math.PI); g.fill();
+      g.fillStyle = kind.color;
+      g.beginPath(); g.arc(px, py, 5, 0, 2 * Math.PI); g.fill();
+      g.fillText(kind.icon, px, py + 0.5);
+      g.globalAlpha = 1;
+    }
+    g.textBaseline = 'alphabetic';
+    g.font = '600 10px "Helvetica Neue", Arial, sans-serif';
+
     // home: a little house, or an arrow on the rim with the distance
     const home = game.state.round ? { at: [game.state.round.home.x, game.state.round.home.z], label: 'Hjem' } : game.settings.home; // the round's home, or the start
     const [hx, hy] = toScreen(home.at[0], home.at[1]);
@@ -169,6 +193,15 @@ export function attachMinimap(game) {
       g.restore();
       const [lx, ly] = rimPoint(fx - SIZE / 2, fy - SIZE / 2, SIZE / 2 - 30);
       label(`${f.name} ${metres(Math.hypot(tx - p.x, tz - p.z))}`, lx, ly + 3);
+    }
+
+    // other players (a shared game: core/players.js): a blue dot each, with their name
+    for (const o of game.state.others) {
+      const [ox, oy] = toScreen(o.x, o.z);
+      if (!inView(ox, oy)) continue;
+      g.fillStyle = '#fff'; g.beginPath(); g.arc(ox, oy, 4.5, 0, 2 * Math.PI); g.fill();
+      g.fillStyle = '#2f78b5'; g.beginPath(); g.arc(ox, oy, 3.3, 0, 2 * Math.PI); g.fill();
+      if (o.name) label(o.name, ox, oy - 7);
     }
 
     // you are here: an arrow along the walker's heading (he faces +z at heading 0; north is up, so +z is down)

@@ -2,6 +2,7 @@
 import { COLOURS } from './colours.js';
 import { SPECIES } from '../../core/trees.js';
 import { SCALE } from '../../config.js';
+import { PLAY_KINDS } from '../../data/play-places.js';
 
 export function drawThing(p, t) {
   const { g, ppu, W, H: Hh, sx, sz, trace, dot, label, turnedRect } = p;
@@ -96,6 +97,11 @@ export function drawThing(p, t) {
       dot(t.x, t.z, 0.9, t.color);
       dot(t.x, t.z, 0.4, '#fff8ea');
       label(t.name, t.x, t.z + 2.6, 12, true);
+      break;
+    case 'play-pin': // a round badge in the kind's colour, with its emoji
+      dot(t.x, t.z, 1.1, '#fbf6ea');
+      dot(t.x, t.z, 0.9, PLAY_KINDS[t.playKind]?.color ?? '#5a6470');
+      if (ppu > 6) { g.font = `${Math.round(1.1 * ppu)}px sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(PLAY_KINDS[t.playKind]?.icon ?? '', sx(t.x), sz(t.z)); g.textBaseline = 'alphabetic'; }
       break;
     case 'corner-sign':
       if (ppu > 14) label(t.names.join(' · '), t.x, t.z, 10, false, '#fbfaf5');

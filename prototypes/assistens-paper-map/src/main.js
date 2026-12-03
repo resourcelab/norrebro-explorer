@@ -7,7 +7,8 @@
  *                 near/far, places
  *   ../world/     the packed world tiles the game loads as you walk (npm run pack-world)
  *   styles/       how the game looks: one folder per style, each implementing styles/README.md (?style=<name>)
- *   ui/           overlays that work with every style: place label, street sign, minimap and compass, zoom button
+ *   ui/           overlays that work with every style: place label, street sign, minimap and compass, zoom button,
+ *                 the play places to find (a card for each new find, a badge and list of finds), the have-a-go button
  *
  * Flow: the game opens the world in the chosen neighbourhood (?area=) → the chosen style is attached (the first tiles load, the style builds and runs the
  * frame loop, calling game.step each frame; more tiles load as you walk) → the overlays read game.state and game.map.
@@ -28,6 +29,8 @@ import { savedCharacter } from './data/characters.js';
 import { say, t, onLang } from './ui/lang.js';
 import { attachLangButton } from './ui/lang-button.js';
 import { attachTouchPad } from './ui/touch-pad.js';
+import { attachPlayPlaces } from './ui/play-places.js';
+import { attachHaveAGo } from './ui/have-a-go.js';
 
 // the world: baked into the page (the offline file), or fetched tile by tile from beside it (the hosted game, dev)
 const worldUrl = new URL(document.querySelector('meta[name=world]')?.content ?? './world/', location.href);
@@ -77,6 +80,8 @@ window.__capture = {
 attachPlaceLabels(game);
 attachStreetSign(game);
 attachMinimap(game);
+attachPlayPlaces(game);
+attachHaveAGo(game);
 if (!isCaptureMode()) attachZoomButton(game);
 attachSoundButton(style);
 attachLangButton();

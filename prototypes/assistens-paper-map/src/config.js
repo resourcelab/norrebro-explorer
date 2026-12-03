@@ -78,6 +78,15 @@ export const TOY = {
 export const WALK = { speed: 2.5, runFactor: 2.2, accel: 40, turn: 13, radius: 0.18, heroHeight: TOY.heights.walker * SCALE };
 
 /**
+ * The ways of getting about (game.setMode(id); game.state.hero.mode). Each is the numbers the mover goes by (speed,
+ * runFactor, accel, turn). Walking is the only one yet; a bicycle is one more entry, e.g.
+ *   bike: { speed: 6, runFactor: 1.4, accel: 12, turn: 5, radius: 0.35, rides: 'road' }
+ * with `rides` saying where it may go (roads and cycle tracks: game.query.onRoad), and a style drawing the walker on
+ * a bike when hero.mode is 'bike'.
+ */
+export const MOVE_MODES = { walk: WALK };
+
+/**
  * Three zooms (Z, the button or a click on the minimap steps through them, in this order): the street, close enough to
  * read the shop signs; the neighbourhood, a few blocks round you; and a map view. `across` is about how much of the
  * world (units) the screen shows across; each style turns that into its own camera. The game starts in the first.

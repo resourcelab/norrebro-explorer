@@ -71,6 +71,7 @@ export function createPapercraftStyle(game) {
   let riders = [];
   let soundOn = true;
   let setCharacter = () => {}; // set once the walker is built
+  let drawOthers = () => {}; // other players: set once the world is built
 
   return {
     name: 'papercraft',
@@ -88,7 +89,7 @@ export function createPapercraftStyle(game) {
 
     build(nearIds) {
       H.walk.block(game.map.blocks); // the harness's own walk field: only paper-life's critters use it, to roam
-      printGround(H, game.map);
+      printGround(H, game.map, SHEET);
       const creatures = [];
       const makePieces = createMakers(H, popup, { onCritter: (h, behaviour) => creatures.push([h, behaviour]) });
       makeFor = (things) => {
@@ -127,6 +128,34 @@ export function createPapercraftStyle(game) {
         return { r, hinge: popup(pts, null, { x: r.x, z: r.z, materials: mat, scale: scaleOf('cyclist') }) };
       });
 
+      // other players (a shared game: game.state.others, core/players.js): a paper walker each, of their character,
+      // moved to their pose every frame; hidden when they leave
+      const othersShown = new Map(); // id -> { hinge, holder, doll, character, walked, last }
+      drawOthers = (dt) => {
+        const here = new Set();
+        for (const o of game.state.others) {
+          here.add(o.id);
+          let w = othersShown.get(o.id);
+          if (!w || w.character !== o.character) {
+            if (w) w.hinge.group.visible = false;
+            const holder = new H.THREE.Group();
+            const doll = createWalker(H, o.character);
+            holder.add(doll);
+            w = { hinge: popup(null, null, { node: holder, height: 3.1, x: o.x, z: o.z, scale: scaleOf('walker') }), holder, doll, character: o.character, walked: 0, last: [o.x, o.z] };
+            w.hinge.set?.(1);
+            othersShown.set(o.id, w);
+          }
+          const g = w.hinge.group;
+          g.visible = true;
+          w.walked += Math.hypot(o.x - w.last[0], o.z - w.last[1]);
+          w.last = [o.x, o.z];
+          g.position.set(o.x, o.y ?? 0, o.z);
+          w.holder.rotation.y = o.heading;
+          w.doll.userData.stride?.(w.walked, o.speed > 0.05 ? 1 : 0);
+        }
+        for (const [id, w] of othersShown) if (!here.has(id)) { w.hinge.group.visible = false; othersShown.delete(id); }
+      };
+
       if (!H.flags.TEST) startLife(H, creatures);
       createFootsteps(H, game, () => soundOn);
       H.placeHook = (x, z) => game.place(x, z); // __papercraft.place (reviews, captures) moves the game's walker
@@ -137,8 +166,9 @@ export function createPapercraftStyle(game) {
       H.beforeStep((t, dt) => {
         step(dt);
         const h = game.state.hero;
-        H.drive({ x: h.x, z: h.z, heading: h.heading, maxSpeed: h.maxSpeed });
+        H.drive({ x: h.x, z: h.z, y: h.y, heading: h.heading, maxSpeed: h.maxSpeed });
       });
+      H.onStep((t, dt) => { drawOthers(dt); });
       H.onStep(() => {
         for (const { r, hinge } of riders) {
           const g = hinge.group;

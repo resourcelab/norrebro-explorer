@@ -19,5 +19,12 @@ export const HOME_PLACES = [
   { id: 'meyers', name: 'Ved Meyers Bageri', en: 'by the Meyers bakery', kind: 'bakery', lonLat: [12.545041, 55.691848] },
   { id: 'andersen', name: 'Ved Andersen & Maillard', en: 'by the Andersen & Maillard bakery', kind: 'bakery', lonLat: [12.554894, 55.69044] },
   { id: 'legepladsen', name: 'Ved den store legeplads', en: 'by the big playground', kind: 'playground', lonLat: [12.55358, 55.692601] },
+  // down Nørrebrogade to the lakes
+  { id: 'blaagaards-plads', name: 'På Blågårds Plads', en: 'on Blågårds Plads', kind: 'park', lonLat: [12.557256, 55.686552] },
+  { id: 'sankt-hans-torv', name: 'På Sankt Hans Torv', en: 'on Sankt Hans Torv', kind: 'park', lonLat: [12.560682, 55.690793] },
+  { id: 'dronning-louises-bro', name: 'På Dronning Louises Bro', en: 'on Dronning Louises Bro, by the lakes', kind: 'park', lonLat: [12.564054, 55.686533] },
+  { id: 'blaagaards-bibliotek', name: 'Ved Blågårdens Bibliotek', en: 'by the Blågården library', kind: 'school', lonLat: [12.557144, 55.686027] },
+  { id: 'korsgadehallen', name: 'Ved Korsgadehallen', en: 'by the Korsgade sports hall', kind: 'playground', lonLat: [12.555747, 55.685351] },
+  { id: 'wesselsgade', name: 'Ved legepladsen i Wesselsgade', en: 'by the Wesselsgade playground', kind: 'playground', lonLat: [12.559503, 55.68591] },
   { id: 'kirkegaarden', name: 'Ved Assistens Kirkegårds port', en: 'by the cemetery gate', kind: 'park', lonLat: [12.552744, 55.688809] },
 ];

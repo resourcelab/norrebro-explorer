@@ -27,10 +27,10 @@ const owns = ({ rect }, x, z) => x >= rect.x0 && x < rect.x1 && z >= rect.z0 && 
 const inReach = ({ reach }, x, z) => x >= reach.x0 && x <= reach.x1 && z >= reach.z0 && z <= reach.z1;
 
 /**
- * Free ground outside the sites: within the tile's reach, in the play area, not in a building (with margin r), clear
+ * Free ground outside the sites: within the tile's reach, in the play area, not in a building (with margin r) nor water, clear
  * of site walls. Outside its reach a tile can't see the ground, so nothing is put there.
  */
-export const freeGround = (t, x, z, r = 0.6) => inReach(t.tile, x, z) && t.inRegion(x, z) && !siteAt(x, z) && !t.tile.index.buildingAt(x, z, r) && siteEdgeDistance(x, z) > 1.2;
+export const freeGround = (t, x, z, r = 0.6) => inReach(t.tile, x, z) && t.inRegion(x, z) && !siteAt(x, z) && !t.tile.index.buildingAt(x, z, r) && !t.tile.index.inWater(x, z) && siteEdgeDistance(x, z) > 1.2;
 
 /**
  * The street and park trees where they stand, each its own species and size (Copenhagen's register, else

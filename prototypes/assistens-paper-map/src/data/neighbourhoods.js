@@ -9,10 +9,11 @@
 export const NEIGHBOURHOODS = {
   assistens: {
     id: 'assistens',
-    name: 'Omkring Assistens Kirkegård',
-    en: 'Around Assistens Cemetery',
-    // Assistens Kirkegård and the streets, blocks and parks round it, about 820 × 830 m
-    playArea: { x0: 138, z0: 213, x1: 958, z1: 1043 },
+    name: 'Indre Nørrebro',
+    en: 'Inner Nørrebro',
+    // Assistens Kirkegård and the streets round it, south-east down Nørrebrogade to the lakes (Peblinge Sø, Sortedams
+    // Sø, Dronning Louises Bro): Blågårds Plads, Ravnsborggade, Elmegade, Sankt Hans Torv. About 1390 × 1050 m
+    playArea: { x0: 138, z0: 213, x1: 1530, z1: 1265 },
     // the pavement on Kapelvej by the cemetery's chapel gate: a street, not inside the cemetery
     start: [759.2, 788.3],
     startName: { da: 'Kapelvej', en: 'Kapelvej' },

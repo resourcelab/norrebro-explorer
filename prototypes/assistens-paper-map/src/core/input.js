@@ -1,5 +1,5 @@
 /**
- * Input: the keyboard (arrows or WASD to walk, Shift to run, Z to switch zoom) turned into an intent the game reads
+ * Input: the keyboard (arrows or WASD to walk, Shift to run, Z to switch zoom, E or Space to have a go on a swing or slide) turned into an intent the game reads
  * each step: { x, z, run } with x east and z south. Physical keys (any layout); all released when the page loses focus.
  * Touch controls (ui/touch-pad.js) feed the same intent through setStick.
  */
@@ -8,7 +8,7 @@ const KEYS = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
 };
 
-export function createKeyboard({ onZoom } = {}) {
+export function createKeyboard({ onZoom, onAction } = {}) {
   const down = new Set();
   let run = false;
   let stick = { x: 0, z: 0, run: false }; // a thumb pad's push, already in world directions
@@ -16,6 +16,9 @@ export function createKeyboard({ onZoom } = {}) {
     run = e.shiftKey;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'KeyZ' && !e.repeat) onZoom?.();
+    // E, or Space (unless a button has the focus: Space presses it), but never while typing (the round's address field)
+    const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '');
+    if (!e.repeat && !typing && (e.code === 'KeyE' || (e.code === 'Space' && document.activeElement?.tagName !== 'BUTTON'))) { onAction?.(); e.preventDefault(); }
     if (!KEYS[e.code]) return;
     down.add(e.code);
     e.preventDefault();

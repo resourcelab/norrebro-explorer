@@ -42,6 +42,7 @@
  *   describeSite     a site's things (Assistens: the chapel, walls, graves...), planned once, then handed out to the
  *                    tiles they stand on
  *   describeLandmarks  churches, flags and fingerposts: always there, whatever is loaded
+ *   describePlayPins   a marker over every play place (core/map/play-places.js): play-pin { playKind, placeId, name }
  *
  * Sizes: a style draws each kind at its TOY.heights (config.js), times a thing's own `size` where it has one, so every
  * style keeps the same proportions.
@@ -208,5 +209,12 @@ export function describeLandmarks(landmarks, fingerposts) {
   for (const c of landmarks.churches) add('church', { x: c.centre[0], z: c.centre[1], name: c.name, pts: c.pts, tower: c.tower, shape: c.shape, always: true, landmarkId: c.id });
   for (const f of landmarks.flags) add('flag', { x: f.at[0], z: f.at[1], name: f.name, color: f.color, always: true });
   for (const p of fingerposts) add('fingerpost', { x: p.x, z: p.z, arms: p.arms, solid: SOLID.fingerpost });
+  return things;
+}
+
+/** A marker over each play place, where children play and learn. Not solid: it floats over the place, for finding it. */
+export function describePlayPins(places) {
+  const { things, add } = thingMaker(null, 'world');
+  for (const p of places) add('play-pin', { x: p.pin[0], z: p.pin[1], playKind: p.kind, placeId: p.id, name: p.name });
   return things;
 }

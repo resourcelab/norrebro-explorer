@@ -8,20 +8,27 @@
  *   await game.attach(createSomeStyle(game));          // loads the first tiles, builds the style, starts the loop
  *
  * game.state, updated every step:
- *   hero    { x, z, heading, speed, maxSpeed }  heading: radians, 0 faces south (+z), π/2 faces east
+ *   hero    { x, z, y, heading, speed, maxSpeed, mode }  heading: radians, 0 faces south (+z), π/2 faces east;
+ *                                              y: his feet off the ground (on a swing); mode: walk (MOVE_MODES)
  *   riders  [{ id, x, z, dx, dz }]             the cyclists
  *   zoom    'street' | 'neighbourhood' | 'map' (config.js ZOOMS)
  *   view    { yaw }                            the style's camera turn (degrees), for the compass
  *   place   { name, about, kind } | null        where you are (a notable grave, a landmark)
+ *   playPlace  the play place you are at (game.map.play), or null: a playground, a ball court, a library...
+ *   canPlay  { kind, name, verb, icon } when he stands by a swing or a slide he can have a go on (game.play())
+ *   activity { kind, name } while he is on one (core/activities.js), else null
  *   street  string | null                      the street you are on
  *   time    seconds since the start
  *   round   the find-your-way-home round, or null (core/round.js)
+ *   others  other players' walkers, [{ id, x, z, y, heading, speed, mode, activity, character, name }]: empty until a
+ *           shared game feeds them in (game.applyOther; core/players.js)
  *
  * game.things is every thing present now (it changes as tiles load and unload); game.map is the map for drawing
  * (see the end of this file); game.query answers a game mode's questions about the world (blocked, on a road, near a
  * crossing...). Hooks (onFrame, onZoom, map.onTiles) return a function that unsubscribes.
  */
-import { WALK, NEARBY, ZOOMS, ZOOM_ORDER, TILES, areaOf } from '../config.js';
+import { WALK, MOVE_MODES, NEARBY, ZOOMS, ZOOM_ORDER, TILES, areaOf } from '../config.js';
+import { ACTIVITIES, activityNear, startActivity, activityPose, activityExit } from './activities.js';
 import { openWorld } from './world/store.js';
 import { createSpatialIndex } from './world/index.js';
 import { boundsOf } from './map/math.js';
@@ -31,7 +38,8 @@ import { SITES, insideSite } from './sites/index.js';
 import { keepWayClear } from './plan/walkway.js';
 import { createKeepOut } from './plan/keep-out.js';
 import { createWayfinding } from './plan/wayfinding.js';
-import { describeTile, describeSite, describeLandmarks } from './world.js';
+import { describeTile, describeSite, describeLandmarks, describePlayPins } from './world.js';
+import { createPlayPlaces } from './map/play-places.js';
 import { onRoad, onCarriageway } from './plan/street.js';
 import { rng } from './random.js';
 import { createColliders } from './colliders.js';
@@ -40,8 +48,11 @@ import { createNearby } from './nearby.js';
 import { createTraffic } from './traffic.js';
 import { createPlaces } from './places.js';
 import { createKeyboard } from './input.js';
+import { snapshotOf, createOthers } from './players.js';
 
 const PLACES_EVERY = 0.2; // seconds between "where am I?" lookups
+// a crossing mapped at both kerbs, each end in its own tile, gets a light from each: the second within this is left out
+const LIGHT_TWIN = 1.2;
 
 /** Add fn to a hook list; returns the unsubscribe. Hooks are called from a copy, so one may unsubscribe while called. */
 function subscribe(list, fn) {
@@ -64,6 +75,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
   const overviewIndex = createSpatialIndex();
   for (const s of overview.streets) overviewIndex.add(s);
   for (const a of overview.areas) if (a.kind === 'water') overviewIndex.add(a);
+  // (play places look up their street, and keep their markers off roofs and water: core/map/play-places.js)
   for (const pts of overview.buildings) { const b = boundsOf(pts); overviewIndex.add({ type: 'building', pts, box: [b.x0, b.z0, b.x1, b.z1] }); }
 
   const landmarks = createLandmarks(overview, overviewIndex);
@@ -80,6 +92,8 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     for (const t of things) { if (!waiting.has(t.tile)) waiting.set(t.tile, []); waiting.get(t.tile).push(t); }
   }
   const always = describeLandmarks(landmarks, wayfinding.planFingerposts(landmarks.far, START));
+  const play = createPlayPlaces(overview, overviewIndex, inRegion);
+  const playPins = describePlayPins(play.list); // added with the landmarks, but near and far like any thing
   const notable = Object.values(sitePlans).flatMap((p) => p.notable ?? []);
 
   const mapBlocks = createWalkRules(store, inRegion);
@@ -88,7 +102,9 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
   const nearby = createNearby(NEARBY);
   const traffic = createTraffic(wayfinding.planCycleRoutes(), rng(5));
   const places = createPlaces(notable, landmarks.named, store.index);
-  const state = { hero: mover.state, riders: traffic.riders, zoom: ZOOM_ORDER[0], view: { yaw: 0 }, place: null, street: null, time: 0, round: null };
+  const state = { hero: mover.state, riders: traffic.riders, zoom: ZOOM_ORDER[0], view: { yaw: 0 }, place: null, playPlace: null, canPlay: null, activity: null, street: null, time: 0, round: null, others: [] };
+  const others = createOthers();
+  let doing = null; // the running activity (core/activities.js): state.activity is what overlays and styles see
   const frameHooks = [];
   const zoomHooks = [];
   const tileHooks = [];
@@ -148,7 +164,8 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       // what already stands round it: the site's things, the tiles attached just before, live things across its edge
       const near = [...site, ...added, ...[...live.values()].filter((o) => o.solid && edgeNear(tile, o))];
       const checkCrowding = site.length > 0;
-      const kept = things.filter((t) => !givesWay(t, tile) && !((checkCrowding || edgeNear(tile, t)) && crowds(t, near)));
+      const kept = things.filter((t) => !givesWay(t, tile) && !((checkCrowding || edgeNear(tile, t)) && crowds(t, near))
+        && !(t.kind === 'traffic-light' && near.some((o) => o.kind === 'traffic-light' && Math.hypot(o.x - t.x, o.z - t.z) < LIGHT_TWIN)));
       // ...and the sidewalks stay open where its things meet a neighbour's or a site's (core/plan/walkway.js)
       const own = keepWayClear({ tile, inRegion }, kept, near.filter((o) => o.solid));
       tile.things = [...own, ...site];
@@ -174,6 +191,21 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     if (!wanted.length || loading) return loading ?? Promise.resolve();
     loading = store.load(wanted).then(attachTiles).finally(() => { loading = null; });
     return loading;
+  }
+
+  /** One step on a swing or a slide: the pose comes from the activity; an arrow key walks him off a swing. */
+  let offered = null; // the kit he was last offered: { kind, thing }
+  function stepActivity(dt, intent) {
+    doing.t += dt;
+    const walkOff = doing.kind === 'swing' && doing.t > 0.6 && (intent.x || intent.z);
+    const p = activityPose(doing);
+    if (!p.done && !walkOff) { mover.pose(p, dt); return; }
+    const [ex, ez] = activityExit(doing);
+    const [fx, fz] = doing.from;
+    if (colliders.blocked(ex, ez)) mover.place(fx, fz, p.heading); else mover.place(ex, ez, p.heading);
+    doing = null;
+    state.activity = null;
+    sincePlaces = Infinity;
   }
 
   /** The loaded tile under (x, z), or undefined. */
@@ -206,12 +238,14 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     settings: { walk: WALK, nearby: NEARBY, zooms: ZOOMS, zoomOrder: ZOOM_ORDER, start: START, home: area.home, area: area.id, tiles: TILES },
     /** Set by a round (core/round.js): asked before a zoom the player wants; false keeps the zoom where it is. */
     zoomGuard: null,
-    input: input ?? createKeyboard({ onZoom: () => game.toggleZoom() }),
+    input: input ?? createKeyboard({ onZoom: () => game.toggleZoom(), onAction: () => game.play() }),
 
     /** One step of the game (the style's loop calls it every frame, before drawing). */
     step(dt) {
       state.time += dt;
-      mover.step(dt, game.input.read(), colliders.blocked);
+      const intent = game.input.read();
+      if (doing) stepActivity(dt, intent);
+      else mover.step(dt, intent, colliders.blocked);
       traffic.step(dt);
       sinceTiles += dt;
       if (sinceTiles >= TILES.checkEvery) { sinceTiles = 0; stream(state.hero.x, state.hero.z); }
@@ -222,13 +256,44 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
         sincePlaces = 0;
         state.place = places.placeAt(state.hero.x, state.hero.z);
         state.street = places.streetAt(state.hero.x, state.hero.z);
+        state.playPlace = play.at(state.hero.x, state.hero.z);
+        const kit = doing ? null : activityNear(game.things, state.hero.x, state.hero.z);
+        offered = kit;
+        state.canPlay = kit ? { kind: kit.kind, name: ACTIVITIES[kit.kind].name, verb: ACTIVITIES[kit.kind].verb, icon: ACTIVITIES[kit.kind].icon } : null;
       }
+      state.others = others.list(state.time);
       for (const fn of [...frameHooks]) fn(state, dt);
+    },
+
+    /** Your walker's pose, for a shared game to send to the others (plain JSON: core/players.js). */
+    snapshot: (name = null) => snapshotOf(state, game.character ?? 'local', name),
+    /** Another player's pose, from a shared game: they appear in state.others. Returns false if it isn't a snapshot. */
+    applyOther: (id, snapshot) => others.apply(id, snapshot, state.time),
+    /** Another player left. */
+    removeOther: (id) => others.remove(id),
+
+    /** Have a go on the swing or slide he stands by (state.canPlay). Returns true if he started. */
+    play() {
+      if (doing || !offered) return false;
+      doing = startActivity(offered.kind, offered.thing, state.hero, WALK.heroHeight);
+      state.activity = { kind: doing.kind, name: ACTIVITIES[doing.kind].name };
+      state.canPlay = null;
+      offered = null;
+      return true;
+    },
+
+    /** Get about another way: an id in config.js MOVE_MODES (only 'walk' so far; a bicycle later). Returns true if known. */
+    setMode(id) {
+      if (!MOVE_MODES[id]) return false;
+      mover.setMode(id, MOVE_MODES[id]);
+      return true;
     },
 
     /** Put the walker at (x, z) if he may stand there (tiles there must be loaded: see goTo). Returns true if he moved. */
     place(x, z) {
       if (colliders.blocked(x, z)) return false;
+      doing = null;
+      state.activity = null;
       mover.place(x, z);
       nearby.poke();
       sincePlaces = Infinity;
@@ -253,6 +318,8 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
 
     /** Back to the start. */
     reset() {
+      doing = null;
+      state.activity = null;
       mover.place(START[0], START[1], 0);
       game.input.clear();
       nearby.poke();
@@ -288,7 +355,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       for (const k of s.pins ? store.keysIn(s.pins) : []) pinned.add(k);
       const first = [...new Set([...pinned, ...store.keysWithin(START[0], START[1], TILES.load)])];
       attachTiles(await store.load(first));
-      addThings(always);
+      addThings([...always, ...playPins]);
       const { came } = nearby.check(state.hero.x, state.hero.z);
       style.build(new Set(came));
       style.start((dt) => game.step(dt));
@@ -306,6 +373,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
      *   sites           [{ id, name, ground: { outline, paths, chapel, chapelCentre } }]
      *   sitePlans       site id -> its plan (positions of plots, trees...: for decorating the ground)
      *   landmarks       { churches, flags, far, named }
+     *   play            the play places: [{ id, kind, name: [da, en], note, x, z, pin, pts, range }] (core/map/play-places.js)
      *   blocks(x, z)    the map's own "can't stand here" (no things): for critters and the like
      */
     map: {
@@ -318,6 +386,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       sites: SITES,
       sitePlans,
       landmarks,
+      play: play.list,
       blocks: mapBlocks,
       /** Tests and tools only: the tile store and its index (core/world/store.js). Game modes use game.query. */
       store,

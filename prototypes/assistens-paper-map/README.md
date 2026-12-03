@@ -4,13 +4,15 @@ A walkable pop-up paper diorama of Assistens Kirkegård (Nørrebro, Copenhagen) 
 pieces fold up from a printed ground, seen through a tilt-shift lens. Walk the paths, and stop by a notable grave
 (H.C. Andersen, Kierkegaard, Niels Bohr, Natasja…) to see who rests there. You start in the street, on the pavement
 of Kapelvej by the cemetery's chapel gate, and walk the streets round the walls (Nørrebrogade, Jagtvej, Kapelvej,
-Hans Tavsens Park and the playgrounds) or in through the gates, with a street sign naming the street you are on.
+Hans Tavsens Park and the playgrounds) or in through the gates, with a street sign naming the street you are on. The
+play area is Indre Nørrebro, about 1.4 × 1 km: from Assistens and Nørrebrogade east past Blågårds Plads, Ravnsborggade,
+Elmegade and Sankt Hans Torv, and south down to the lakes (Peblinge Sø and Sortedams Sø, with Dronning Louises Bro).
 
 - **Play it online:** [resourcelab.github.io/norrebro-explorer/](https://resourcelab.github.io/norrebro-explorer/), published from `main`.
 - **Offline:** [the single-file version](https://resourcelab.github.io/norrebro-explorer/assistens-kirkegaard-paper-walk.html)
   (save it, then double-click it: the whole area baked in, no server needed). It is built, not committed: `npm run
   build` makes it in `dist/`, and GitHub Pages builds it with the site.
-- **Controls:** arrows / WASD walk · Shift run · Z (or the button) steps through the zooms: street, blocks, map ·
+- **Controls:** arrows / WASD walk · Shift run · E or Space (or the button) has a go on a swing or slide · Z (or the button) steps through the zooms: street, blocks, map ·
   click the minimap to switch too · drag to look around · click the scene to fold the world flat and back up.
 - **URL options:** `?style=flat` for the flat map style · `?mood=dusk` or `?mood=night` (papercraft) · `?zoom=map` opens
   on the map view · `?season=spring|summer|autumn|winter` draws that season · `?area=<id>` plays another neighbourhood (`src/data/neighbourhoods.js`; one so far) · `?capture`
@@ -77,6 +79,27 @@ still to win, a tip at the start, and *Du er næsten hjemme · Almost home* when
 - **Peek** shows the map for four seconds; the clock stops meanwhile.
 - The game logic is `src/core/round.js` (headless, tested in `tests/round.test.mjs`); the screens are `src/ui/round/`.
 
+## Places to play
+
+Everywhere in the play area where children play is marked and can be found (`src/core/map/play-places.js`, texts in
+`src/data/play-places.js`): about 50 places, from OpenStreetMap.
+
+- **What counts:** playgrounds, ball courts, skate parks, sports halls (Korsgadehallen), the library (Blågårdens
+  Bibliotek), culture houses (Kulturhus Støberiet) and parks. Swimming pools, sledding hills, outdoor gyms and
+  table-tennis tables are supported too; the map has none of them in Indre Nørrebro yet, so another neighbourhood (or
+  `EXTRA_PLAY_PLACES` in the data) brings them in. A place mapped twice (a point inside its own outline, two courts
+  side by side) is one; an unnamed one is named after its street, *Legeplads ved Wesselsgade*, so finding it teaches
+  the street too.
+- **Marked:** a round sign in the kind's colour with a pictogram (a slide, a ball, a book…) stands just inside each
+  place's edge on its street side, like a sign at its gate; the minimap shows each as a coloured badge, ringed gold
+  once found.
+- **Found:** walk into one and a card says what it is, what you do there, and a *Vidste du? · Did you know?* (Danish
+  first, English with the button). Come back and only its name shows. The badge (🏅 3 / 50) opens the list, kind by
+  kind. Finds are kept on this device. During a round the card is small and goes by itself.
+- **Have a go:** by a swing or a slide the game offers it (*Gyng! · Rutsj ned!*, E, Space or the button): he swings
+  higher and higher on the seat, or climbs the ladder, crosses the deck and slides down, then steps off. The motion
+  is the game's (`src/core/activities.js`, along the kit's anchor points), so every style shows it the same way.
+
 ## Finding your way
 
 The settings live in `src/config.js` (`TOY`, `WALK`, `ZOOMS`, `NEARBY`), so they are easy to tune; each style's own
@@ -117,7 +140,8 @@ look (colours, camera, lens) lives in its `settings.js`.
   stepped gables to the street, two roof lanterns. Red brick and red tile throughout (Brorsons' wall and tower-roof
   colours are this game's reading). **Heights are estimates**, drawn 1.3× life so you can steer by them. A test checks
   every shape against its footprint (`tests/shapes.test.mjs`). Flags mark Nørrebros Runddel, Folkets Park and Hans
-  Tavsens Park. Fingerposts point to the lakes and Superkilen, beyond the walkable area, with the distance.
+  Tavsens Park, Blågårds Plads, Sankt Hans Torv and Dronning Louises Bro between the lakes. Fingerposts point to
+  Superkilen, beyond the walkable area, with the distance.
 - **Schools:** every building mapped as a school or kindergarten, or standing in a school's or kindergarten's grounds,
   has its look: Copenhagen's municipal school of the 1880s–1900s for schools (red brick, tall paired windows in white
   frames, light floor bands, a dark plinth, a slate roof, four tall floors unless mapped, the school's name on its
@@ -127,7 +151,7 @@ look (colours, camera, lens) lives in its `settings.js`.
 - **Street names:** printed along every named street (repeated along long ones), on corner signs where named streets
   meet, and on the sign in the bottom-left corner for the street you are on.
 - **Minimap** (bottom right; top right on a narrow screen): north up, about 600 m across, "you are here" arrow, home (the
-  round's home during a walk, otherwise the start), landmarks, arrows on the rim to the lakes and Superkilen, the edge of the walkable area dashed,
+  round's home during a walk, otherwise the start), landmarks, the play places, an arrow on the rim to Superkilen, the edge of the walkable area dashed,
   and a compass (N Ø S V) turned the way the 3D view is turned.
 - **Three zooms:** the street (~70 m across, 46° down: the shop signs read), the blocks round you (~185 m) and a map
   view (~475 m across, 72° down, less blur).
@@ -139,7 +163,7 @@ look (colours, camera, lens) lives in its `settings.js`.
   and those more than ~520 m away are dropped, with everything on them. The flat style streams this way now; papercraft
   still loads the whole play area up front, because its ground is printed as one sheet.
 
-Status: v0.7 (playgrounds, schools, pitches, crossings and street furniture placed from the map), 2026-11-28. The first slice of [Nørrebro Explorer](../../README.md).
+Status: v0.8 (Indre Nørrebro down to the lakes, play places to find, swings and slides to have a go on), 2026-12-02. The first slice of [Nørrebro Explorer](../../README.md).
 
 ![Nørrebrogade side](docs/2026-11-24-norrebrogade-side.png)
 ![Hans Tavsens Park](docs/2026-11-24-hans-tavsens-park.png)
@@ -214,7 +238,8 @@ swap things in and out.
 - **Sites.** A place with a hand-kept plan in more detail than the tiles, laid over them: today only Assistens
   Kirkegård (`core/sites/assistens/`: walls with gates, path kinds, notable graves, the chapel). Most of Nørrebro needs
   no site; the tiles are enough.
-- **Always there.** Churches, flags and fingerposts are made from the overview, so they stand whatever is loaded.
+- **Always there.** Churches, flags, fingerposts and the play places' signs are made from the overview, so they stand
+  whatever is loaded.
 
 ```
 src/
@@ -228,12 +253,13 @@ src/
 │   ├── places.js            what to call shops and other places, by type (Danish · English)
 │   ├── neighbourhoods.js    each neighbourhood's play area and start (metres); ?area=<id>
 │   ├── home-places.js       the places a child can pick as home in Find vej hjem
+│   ├── play-places.js       the kinds of places to play (names, what you do there, did you know, icon, colour)
 │   └── notable-graves.js    who rests where (label text)
 ├── core/                    the game: no graphics, no style
 │   ├── geo.js               the world frame: longitude/latitude ↔ metres ↔ units (the only place that projects)
 │   ├── world/               tiles: store (load, unload), features (packed data → units), spatial index, loaders
 │   ├── map/                 math, sides (offset lines, bands along a street), convex parts of footprints, landmarks,
-│   │                        the walk rules
+│   │                        the walk rules, play-places (where children play, from the overview)
 │   ├── plan/                where things stand (seeded), per tile: neighbourhood (trees, playgrounds, corner signs),
 │   │                        play (equipment, schoolyards, pitches), barriers (every mapped fence, hedge and wall),
 │   │                        street (furniture, crossings), parking, shops, walkway (keeps sidewalks and cycle
@@ -245,7 +271,10 @@ src/
 │   ├── game.js              the game: world, streaming, step and state, attach(style), game.map for drawing,
 │   │                        game.query for game modes; hooks (onFrame, onZoom, map.onTiles) return an unsubscribe
 │   ├── input.js             keyboard → intent (and a scripted input for tests)
-│   ├── movement.js          walking: acceleration, turning, sliding along walls
+│   ├── movement.js          walking: acceleration, turning, sliding along walls; the ways of getting about (MOVE_MODES)
+│   ├── activities.js        swings and slides: what is offered where, the motion along the kit's anchor points
+│   ├── players.js           your pose as a snapshot, other players' poses (the seam for a shared game)
+│   ├── finds.js             the play places a player has found
 │   ├── colliders.js         collision: the map's rules plus solid things (round ones, and runs: fences, walls)
 │   ├── round.js             Find vej hjem: homes, levels, the walk, peeks, arrows, stars (asks only game.query)
 │   ├── address.js           addresses typed the way children type, found on the map
@@ -266,7 +295,8 @@ src/
 │   └── flat/                the flat top-down map (2D canvas): index (the style), painter (canvas and projection),
 │                            ground, things, labels, walker, colours
 ├── ui/                      overlays for every style: minimap + compass + home, place label, street sign, zoom
-│   │                        button, sound button, language button, walking pad; each attach returns detach()
+│   │                        button, sound button, language button, walking pad, play places (the find card, the
+│   │                        badge and list), the have-a-go button; each attach returns detach()
 │   └── round/               Find vej hjem's screens: intro, setup, hud, finish, rules, saved choice
 └── workbench/               the asset workbench: every paper piece on its own (catalogue, layout, 3D bench, prints)
 world/                       the packed world (generated by npm run pack-world, not committed)
@@ -277,6 +307,9 @@ tests/
 ├── wayfinding.test.mjs      landmarks, corner signs, fingerposts, cyclists, wider streets, the overview
 ├── shops.test.mjs           shopfronts on street facades, not overlapping; "where am I" names the shop; toy scale
 ├── styles.test.mjs          every style draws every kind (or falls back by category); the styles index
+├── style-contract.test.mjs  every style has the interface, imports only what a style may, writes only view.yaw
+├── play.test.mjs            play places (kinds, names, markers at the gate), finding one, swings and slides
+├── players.test.mjs         snapshots and other players: plain, checked, dropped when quiet
 ├── placement.test.mjs       nothing in a building, on a road, in water or on another thing; kit by size and sport
 ├── walkway.test.mjs         sidewalks and cycle tracks exist, nothing closes them, every sidewalk can be reached
 ├── round.test.mjs           Find vej hjem: homes, addresses (not kept), walks, peeks (the clock stops), arrows, stars;

@@ -556,7 +556,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
         if (!p) { sync(); pose(dt); return; }
         SPEED = p.maxSpeed ?? SPEED0;
         const x0 = heroPos.x, z0 = heroPos.z;
-        heroPos.set(p.x, 0, p.z);
+        heroPos.set(p.x, p.y ?? 0, p.z);                       // y: off the ground (on a swing, up a slide)
         d = Math.hypot(heroPos.x - x0, heroPos.z - z0);
         if (dt > 0) vel.set((heroPos.x - x0) / dt, 0, (heroPos.z - z0) / dt);
         sp = Math.hypot(vel.x, vel.z);

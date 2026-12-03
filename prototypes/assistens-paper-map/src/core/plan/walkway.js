@@ -17,9 +17,10 @@ import { BUILDING_CLEARANCE } from '../map/walk.js';
 import { siteBlocks } from '../sites/index.js';
 
 const GAP = WALK.radius * 2 + 0.06; // units: the narrowest gap he walks through
-const MOVABLE = new Set(['corner-sign', 'traffic-light', 'bus-stop', 'bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap']);
-// signs, lights and bus stops are how a child finds the way: they are moved, never left out
-const DROPPABLE = new Set(['bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap']);
+const MOVABLE = new Set(['corner-sign', 'traffic-light', 'bus-stop', 'bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap', 'playground', 'sport-kit']);
+// signs, lights and bus stops are how a child finds the way: they are moved, and left out only when nowhere along the
+// kerb leaves the way open; playground and sports kit that a mapped playground puts on the pavement is left out
+const DROPPABLE = new Set(['bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap', 'playground', 'sport-kit']);
 // small things give way first; what is how a child finds the way, last
 const ORDER = ['bin', 'bike-rack', 'tap', 'lamp', 'picnic-table', 'bench', 'bus-stop', 'corner-sign', 'traffic-light', 'tree'];
 /** What moves to the kerb's edge of the sidewalk when it closes the sidewalk. */
@@ -116,6 +117,7 @@ export function keepWayClear(t, things, fixed = []) {
                 [o.x, o.z] = spot;
                 if (open()) break;
               }
+              if (!open() && o.kind === 'traffic-light') { [o.x, o.z] = was; dropped.add(o); } // its crossing still shows
             } else if (DROPPABLE.has(o.kind)) dropped.add(o);
             if (open()) break;
           }

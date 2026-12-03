@@ -51,7 +51,7 @@ test('addresses: typed the way children type, found on the map; streets beyond i
   assert.equal((await book.find('HANS TAVSENS GADE 4')).label, a.label);
   assert.ok((await book.suggest('hans tav')).every((h) => h.street === 'Hans Tavsens Gade'));
   assert.equal((await book.find('Hans Tavsens Gade 999')).street, 'Hans Tavsens Gade', 'an unknown number: the nearest one');
-  assert.deepEqual(await book.find('Blågårdsgade 1'), { outside: true }, 'east of the play area');
+  assert.deepEqual(await book.find('Thorupsgade 1'), { outside: true }, 'south of the play area');
   assert.equal(await book.find('Ingenvej 1'), null);
 });
 

@@ -31,7 +31,7 @@ Then update the commit in this file and in `README.md`, and run `npm test` and a
 | Change | Why |
 |---|---|
 | `createHarness({ walkSpeed, runFactor })`; Shift runs | the game's walking speed in units/s, and running |
-| `createHarness({ drive: true })`, `H.beforeStep(fn)`, `H.drive(pose)`, `H.placeHook` | the game moves and collides the walker (core/); the harness only animates and frames him. `beforeStep` hooks run before the harness's own step |
+| `createHarness({ drive: true })`, `H.beforeStep(fn)`, `H.drive(pose)`, `H.placeHook` | the game moves and collides the walker (core/); the harness only animates and frames him. `pose.y` lifts him off the ground (a swing, a slide: core/activities.js). `beforeStep` hooks run before the harness's own step |
 | a driven hero takes no keys | the game reads the input (core/input.js) |
 | `H.post` | the zooms retune the lens (haze, blur) |
 | `H.sound` | the game plays its own footsteps through the same sound engine |

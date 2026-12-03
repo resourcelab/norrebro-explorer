@@ -20,12 +20,15 @@ test('every landmark church and flag is inside the walkable area', () => {
   assert.ok(!ofKind('block').some((b) => churches.some((c) => c.building === b.buildingId)));
 });
 
-test('the far places lie beyond the walkable area, in the right direction', () => {
-  const lakes = far.find((f) => f.id === 'lakes').pointFrom(...START);
+test('the far places lie beyond the walkable area, in the right direction; the lakes are in it', () => {
   const superkilen = far.find((f) => f.id === 'superkilen').pointFrom(...START);
-  assert.ok(!inRegion(lakes) && !inRegion(superkilen));
-  assert.ok(lakes[0] > START[0] && lakes[1] > START[1], 'the lakes are south-east');
+  assert.ok(!inRegion(superkilen));
   assert.ok(superkilen[1] < START[1], 'Superkilen is north');
+  const bridge = flags.find((f) => f.id === 'lakes');
+  assert.ok(inRegion(bridge.at), 'Dronning Louises Bro is in the play area');
+  assert.ok(bridge.at[0] > START[0] && bridge.at[1] > START[1], 'the lakes are south-east');
+  const lakes = game.map.overview.areas.filter((a) => a.kind === 'water' && /Peblinge|Sortedams/.test(a.name ?? ''));
+  assert.equal(lakes.length, 2, 'both lakes are on the map');
 });
 
 test('corner signs stand on the pavement, never in a building', () => {

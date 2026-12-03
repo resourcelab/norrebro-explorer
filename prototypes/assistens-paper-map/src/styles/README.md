@@ -19,8 +19,12 @@ with `?style=<name>` and compare them on the same Nørrebro.
 Draw any kind you don't know by its `category` (every thing has one: building, landmark, barrier, tree, monument,
 prop, animal, sign, place), so a new kind never breaks your style, it only looks plainer until you learn it.
 
-Use only what the game hands you (`game.map` for the ground, `game.things` for what stands on it). Don't import another
-style, and don't reach into `src/core/` for map data: it comes and goes with the tiles.
+Use only what the game hands you (`game.map` for the ground, `game.things` for what stands on it, `game.state` for
+who is where). Don't import another style, and don't reach into `src/core/` for map data: it comes and goes with the
+tiles. `tests/style-contract.test.mjs` holds every style to this: the interface below, imports only from `config.js`,
+`season.js`, `data/`, the pure geometry helpers (`core/map/math.js`, `convex.js`, `sides.js`), `core/trees.js` and
+`core/surface.js` (plus its own libraries), and no writes to `game.state` but `view.yaw`. That is what lets the game
+change its look (papercraft today) without touching the game.
 
 ## The interface
 
@@ -71,14 +75,24 @@ export function createMyStyle(game) {
 
 - `game.things`: the things present now, as plain data (`src/core/world.js` lists every kind and its fields). Each
   thing is `{ id, kind, x, z, tile, ... }`: a `tree` has `species` and `size`, a `block` its footprint `pts` and
-  `levels`, a `church` its footprint and `tower`, a `corner-sign` its `names`, and so on. Coordinates are world units
+  `levels`, a `church` its footprint and `tower`, a `corner-sign` its `names`, a `play-pin` (a play place's sign) its
+  `playKind` and `name` (colours and icons in `data/play-places.js`), and so on. Swings and slides (`playground` things
+  with `equipment` `swings`, `basketswing`, `slide`) are drawn to the anchor points in `core/activities.js`
+  (`KIT_ANCHORS`: the seats, the ladder, the deck, the chute's end), so the walker sits on your seat and comes down
+  your chute. Coordinates are world units
   (1 unit = 5 m) in the world frame (`src/core/geo.js`), x east and z south. Things marked `always` are landmarks:
   keep them visible at any distance. The list changes as tiles load and unload (`add`, `remove`).
 - `game.state`, updated every step:
-  - `hero`: `{ x, z, heading, speed, maxSpeed }`. Heading is in radians; 0 faces south (+z) and π/2 faces east.
+  - `hero`: `{ x, z, y, heading, speed, maxSpeed, mode }`. Heading is in radians; 0 faces south (+z) and π/2 faces
+    east. `y` is how high his feet are (on a swing, up a slide's ladder; 0 when he walks): lift him by it. `mode` is how
+    he gets about (`'walk'`; a bicycle will be `'bike'`: draw him on one).
+  - `activity`: `{ kind: 'swing' | 'slide', name }` while he is on one, else null. The pose is already in `hero`.
+  - `others`: other players in a shared game, `[{ id, x, z, y, heading, speed, mode, activity, character, name }]`:
+    draw each like the walker, as their character (empty in a game on your own).
   - `riders`: the cyclists, `[{ id, x, z, dx, dz }]`.
   - `zoom`: `'street'`, `'neighbourhood'` or `'map'`.
-  - `place` and `street`: where the walker is.
+  - `place` and `street`: where the walker is; `playPlace`: the play place he is in; `canPlay`: the swing or slide he
+    stands by.
 - `game.map`, for drawing the ground (read-only, units):
   - `region` (the play area) and `bounds` (the whole imported area)
   - `overview`: `{ streets, areas, buildings }` for the whole area, simplified: far views, map views, minimaps
@@ -96,7 +110,7 @@ export function createMyStyle(game) {
 
 ### What the game does for you
 
-Input (keyboard: arrows or WASD, Shift to run, Z to zoom), walking and collision, the cyclists, near and far, loading
+Input (keyboard: arrows or WASD, Shift to run, Z to zoom, E or Space to have a go), walking and collision, swings and slides, the cyclists, near and far, loading
 and dropping tiles as the walker moves, and the place and street lookups. The overlays in `src/ui/` (minimap, compass, home marker, place label, street sign, zoom
 button) read `game.state` and sit on top of any style.
 

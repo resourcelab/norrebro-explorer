@@ -110,6 +110,7 @@ export function createFlatStyle(game) {
     for (const t of game.things) if (near.has(t.id) || t.always) drawThing(p, t);
     drawStreetNames(p, labels);
     for (const r of game.state.riders) drawRider(p, r);
+    for (const o of game.state.others) drawHero(p, o, characterById(o.character).colour); // other players (core/players.js)
     drawHero(p, game.state.hero, characterById(game.character).colour);
   }
 
