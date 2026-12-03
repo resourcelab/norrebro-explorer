@@ -5,7 +5,7 @@
  *
  * Each entry: { group, name, src, make(ctx, x, z) -> hinge | hinge[] | null, print?() -> [pts, paint] }; print, for a
  * piece drawn as one card, gives its artwork for the flat print sheet (?prints). ctx = { H, popup, piece(thing), tree,
- * car, cyclist }: piece(thing) runs the game's own maker (world/build.js) for a made-up thing at (x, z).
+ * car, cyclist, bike }: piece(thing) runs the game's own maker (world/build.js) for a made-up thing at (x, z).
  */
 import { SPECIES } from '../core/trees.js';
 import { placedShape } from '../core/map/shapes.js';
@@ -26,6 +26,7 @@ const footprint = (x, z, w, d) => [[x - w / 2, z], [x + w / 2, z], [x + w / 2, z
 export const GROUPS = [
   { id: 'people', title: 'Who you walk as' },
   { id: 'walker', title: 'The cyclists' },
+  { id: 'bikes', title: 'Bikes to ride: walk up to one and press E' },
   { id: 'trees', title: 'Trees (one per species; the game prints five variants of each)' },
   { id: 'street', title: 'Street furniture' },
   { id: 'signs', title: 'Signs' },
@@ -42,6 +43,9 @@ export const CATALOGUE = [
   ...CHARACTERS.map((ch) => ({ group: 'people', id: ch.id, name: ch.en.toLowerCase(), src: `${P}walker.js (LOOKS.${ch.id}) + data/characters.js`, make: (c, x, z) => c.person(ch.id, x, z) })),
   // the walker (the chosen character) stands at the start (bench3d.js): he is the hero, so he can walk among the pieces
   ...[3, 4, 5, 6, 7, 8, 9, 10].map((k) => ({ group: 'walker', name: `cyclist ${k - 2}`, src: `${P}street.js (cyclist)`, make: (c, x, z) => c.cyclist(k, x, z), print: () => cyclist(k) })),
+
+  { group: 'bikes', name: 'bicycle', src: `${P}bikes3d.js (MODELS.bike) + workbench/ride.js`, gap: 1.6, make: (c, x, z) => c.bike('bike', x, z) },
+  { group: 'bikes', name: 'Christiania bike', src: `${P}bikes3d.js (MODELS.christiania) + workbench/ride.js`, gap: 2.4, make: (c, x, z) => c.bike('christiania', x, z) },
 
   ...Object.keys(SPECIES).map((s) => ({ group: 'trees', name: s, src: `${P}trees.js (LOOK, SHAPE) + core/trees.js`, gap: 1.6, make: (c, x, z) => c.tree(s, x, z) })),
 

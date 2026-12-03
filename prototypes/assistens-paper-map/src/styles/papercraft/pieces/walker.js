@@ -279,6 +279,7 @@ export function createWalker(H, id = 'local') {
     return A * (2 * e - 1);
   };
   const carrySwing = c.carry === 'stick' || c.carry === 'tote' ? 0.25 : c.carry === 'handbag' ? 0.4 : 0.7;
+  g.userData.limbs = { legs, arms, body, size: who.size }; // for poses other than walking (riding a bike: workbench/ride.js)
   g.userData.stride = (walked, gait) => {
     const ph = (walked / stepLen) * Math.PI;
     const l0 = legAngle(ph, gait);

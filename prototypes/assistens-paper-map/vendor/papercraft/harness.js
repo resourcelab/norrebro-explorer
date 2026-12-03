@@ -345,7 +345,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
   const glowing = (group) => { glowers.push(group); group.traverse((o) => o.userData.setGlow?.(0.35)); };
 
   const H = { THREE, P2, flags, renderer, scene, camera, paper, view, target, walk, hinges, spots, bounds, heroHeight, groundAt, stack, dome,
-    printGround, popup, printed, cardOpts, inFrame, inReach, walkArea, sharpAt, lamp, glowing, hero: null, heroStride: null, stepHooks: [], onStep: (fn) => H.stepHooks.push(fn), beforeStepHooks: [], beforeStep: (fn) => H.beforeStepHooks.push(fn), drive: (pose) => { H.driven = pose; }, driven: null, placeHook: null, restartHooks: [], onRestart: (fn) => H.restartHooks.push(fn), heroTurn: 'yaw', setHero: (h, { stride = null, turn = 'yaw' } = {}) => { H.hero = h; H.heroStride = stride; H.heroTurn = turn; }, start };
+    printGround, popup, printed, cardOpts, inFrame, inReach, walkArea, sharpAt, lamp, glowing, hero: null, heroStride: null, stepHooks: [], onStep: (fn) => H.stepHooks.push(fn), beforeStepHooks: [], beforeStep: (fn) => H.beforeStepHooks.push(fn), drive: (pose) => { H.driven = pose; }, driven: null, walkMove: (v, dx, dz) => walk.move(v, dx, dz), placeHook: null, restartHooks: [], onRestart: (fn) => H.restartHooks.push(fn), heroTurn: 'yaw', setHero: (h, { stride = null, turn = 'yaw' } = {}) => { H.hero = h; H.heroStride = stride; H.heroTurn = turn; }, start };
 
   // ---- start: light, lens, choreography, input, walking, the loop and the capture hook -------------------------------
   function start() {
@@ -551,7 +551,7 @@ export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, g
     };
     function walkStep(dt) {
       let d, sp;
-      if (drive) {                                            // local change: the game moved him; follow its pose
+      if (drive || H.driven) {                                // local change: the game moved him (or drives him for a while: a ride); follow its pose
         const p = H.driven;
         if (!p) { sync(); pose(dt); return; }
         SPEED = p.maxSpeed ?? SPEED0;

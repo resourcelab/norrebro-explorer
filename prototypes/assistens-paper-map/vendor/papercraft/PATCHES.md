@@ -33,6 +33,7 @@ Then update the commit in this file and in `README.md`, and run `npm test` and a
 | `createHarness({ walkSpeed, runFactor })`; Shift runs | the game's walking speed in units/s, and running |
 | `createHarness({ drive: true })`, `H.beforeStep(fn)`, `H.drive(pose)`, `H.placeHook` | the game moves and collides the walker (core/); the harness only animates and frames him. `pose.y` lifts him off the ground (a swing, a slide: core/activities.js). `beforeStep` hooks run before the harness's own step |
 | a driven hero takes no keys | the game reads the input (core/input.js) |
+| `H.drive(pose)` without `drive: true`; `H.walkMove(v, dx, dz)` | a walking hero can be driven for a while (riding a bike on the asset workbench, src/workbench/ride.js) and walks on his own again when `H.driven` is null; the ride moves through the same walk field the feet use |
 | `H.post` | the zooms retune the lens (haze, blur) |
 | `H.sound` | the game plays its own footsteps through the same sound engine |
 | `flags.QUIET_FOLDS` | no card flap sound as pieces rise and fall (pieces come and go as you walk) |

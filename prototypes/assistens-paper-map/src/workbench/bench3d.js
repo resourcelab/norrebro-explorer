@@ -1,6 +1,7 @@
 /**
  * The workbench in 3D: the shown pieces standing on a small printed sheet, made by the game's own code, under the
- * game's light and lens, with the walker among them for scale (WASD walks him; Z steps through the game's zooms).
+ * game's light and lens, with the walker among them for scale (WASD walks him; Z steps through the game's zooms; E gets
+ * him on and off a bike: ride.js).
  */
 import { createHarness } from 'papercraft/harness.js';
 import { PALETTE, LENS, scaleOf } from '../styles/papercraft/settings.js';
@@ -11,6 +12,8 @@ import { createTreePrints } from '../styles/papercraft/pieces/trees.js';
 import { createCarTemplates } from '../styles/papercraft/pieces/cars.js';
 import { createWalker } from '../styles/papercraft/pieces/walker.js';
 import { cyclist } from '../styles/papercraft/pieces/street.js';
+import { createBikes3d } from '../styles/papercraft/pieces/bikes3d.js';
+import { attachRide } from './ride.js';
 import { WALK, ZOOM_ORDER } from '../config.js';
 
 const LABEL_FONT = 'Georgia, serif';
@@ -55,7 +58,12 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   const person = single && first.e.group === 'people' ? first.e.id : null;
   const doll = createWalker(H, person ?? 'local');
   const at = person ? [first.x, first.z] : start;
-  H.setHero(ctx.popup(null, null, { node: doll, height: 3.1, x: at[0], z: at[1], sway: 0.2, scale: scaleOf('walker') }), { stride: doll.userData.stride });
+  // his popup holds a rig (the harness turns and tips it) with an inner group that leans with a bike he rides
+  const rig = new H.THREE.Group();
+  const inner = new H.THREE.Group();
+  rig.add(inner);
+  inner.add(doll);
+  H.setHero(ctx.popup(null, null, { node: rig, height: 3.1, x: at[0], z: at[1], sway: 0.2, scale: scaleOf('walker') }), { stride: doll.userData.stride });
   if (person) doll.rotation.y = 0; // facing +z: toward the camera
 
   spots.forEach((s, i) => {
@@ -66,6 +74,7 @@ export function showBench({ groups, spots, bounds }, { whole }) {
       console.error(`workbench: ${s.e.name} could not be made`, err);
     }
   });
+  if (!person) attachRide(H, { rig, inner, doll, scale: scaleOf('walker') }, ctx.bikes);
   H.start();
   return H;
 }
@@ -94,6 +103,8 @@ function makeContext(H) {
   const treeVariant = createTreePrints(H);
   const cars = createCarTemplates(H);
   const riders = new Map();
+  const bikeModels = createBikes3d(H);
+  const bikes = [];
   let n = 0;
   return {
     H,
@@ -118,6 +129,13 @@ function makeContext(H) {
       const doll = createWalker(H, id);
       doll.rotation.y = 0.5;
       return popup(null, null, { node: doll, height: 3.1, x, z, scale: scaleOf('walker') });
+    },
+    bikes,
+    bike(kind, x, z) { // a bike to ride (ride.js): its model in a popup at the walker's scale, parked a little turned
+      const model = bikeModels(kind);
+      const hinge = popup(null, null, { node: model, height: 3.1, x, z, yaw: 1.1, scale: scaleOf('walker') });
+      bikes.push({ kind, hinge, model });
+      return hinge;
     },
     cyclist(look, x, z) {
       if (!riders.has(look)) riders.set(look, printOnce(H, cyclist(look)));
