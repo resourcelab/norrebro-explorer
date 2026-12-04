@@ -110,8 +110,9 @@ export function attachRide(H, rider, bikes) {
 
   const v3 = H.hero.group.position.clone();
   H.beforeStep((time, dt) => {
-    if (alight) { H.drive(alight); alight = 'done'; return; }
+    // getting off takes two steps: one driven step to the bike's side, then he walks on his own
     if (alight === 'done') { H.driven = null; alight = null; }
+    else if (alight) { H.drive(alight); alight = 'done'; return; }
     if (!on) {
       const b = nearest();
       say(b ? `Press <b>E</b> to get on the ${BIKE_RIDE[b.kind].name[1].toLowerCase()}` : '');
