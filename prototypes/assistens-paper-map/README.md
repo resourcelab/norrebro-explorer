@@ -100,6 +100,21 @@ Everywhere in the play area where children play is marked and can be found (`src
   higher and higher on the seat, or climbs the ladder, crosses the deck and slides down, then steps off. The motion
   is the game's (`src/core/activities.js`, along the kit's anchor points), so every style shows it the same way.
 
+## Bikes to ride
+
+Town bikes and Christianias stand here and there on the pavements (one or two a block, by the kerb, never on a road or
+a cycle lane). Walk up to one and the button offers it, "🚲 Cykl! (E)"; press E, Space or the button and he gets on.
+The arrow keys (or the pad) say where he wants to go: the bike pedals off that way and steers toward it, sweeping
+round corners rather than turning on the spot (slow, he walks it round); Shift pedals harder. A town bike leans into
+its turns; a Christiania is slower, takes corners wide and never leans. E again and he steps off: the bike stays where
+he left it. The riding is the game's (`src/core/movement.js`, numbers in `MOVE_MODES`, `src/config.js`); the
+papercraft style sits him on the bike's paper model with his feet on the pedals.
+
+Walking, he never stops dead at a trunk, a bench or a parked car: he steps round it, to the side he was already off
+to, or the open side when a wall or the next car shuts his (`node tools/stuck-check.mjs` measures it, on foot or
+`bike`). Trees the register lists closer than their crowns allow are thinned, biggest first
+(`node tools/tree-crowding.mjs`).
+
 ## Finding your way
 
 The settings live in `src/config.js` (`TOY`, `WALK`, `ZOOMS`, `NEARBY`), so they are easy to tune; each style's own
@@ -271,11 +286,14 @@ src/
 │   ├── game.js              the game: world, streaming, step and state, attach(style), game.map for drawing,
 │   │                        game.query for game modes; hooks (onFrame, onZoom, map.onTiles) return an unsubscribe
 │   ├── input.js             keyboard → intent (and a scripted input for tests)
-│   ├── movement.js          walking: acceleration, turning, sliding along walls; the ways of getting about (MOVE_MODES)
+│   ├── movement.js          walking and riding: acceleration, turning, steering a bike; stepping round what is in
+│   │                        the way (MOVE_MODES: on foot, bike, Christiania)
+│   ├── rides.js             bikes to ride: where they are parked, what is offered, getting on and off
 │   ├── activities.js        swings and slides: what is offered where, the motion along the kit's anchor points
 │   ├── players.js           your pose as a snapshot, other players' poses (the seam for a shared game)
 │   ├── finds.js             the play places a player has found
-│   ├── colliders.js         collision: the map's rules plus solid things (round ones, and runs: fences, walls)
+│   ├── colliders.js         collision: the map's rules plus solid things (round ones, and runs: fences, walls,
+│   │                        parked cars), and which way is out of a thing
 │   ├── round.js             Find vej hjem: homes, levels, the walk, peeks, arrows, stars (asks only game.query)
 │   ├── address.js           addresses typed the way children type, found on the map
 │   ├── nearby.js            which things are near the walker
@@ -290,7 +308,7 @@ src/
 │   │   ├── settings.js      palette, camera and lens per zoom, build budget
 │   │   ├── world/           printed ground (neighbourhood, streets, site), paper pieces per kind (build.js),
 │   │   │                    presenter (near/far in paper), cut-away, trees and cars as instances, camera, popup,
-│   │   │                    footsteps, paper-life
+│   │   │                    footsteps, paper-life, riding (the walker on a bike)
 │   │   └── pieces/          how each kind looks: trees, graves, walls, chapel, blocks, churches, signs, playground…
 │   └── flat/                the flat top-down map (2D canvas): index (the style), painter (canvas and projection),
 │                            ground, things, labels, walker, colours

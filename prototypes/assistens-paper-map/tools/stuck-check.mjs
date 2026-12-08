@@ -1,7 +1,8 @@
 // How often does the walker get stuck on a tree, a bench, a parked car...? For things round the start, walk at each
 // one from 8 directions (head on and a little off centre) for 1.6 s and count the walks that don't get past it.
 // Walks whose straight line crosses the map's walls or another solid thing are left out: only the thing itself counts.
-//   node tools/stuck-check.mjs
+//   node tools/stuck-check.mjs          on foot
+//   node tools/stuck-check.mjs bike     on a bike (or christiania), set off facing the thing
 import { headlessGame } from '../tests/helpers.mjs';
 import { createMover } from '../src/core/movement.js';
 import { WALK, MOVE_MODES } from '../src/config.js';
@@ -9,6 +10,8 @@ import { WALK, MOVE_MODES } from '../src/config.js';
 const { game } = await headlessGame();
 const C = game.colliders;
 const mode = process.argv[2] ?? 'walk';
+const M = MOVE_MODES[mode] ?? WALK;
+C.setRadius(M.radius);
 const KINDS = ['tree', 'bench', 'car', 'bin', 'lamp', 'bike-rack', 'bus-stop', 'traffic-light', 'corner-sign'];
 const per = {};
 for (const kind of KINDS) {
@@ -34,7 +37,8 @@ for (const kind of KINDS) {
           if (hit && hit !== t) clear = false;
         }
         if (!clear) continue;
-        const m = createMover(MOVE_MODES[mode] ?? WALK, [sx, sz]);
+        const m = createMover(M, [sx, sz]);
+        m.place(sx, sz, Math.atan2(d[0], d[1]));
         for (let i = 0; i < 96; i++) m.step(1 / 60, { x: d[0], z: d[1] }, C.blocked, C);
         const prog = (m.state.x - sx) * d[0] + (m.state.z - sz) * d[1];
         walks++;

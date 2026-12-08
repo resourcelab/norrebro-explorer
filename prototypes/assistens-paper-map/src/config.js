@@ -78,13 +78,18 @@ export const TOY = {
 export const WALK = { speed: 2.5, runFactor: 2.2, accel: 40, turn: 13, radius: 0.15, heroHeight: TOY.heights.walker * SCALE };
 
 /**
- * The ways of getting about (game.setMode(id); game.state.hero.mode). Each is the numbers the mover goes by (speed,
- * runFactor, accel, turn). Walking is the only one yet; a bicycle is one more entry, e.g.
- *   bike: { speed: 6, runFactor: 1.4, accel: 12, turn: 5, radius: 0.35, rides: 'road' }
- * with `rides` saying where it may go (roads and cycle tracks: game.query.onRoad), and a style drawing the walker on
- * a bike when hero.mode is 'bike'.
+ * The ways of getting about (game.state.hero.mode): the numbers the mover goes by (core/movement.js). On foot: speed,
+ * runFactor, accel, turn, radius. On a bike (rides: true), the bike's: top speed and Shift's boost, how fast it gets up
+ * to speed (accel) and stops (brake, units/s²), how far the bars turn (maxSteer, radians) and how quickly (steerRate,
+ * radians/s), its wheelbase (turnBase, units: longer turns wider), how quickly he walks it round when slow (slowTurn,
+ * radians/s), his radius with it, and whether it leans into a turn. A Christiania is slower, steadier, turns wider and
+ * never leans. Bikes are parked about the pavements (core/rides.js); E gets on and off.
  */
-export const MOVE_MODES = { walk: WALK };
+export const MOVE_MODES = {
+  walk: WALK,
+  bike: { speed: 5.5, runFactor: 1.3, accel: 4.5, brake: 9, maxSteer: 0.62, steerRate: 2.6, turnBase: 0.9, slowTurn: 2.6, radius: 0.17, rides: true, leans: true },
+  christiania: { speed: 4, runFactor: 1.2, accel: 2.8, brake: 7, maxSteer: 0.7, steerRate: 1.6, turnBase: 1.25, slowTurn: 1.8, radius: 0.22, rides: true, leans: false },
+};
 
 /**
  * Three zooms (Z, the button or a click on the minimap steps through them, in this order): the street, close enough to

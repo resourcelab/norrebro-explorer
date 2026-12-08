@@ -8,6 +8,7 @@
 import { createTreeLayer } from './world/trees.js';
 import { createCarLayer } from './world/cars.js';
 import { createFootsteps } from './world/footsteps.js';
+import { createRiding } from './world/riding.js';
 import { SPECIES } from '../../core/trees.js';
 import { createHarness, MOODS } from 'papercraft/harness.js';
 import { WALK, SCALE } from '../../config.js';
@@ -72,6 +73,7 @@ export function createPapercraftStyle(game) {
   let soundOn = true;
   let setCharacter = () => {}; // set once the walker is built
   let drawOthers = () => {}; // other players: set once the world is built
+  let riding = null; // the walker on a bike (world/riding.js): set once he is built
 
   return {
     name: 'papercraft',
@@ -102,17 +104,23 @@ export function createPapercraftStyle(game) {
       const makers = makeFor(game.things);
 
       // the walker: a small 3D paper model of the chosen character; the game moves him, the harness swings his limbs
-      // by his stride. The model sits in a holder, so choosing someone else swaps it in place (setCharacter)
+      // by his stride. The model sits in a holder, so choosing someone else swaps it in place (setCharacter); inside
+      // it, a group that leans with a bike he rides (world/riding.js), whose model goes in there under him
       const holder = new H.THREE.Group();
+      const inner = new H.THREE.Group();
+      holder.add(inner);
       let doll = createWalker(H, game.character ?? 'local');
-      holder.add(doll);
+      inner.add(doll);
       const hero = popup(null, null, { node: holder, height: 3.1, x: START[0], z: START[1], sway: 0.2, scale: scaleOf('walker') });
-      H.setHero(hero, { stride: (walked, gait) => doll.userData.stride(walked, gait) });
+      let rideStride = null; // on a bike: his legs go round with the pedals instead
+      H.setHero(hero, { stride: (walked, gait) => (rideStride ?? doll.userData.stride)(walked, gait) });
+      riding = createRiding(H, game, { inner, doll: () => doll, setStride: (fn) => { rideStride = fn; } });
       setCharacter = (id) => {
-        holder.remove(doll);
+        inner.remove(doll);
         doll.traverse((o) => { o.geometry?.dispose(); });
         doll = createWalker(H, id);
-        holder.add(doll);
+        inner.add(doll);
+        riding.reseat();
       };
 
       presenter = createPresenter(H, makers, { zoom: () => game.state.zoom, radius: game.settings.nearby.radius });
@@ -167,6 +175,7 @@ export function createPapercraftStyle(game) {
         step(dt);
         const h = game.state.hero;
         H.drive({ x: h.x, z: h.z, y: h.y, heading: h.heading, maxSpeed: h.maxSpeed });
+        riding?.update(dt);
       });
       H.onStep((t, dt) => { drawOthers(dt); });
       H.onStep(() => {

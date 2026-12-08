@@ -146,16 +146,21 @@ export function createMover(walk, start) {
     s.heading = wrap(s.heading + (v * Math.tan(s.steer) / R.turnBase) * dt);
     s.vx = Math.sin(s.heading) * v;
     s.vz = Math.cos(s.heading) * v;
+    const [x0, z0] = [s.x, s.z];
     const moved = move(dt, blocked, solids);
-    // blocked: the bike slows to what it got through (it bumps; it doesn't bounce)
-    if (dt > 0 && moved < v * dt * 0.98) v = Math.min(v, Math.max(moved / dt, v * 0.5));
-    if (moved < 1e-4) v = 0;
+    if (dt > 0 && moved < v * dt * 0.98) {
+      // turned aside (round a trunk, along a car): the bike points the way it went, and loses a little speed
+      if (moved > 1e-4) {
+        s.heading = wrap(s.heading + wrap(Math.atan2(s.x - x0, s.z - z0) - s.heading) * 0.6);
+        v = Math.min(v, Math.max(moved / dt, v * 0.8));
+      } else v = 0; // head on into a wall: stopped
+    }
     s.speed = v;
     s.vx = Math.sin(s.heading) * v;
     s.vz = Math.cos(s.heading) * v;
     s.rolled += moved;
-    const lean = R.leans ? -Math.atan((v * v * Math.tan(s.steer)) / (R.turnBase * 30)) : 0;
-    s.lean += (clamp(lean, 0.4) - s.lean) * Math.min(1, dt * 5);
+    const lean = R.leans ? -Math.atan((v * v * Math.tan(s.steer)) / (R.turnBase * 60)) : 0;
+    s.lean += (clamp(lean, 0.22) - s.lean) * Math.min(1, dt * 5);
     return moved;
   }
 

@@ -121,6 +121,6 @@ test('without kit near, play() does nothing; only the ways of getting about that
   game.reset();
   await run(game, 0.3);
   assert.equal(game.play(), false);
-  assert.equal(game.setMode('bike'), false, 'no bicycle yet');
+  assert.equal(game.setMode('scooter'), false, 'no scooter yet');
   assert.equal(game.setMode('walk'), true);
 });

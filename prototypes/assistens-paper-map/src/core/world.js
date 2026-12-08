@@ -48,6 +48,7 @@
  * style keeps the same proportions.
  */
 import { SOLID } from './solid.js';
+import { planParkedBikes } from './rides.js';
 import { KINDS, KIND_CATEGORY } from './kinds.js';
 import { rng, seedOf } from './random.js';
 import { planStreetTrees, planPlaygrounds, planCornerSigns, freeGround } from './plan/neighbourhood.js';
@@ -159,8 +160,11 @@ export function describeTile(tile, inRegion) {
   }
   const before = made.length;
   for (const c of parked) add('car', { x: c.x, z: c.z, yaw: c.yaw, len: c.len, wid: c.wid, paint: c.paint, solid: SOLID.car, run: carRun(c) });
+  // bikes to ride, here and there by the kerb (core/rides.js)
+  const bikes = planParkedBikes(t, [...spread, ...made.slice(before)]);
+  for (const b of bikes) add('bike', { x: b.x, z: b.z, heading: b.heading, bike: b.bike, seed: Math.floor(rnd() * 1e6) });
   const things = [...spread, ...made.slice(before)];
-  return { plan: { streetTrees, playgrounds, playgroundKit, schoolyards, pitchKit, fences, furniture, crossings, parking: parked, cornerSigns, shopfronts }, things };
+  return { plan: { streetTrees, playgrounds, playgroundKit, schoolyards, pitchKit, fences, furniture, crossings, parking: parked, bikes, cornerSigns, shopfronts }, things };
 }
 
 /**

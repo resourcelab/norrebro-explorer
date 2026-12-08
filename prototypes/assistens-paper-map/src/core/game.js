@@ -15,7 +15,9 @@
  *   view    { yaw }                            the style's camera turn (degrees), for the compass
  *   place   { name, about, kind } | null        where you are (a notable grave, a landmark)
  *   playPlace  the play place you are at (game.map.play), or null: a playground, a ball court, a library...
- *   canPlay  { kind, name, verb, icon } when he stands by a swing or a slide he can have a go on (game.play())
+ *   canPlay  { kind, name, verb, icon } when he stands by a swing or a slide he can have a go on, or a bike he can
+ *           get on (kind 'bike' | 'christiania'), or rides one ('get-off'): game.play() does it
+ *   riding   { bike } while he rides a bike ('bike' | 'christiania'; hero.mode is the same), else null (core/rides.js)
  *   activity { kind, name } while he is on one (core/activities.js), else null
  *   street  string | null                      the street you are on
  *   time    seconds since the start
@@ -49,6 +51,7 @@ import { createTraffic } from './traffic.js';
 import { createPlaces } from './places.js';
 import { createKeyboard } from './input.js';
 import { snapshotOf, createOthers } from './players.js';
+import { RIDES, GET_OFF, bikeNear } from './rides.js';
 
 const PLACES_EVERY = 0.2; // seconds between "where am I?" lookups
 // a crossing mapped at both kerbs, each end in its own tile, gets a light from each: the second within this is left out
@@ -97,12 +100,14 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
   const notable = Object.values(sitePlans).flatMap((p) => p.notable ?? []);
 
   const mapBlocks = createWalkRules(store, inRegion);
-  const colliders = createColliders(mapBlocks, WALK.radius);
+  const colliders = createColliders(mapBlocks, WALK.radius, Math.max(...Object.values(MOVE_MODES).map((m) => m.radius)));
   const mover = createMover(WALK, START);
   const nearby = createNearby(NEARBY);
   const traffic = createTraffic(wayfinding.planCycleRoutes(), rng(5));
   const places = createPlaces(notable, landmarks.named, store.index);
-  const state = { hero: mover.state, riders: traffic.riders, zoom: ZOOM_ORDER[0], view: { yaw: 0 }, place: null, playPlace: null, canPlay: null, activity: null, street: null, time: 0, round: null, others: [] };
+  const state = { hero: mover.state, riders: traffic.riders, zoom: ZOOM_ORDER[0], view: { yaw: 0 }, place: null, playPlace: null, canPlay: null, activity: null, riding: null, street: null, time: 0, round: null, others: [] };
+  const taken = new Set(); // parked bikes he rode away on: not put back when their tile loads again
+  let leftBikes = 0; // bikes he got off and left, numbered
   const others = createOthers();
   let doing = null; // the running activity (core/activities.js): state.activity is what overlays and styles see
   const frameHooks = [];
@@ -164,7 +169,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       // what already stands round it: the site's things, the tiles attached just before, live things across its edge
       const near = [...site, ...added, ...[...live.values()].filter((o) => o.solid && edgeNear(tile, o))];
       const checkCrowding = site.length > 0;
-      const kept = things.filter((t) => !givesWay(t, tile) && !((checkCrowding || edgeNear(tile, t)) && crowds(t, near))
+      const kept = things.filter((t) => !taken.has(t.id) && !givesWay(t, tile) && !((checkCrowding || edgeNear(tile, t)) && crowds(t, near))
         && !(t.kind === 'traffic-light' && near.some((o) => o.kind === 'traffic-light' && Math.hypot(o.x - t.x, o.z - t.z) < LIGHT_TWIN)));
       // ...and the sidewalks stay open where its things meet a neighbour's or a site's (core/plan/walkway.js)
       const own = keepWayClear({ tile, inRegion }, kept, near.filter((o) => o.solid));
@@ -206,6 +211,46 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     doing = null;
     state.activity = null;
     sincePlaces = Infinity;
+  }
+
+  /**
+   * Get on a parked bike: it leaves the street (and stays gone when its tile loads again), he sits where it stood,
+   * facing its way, and goes by its numbers. Returns false if there's no room for him on it there.
+   */
+  function getOn(bike) {
+    const mode = MOVE_MODES[bike.bike];
+    colliders.setRadius(mode.radius);
+    let at = [bike.x, bike.z];
+    if (colliders.blocked(...at)) at = colliders.pushOut(...at);
+    if (colliders.blocked(...at)) at = [state.hero.x, state.hero.z];
+    if (colliders.blocked(...at)) { colliders.setRadius(WALK.radius); return false; }
+    taken.add(bike.id);
+    removeThings([bike]);
+    style?.remove?.([bike.id]);
+    mover.place(at[0], at[1], bike.heading);
+    mover.setMode(bike.bike, mode);
+    state.riding = { bike: bike.bike, seed: bike.seed };
+    offered = null;
+    state.canPlay = { kind: 'get-off', ...GET_OFF };
+    return true;
+  }
+
+  /** Get off: the bike stays parked where he stopped, and he steps off to its side. */
+  function getOff() {
+    const h = state.hero;
+    const { bike, seed } = state.riding;
+    const left = { id: `bike-left-${++leftBikes}`, kind: 'bike', category: 'vehicle', tile: 'world', x: h.x, z: h.z, heading: h.heading, bike, seed };
+    mover.setMode('walk', WALK);
+    colliders.setRadius(WALK.radius);
+    // beside the bike (either side), else where he is
+    const [sx, sz] = [Math.cos(h.heading), -Math.sin(h.heading)];
+    const spot = [0.42, -0.42].map((k) => [h.x + sx * k, h.z + sz * k]).find(([x, z]) => !colliders.blocked(x, z)) ?? [h.x, h.z];
+    mover.place(spot[0], spot[1], h.heading);
+    state.riding = null;
+    addThings([left]);
+    style?.add?.([left]);
+    sincePlaces = Infinity;
+    return true;
   }
 
   /** The loaded tile under (x, z), or undefined. */
@@ -257,9 +302,13 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
         state.place = places.placeAt(state.hero.x, state.hero.z);
         state.street = places.streetAt(state.hero.x, state.hero.z);
         state.playPlace = play.at(state.hero.x, state.hero.z);
-        const kit = doing ? null : activityNear(game.things, state.hero.x, state.hero.z);
-        offered = kit;
-        state.canPlay = kit ? { kind: kit.kind, name: ACTIVITIES[kit.kind].name, verb: ACTIVITIES[kit.kind].verb, icon: ACTIVITIES[kit.kind].icon } : null;
+        const kit = doing || state.riding ? null : activityNear(game.things, state.hero.x, state.hero.z);
+        const bike = doing || state.riding || kit ? null : bikeNear(game.things, state.hero.x, state.hero.z);
+        offered = kit ?? (bike ? { kind: 'ride', thing: bike } : null);
+        if (kit) state.canPlay = { kind: kit.kind, name: ACTIVITIES[kit.kind].name, verb: ACTIVITIES[kit.kind].verb, icon: ACTIVITIES[kit.kind].icon };
+        else if (bike) state.canPlay = { kind: bike.bike, ...RIDES[bike.bike] };
+        else if (state.riding) state.canPlay = { kind: 'get-off', ...GET_OFF };
+        else state.canPlay = null;
       }
       state.others = others.list(state.time);
       for (const fn of [...frameHooks]) fn(state, dt);
@@ -274,6 +323,8 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
 
     /** Have a go on the swing or slide he stands by (state.canPlay). Returns true if he started. */
     play() {
+      if (state.riding) return getOff();
+      if (offered?.kind === 'ride') return getOn(offered.thing);
       if (doing || !offered) return false;
       doing = startActivity(offered.kind, offered.thing, state.hero, WALK.heroHeight);
       state.activity = { kind: doing.kind, name: ACTIVITIES[doing.kind].name };
@@ -282,10 +333,11 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       return true;
     },
 
-    /** Get about another way: an id in config.js MOVE_MODES (only 'walk' so far; a bicycle later). Returns true if known. */
+    /** Get about another way: an id in config.js MOVE_MODES. Returns true if known. (A bike you ride is got on with play().) */
     setMode(id) {
       if (!MOVE_MODES[id]) return false;
       mover.setMode(id, MOVE_MODES[id]);
+      colliders.setRadius(MOVE_MODES[id].radius);
       return true;
     },
 
@@ -318,6 +370,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
 
     /** Back to the start. */
     reset() {
+      if (state.riding) { mover.setMode('walk', WALK); colliders.setRadius(WALK.radius); state.riding = null; }
       doing = null;
       state.activity = null;
       mover.place(START[0], START[1], 0);

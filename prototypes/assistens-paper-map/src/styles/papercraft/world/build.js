@@ -13,6 +13,7 @@ import { createPropPrints, shed } from '../pieces/props.js';
 import { crow, squirrel } from '../pieces/critters.js';
 import { apartmentBlock } from '../pieces/buildings.js';
 import { createKit3d } from '../pieces/playground3d.js';
+import { createBikes3d } from '../pieces/bikes3d.js';
 import { DRAWS } from '../kinds.js';
 import { bikeRack } from '../pieces/street.js';
 import { church, flag, fingerpost } from '../pieces/landmarks.js';
@@ -42,6 +43,7 @@ export function createMakers(H, popup, { onCritter }) {
   const props = createPropPrints(H);
   const plotPrints = createPlotPrints(H);
   const kit3d = createKit3d(H);
+  const bikes3d = createBikes3d(H);
   const sport = Object.fromEntries(Object.entries(SPORT).map(([kind, make]) => [kind, printOnce(H, make())]));
   const shared = Object.fromEntries(Object.entries({ flagpole, trafficLight, busStop, crossingSign, bin, picnicTable }).map(([k, make]) => [k, printOnce(H, make())]));
   const stand = (p, t, scale, yaw = t.yaw ?? 0) => popup(p.pts, null, { x: t.x, z: t.z, materials: p.mat, scale, yaw });
@@ -89,6 +91,8 @@ export function createMakers(H, popup, { onCritter }) {
     fence: (t) => { const y = YARD[t.style] ?? YARD.fence; return placeRun(H, popup, [t.a, t.b], { h: y.h, t: y.t, wall: t.style === 'hedge' ? hedgePaint : fencePaint(t.style), lid: t.style === 'hedge' ? hedgePaint : fencePaint(t.style) }); },
     // a parked car: a little paper car copied from its colour's template (from afar it is printed on the street too)
     car: () => null, // all the cars are drawn together, as instances (world/cars.js)
+    // a bike to ride (core/rides.js): the 3D paper model the walker rides (pieces/bikes3d.js), parked on its stand
+    bike: (t) => popup(null, null, { node: bikes3d(t.bike), height: 3.1, x: t.x, z: t.z, yaw: t.heading, scale: scaleOf('walker') }),
     'bike-rack': (t) => popup(rack.pts, null, { x: t.x, z: t.z, materials: rack.mat, scale: S.bikeRack, yaw: t.yaw ?? 0, solid: 0.6 }),
     // a church from its shape (nave, transepts, chancel, tower and spire fitted to its footprint), taller than life
     church: (t) => (t.shape ? shapedBuilding(H, popup, t.shape, { k: TOY.landmark })
