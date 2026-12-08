@@ -7,9 +7,9 @@ import { SCALE, TOY } from '../config.js';
 
 const P = TOY.person * SCALE; // a metre of something people use, in units
 export const SOLID = {
-  tree: 0.14, // the trunk: he walks under the crown, close by the trunk, as on a real sidewalk
+  tree: 0.11, // the trunk: he walks under the crown, close by the trunk, as on a real sidewalk
   // a bench and a bike rack are long and narrow: the circle is their depth, so a sidewalk stays walkable beside them
-  grave: 0.55 * P, bench: 0.24, lamp: 0.15, tap: 0.3 * P, rack: 0.2, sign: 0.12, fingerpost: 0.15,
+  grave: 0.55 * P, bench: 0.21, lamp: 0.15, tap: 0.3 * P, rack: 0.2, sign: 0.12, fingerpost: 0.15,
   notable: 0.8 * P, gatePost: 0.3, playground: 1.6 * P,
   car: 0.19, // across a parked car's middle, kept on the road (its ends stay passable: the walker squeezes between bumpers)
   bin: 0.3 * P, picnic: 1.0 * P, busStop: 0.22, light: 0.12, flagpole: 0.12, goal: 0.35, hoop: 0.2, table: 0.6, ramp: 0.9,

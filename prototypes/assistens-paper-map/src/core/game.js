@@ -245,7 +245,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       state.time += dt;
       const intent = game.input.read();
       if (doing) stepActivity(dt, intent);
-      else mover.step(dt, intent, colliders.blocked);
+      else mover.step(dt, intent, colliders.blocked, colliders);
       traffic.step(dt);
       sinceTiles += dt;
       if (sinceTiles >= TILES.checkEvery) { sinceTiles = 0; stream(state.hero.x, state.hero.z); }

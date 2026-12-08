@@ -75,7 +75,7 @@ export const TOY = {
  * accel: how quickly he gets up to speed (units/s²); turn: how quickly he turns to face the way he walks (1/s);
  * radius: how close he comes to a tree or a bench (units).
  */
-export const WALK = { speed: 2.5, runFactor: 2.2, accel: 40, turn: 13, radius: 0.18, heroHeight: TOY.heights.walker * SCALE };
+export const WALK = { speed: 2.5, runFactor: 2.2, accel: 40, turn: 13, radius: 0.15, heroHeight: TOY.heights.walker * SCALE };
 
 /**
  * The ways of getting about (game.setMode(id); game.state.hero.mode). Each is the numbers the mover goes by (speed,

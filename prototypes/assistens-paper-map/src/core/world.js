@@ -158,9 +158,20 @@ export function describeTile(tile, inRegion) {
     parked.push(c);
   }
   const before = made.length;
-  for (const c of parked) add('car', { x: c.x, z: c.z, yaw: c.yaw, len: c.len, wid: c.wid, paint: c.paint, solid: SOLID.car });
+  for (const c of parked) add('car', { x: c.x, z: c.z, yaw: c.yaw, len: c.len, wid: c.wid, paint: c.paint, solid: SOLID.car, run: carRun(c) });
   const things = [...spread, ...made.slice(before)];
   return { plan: { streetTrees, playgrounds, playgroundKit, schoolyards, pitchKit, fences, furniture, crossings, parking: parked, cornerSigns, shopfronts }, things };
+}
+
+/**
+ * A parked car's solid part: its length, not just its middle, so he walks round its ends instead of through them
+ * (core/colliders.js runs: a band with round ends). Its ends a little inside the drawn bumpers, so he squeezes between two parked cars as before.
+ */
+function carRun(c) {
+  const [ux, uz] = [Math.cos(c.yaw), Math.sin(c.yaw)];
+  const half = (c.wid / 2) * 0.85;
+  const e = Math.max(0, c.len / 2 - half) * 0.6;
+  return { a: [c.x - ux * e, c.z - uz * e], b: [c.x + ux * e, c.z + uz * e], half };
 }
 
 /** Which solid things give way to which when two crowd each other: earlier in the list stays put. */

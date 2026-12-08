@@ -18,7 +18,8 @@ import { PLAYGROUND_POINTS } from '../../data/landmarks.js';
 import { siteAt, siteEdgeDistance } from '../sites/index.js';
 import { axisOf } from '../world/features.js';
 import { toPavement } from './street.js';
-import { guessSpecies, treeSize } from '../trees.js';
+import { guessSpecies, treeSize, SPECIES } from '../trees.js';
+import { SCALE } from '../../config.js';
 
 
 const owns = ({ rect }, x, z) => x >= rect.x0 && x < rect.x1 && z >= rect.z0 && z < rect.z1;
@@ -35,23 +36,37 @@ export const freeGround = (t, x, z, r = 0.6) => inReach(t.tile, x, z) && t.inReg
 /**
  * The street and park trees where they stand, each its own species and size (Copenhagen's register, else
  * OpenStreetMap). A tree on the kerb that falls inside a road's drawn (widened) width is moved out onto the pavement
- * (plan/street.js toPavement); only trees closer than TREE_GAP to one already placed are left out, so a double row
- * stays a double row. Returns [{ x, z, kind, size, named }] (named: the register gave its species).
+ * (plan/street.js toPavement). Then the crowd is thinned by crown: the biggest trees are placed first, and a tree whose
+ * trunk would stand deep inside a crown already placed (closer than CROWN_SHARE of their two crowns' radii, and never
+ * closer than TREE_GAP) is left out. A double row stays a double row; a grove of saplings the register lists one by
+ * one, or trees the move to the pavement piled together, become a few good trees with room to walk between them.
+ * Returns [{ x, z, kind, size, named }] (named: the register gave its species).
  */
-const TREE_GAP = 0.65; // units (3.2 m): closer than this, two trunks would stand in one another's crown at this scale
+const TREE_GAP = 0.75; // units (3.75 m): never two trunks closer than this
+const CROWN_SHARE = 0.62; // of the two crowns' radii added: closer than this, one crown would swallow the other
 export function planStreetTrees(t) {
-  const trees = [];
+  const found = [];
   for (const [mx, mz, species, crown, guessed] of t.tile.trees) {
     const spot = toPavement(t, mx, mz, 0.35);
     if (!spot) continue;
     const [x, z] = spot;
-    if (trees.some((q) => Math.hypot(q.x - x, q.z - z) < TREE_GAP)) continue;
     const where = t.tile.areas.some((a) => (a.kind === 'park' || a.kind === 'grass') && inBox(a.box, x, z) && inPolygon(x, z, a.pts)) ? 'park' : 'street';
     const kind = species ?? guessSpecies(where, t.rnd);
-    trees.push({ x, z, kind, size: treeSize(kind, crown, null, t.rnd), named: Boolean(species) && !guessed });
+    const size = treeSize(kind, crown, null, t.rnd);
+    found.push({ x, z, kind, size, named: Boolean(species) && !guessed, r: crownRadius(kind, size) });
   }
-  return trees;
+  // biggest first (ties: as listed), so the old chestnut stays and the sapling under it goes
+  const order = found.map((f, i) => [f, i]).sort((a, b) => b[0].r - a[0].r || a[1] - b[1]).map(([f]) => f);
+  const kept = [];
+  for (const f of order) {
+    if (kept.some((q) => Math.hypot(q.x - f.x, q.z - f.z) < Math.max(TREE_GAP, CROWN_SHARE * (q.r + f.r)))) continue;
+    kept.push(f);
+  }
+  // back in the order they were listed, so what follows draws from the same stream whatever was left out
+  return found.filter((f) => kept.includes(f)).map(({ r, ...tree }) => tree);
 }
+/** A tree's crown radius (units), from its species' grown crown and its size. */
+const crownRadius = (kind, size) => { const S = SPECIES[kind] ?? SPECIES.linden; return (S.height * S.crown * size * SCALE) / 2; };
 const inBox = (b, x, z) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3];
 
 /**
