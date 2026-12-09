@@ -339,17 +339,23 @@ src/
 │   ├── traffic.js           the cyclists
 │   ├── places.js            which place and street you are at
 │   └── random.js            seeded randomness
+├── engine/                  our engine: the paper light and scene (engine.js), prints (print.js: 2D drawing to a
+│                            printed card), cards (cards.js), motion, sound, paper life. Started from xikhar's
+│                            papercraft kit (MIT, LICENSE-papercraft), maintained here as our own
+├── assets/                  how things look, as plain data (README.md has the format): the Copenhagen bench, the
+│                            play pieces, the bikes, the trees' looks through the seasons
 ├── styles/
 │   ├── README.md            the style interface (each style also has kinds.js: the kinds it draws itself)
 │   ├── index.js             the list of styles (?style=<name>)
 │   ├── papercraft/          the pop-up paper diorama
-│   │   ├── index.js         the style: harness in drive mode, build, near/far, zoom
+│   │   ├── index.js         the style: the engine in drive mode, build, near/far, zoom
 │   │   ├── settings.js      palette, camera and lens per zoom, build budget
 │   │   ├── world/           printed ground (neighbourhood, streets, site), paper pieces per kind (build.js),
 │   │   │                    presenter (near/far in paper), cut-away, trees and cars as instances, camera, popup,
 │   │   │                    footsteps, bike sounds, paper-life, riding (walkers on bikes), the ground printed sharper round the
 │   │                    walker (ground-detail, ground-kit)
-│   │   └── pieces/          how each kind looks: trees, graves, walls, chapel, blocks, churches, signs, playground…
+│   │   └── pieces/          how each kind looks: trees, graves, walls, chapel, blocks, churches, signs…; model.js
+│   │                        builds the 3D models in src/assets/ out of paper
 │   └── flat/                the flat top-down map (2D canvas): index (the style), painter (canvas and projection),
 │                            ground, things, labels, walker, colours
 ├── ui/                      overlays for every style: minimap + compass + home, place label, street sign, zoom
@@ -375,10 +381,9 @@ tests/
 │                            the round asks only game.query; hooks unsubscribe
 ├── register.test.mjs        trees, benches and bins where the city's register has them
 ├── represented.test.mjs     every mapped thing is drawn and stands where it blocks
-└── vendor.test.mjs          the vendored kit's local changes are all in its patch list
+└── assets.test.mjs          every asset uses only parts, ops and colours the builders know; assets are plain data
 tools/capture.py             headless review screenshots, any style (window.__capture)
 tools/audit.mjs              placement audit (the same checks as placement.test.mjs, listed per kind)
-vendor/papercraft/           the papercraft kit (MIT): PATCHES.md lists every local change, patches/ has the diffs
 scripts/
 ├── pack-world.mjs           ../../data/world → world/ (packed tiles + overview)
 └── build.mjs                esbuild bundle → dist/ (hosted page + tiles, and the offline single file)
@@ -409,7 +414,7 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
 - **Far pieces are taken apart** after a few seconds out of reach and built again if you come back, so a long walk
   doesn't pile up hidden pieces; hidden pieces cost nothing per frame.
 - **Cut cards are simpler than their prints**: the outline cut is simplified (the edge you see is printed), and
-  identical cards share one geometry (local changes in `vendor/papercraft`, listed in its `PATCHES.md`).
+  identical cards share one geometry (`src/engine/cards.js`).
 - **Buildings stand on their real outline**, one wall card per edge cut from facade prints shared across buildings,
   and walls and hedges are boxes cut from shared prints, each merged into a few draws.
 - `window.__style.pieces()` in the console (open the game with `?debug`) lists what stands now, by kind.
@@ -456,5 +461,5 @@ The papercraft style keeps what it draws small, so walking stays smooth on an or
 ## Credits
 
 Map data © OpenStreetMap contributors (ODbL). Trees, benches, bins, bike racks and parking: Københavns Kommune (open
-data, KBH Kort).  Papercraft style and harness: [xikhar/papercraft](https://github.com/xikhar/papercraft)
-(MIT), vendored in `vendor/papercraft/`. three.js (MIT).
+data, KBH Kort).  Our engine (`src/engine/`) started from
+[xikhar/papercraft](https://github.com/xikhar/papercraft) (MIT, `src/engine/LICENSE-papercraft`). three.js (MIT).

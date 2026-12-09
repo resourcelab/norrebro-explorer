@@ -5,8 +5,8 @@
  *   - a flag: a tall pole with a pennant, marking a park or a square
  *   - a fingerpost: arms pointing to places beyond the walkable area, with the distance
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { prismFold } from 'papercraft/lib/paperkit-3d.js';
+import * as P2 from '../../../engine/print.js';
+import { prismFold } from '../../../engine/cards.js';
 import { TOY } from '../../../config.js';
 import { snowy } from '../settings.js';
 import { foldableFootprint } from './buildings.js';

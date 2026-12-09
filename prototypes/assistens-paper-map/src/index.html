@@ -8,11 +8,10 @@
   <link rel="stylesheet" href="./styles.css">
   <!-- where the packed world is, relative to this page (npm run pack-world makes it; the build puts it beside the page) -->
   <meta name="world" content="../world/">
-  <!-- dev: three.js from the CDN; "papercraft/" is the vendored kit. scripts/build.mjs inlines all of it. -->
+  <!-- dev: three.js from the CDN. scripts/build.mjs inlines all of it. -->
   <script type="importmap">
     { "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js",
-        "papercraft/": "../vendor/papercraft/"
+        "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js"
     } }
   </script>
 </head>

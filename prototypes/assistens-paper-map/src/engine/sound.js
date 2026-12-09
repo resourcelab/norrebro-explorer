@@ -1,4 +1,4 @@
-// papercraft / paper-sound.js
+// Our engine's sound (src/engine/engine.js). Started from xikhar's papercraft kit (MIT, src/engine/LICENSE-papercraft) and maintained here as our own.
 // Procedural paper foley for the Web Audio API: card flaps (fold up / fold down), paper footsteps, a small
 // "book on a table" room and a soft limiter. No samples, no oscillators: every sound is synthesised per event
 // from seeded noise, so the same event always sounds the same (live and in OfflineAudioContext for video).

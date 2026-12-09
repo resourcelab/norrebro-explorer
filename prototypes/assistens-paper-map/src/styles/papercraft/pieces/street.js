@@ -3,7 +3,7 @@
  * style flips them to ride left).
  * Each returns [pts, paint] for H.printed / popup.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 
 const D = P2.draw2;
 const TYRE = '#2b2b2b';

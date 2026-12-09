@@ -14,7 +14,8 @@
  */
 import { ZOOMS, TOY, SCALE } from '../../config.js';
 import { SEASON } from '../../season.js';
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../engine/print.js';
+import { TREE_SEASONS } from '../../assets/trees.js';
 
 export const PALETTE = {
   ground: '#cfc8b2',
@@ -49,7 +50,7 @@ export const PALETTE = {
  * ground and falls from the sky, the light and the paper.
  *   palette   overrides of PALETTE
  *   areas     overrides of the neighbourhood's area fills (world/ground-neighbourhood.js)
- *   leaves    { species: { leaf, berry? } } overrides of the trees' autumn leaves (pieces/trees.js); bloom: blossom dots
+ *   leaves    the season's changes to the trees' autumn look (src/assets/trees.js TREE_SEASONS)
  *   greenAccents  the crowns' accent leaves in shades of their own green
  *   bare      broadleaf trees stand bare (trunk and branches), conifers keep their needles
  *   snow      snow on roofs, on the ground and dusted on the conifers
@@ -57,20 +58,11 @@ export const PALETTE = {
  *   fallers   paper-life fallers (leaves, petals, snowflakes), or null
  *   mood      the harness light (MOODS below), stock the paper colour
  */
-const SPRING_GREEN = { leaf: '#9cc25a' };
-const SUMMER = (leaf) => ({ leaf });
 export const SEASON_LOOKS = {
   spring: {
     palette: { lawn: '#aec27c', wash: '#9db36c', washB: '#b9c98c', hedge: '#6c8f4c', moss: '#7d9a4e' },
     areas: { park: '#b0c37f', grass: '#b4c584', garden: '#a9bf7a', pitch: '#a2bb72', flowerbed: '#dfb7c2' },
-    leaves: {
-      linden: { leaf: '#a6c95e' }, maple: { leaf: '#b3cc5c' }, chestnut: { leaf: '#8fbb52', berry: '#f6efe0', bloom: 9 },
-      oak: { leaf: '#b9c96a' }, plane: { leaf: '#a4c463', trunk: '#8f8a6e' }, beech: { leaf: '#a9cf5c' }, elm: SPRING_GREEN,
-      ash: { leaf: '#b4cc70' }, hornbeam: SPRING_GREEN, robinia: { leaf: '#b6d07a' }, walnut: { leaf: '#a7b866' },
-      willow: { leaf: '#c2d77e' }, ginkgo: { leaf: '#b9d46a' }, poplar: { leaf: '#9fc25c' },
-      birch: { leaf: '#b8d46c', trunk: '#ece6da' }, fruit: { leaf: '#f4efe8', berry: '#ffffff', bloom: 14 },
-      cherry: { leaf: '#f2bfcd', berry: '#fbe3ea', bloom: 16 }, rowan: { leaf: '#9cc25a', berry: '#f6efe0', bloom: 8 },
-    },
+    leaves: TREE_SEASONS.spring,
     litter: 'petals', greenAccents: true,
     fallers: { count: 45, cut: 'petal', colors: ['#f6cbd6', '#fbe6ec', '#ffffff'], size: [0.12, 0.18], land: 9 },
     mood: 'spring', stock: '#f8f3e8',
@@ -78,18 +70,12 @@ export const SEASON_LOOKS = {
   summer: {
     palette: { lawn: '#9bb468', wash: '#8aa65a', washB: '#a8bd74', hedge: '#4f7240', moss: '#6b8a44' },
     areas: { park: '#9fb76a', grass: '#a4ba6f', garden: '#98b264', pitch: '#8fae5e', flowerbed: '#d89a8a' },
-    leaves: {
-      linden: SUMMER('#6f9445'), maple: SUMMER('#5f8a3e'), chestnut: SUMMER('#567f37'), oak: SUMMER('#5d7f3a'),
-      plane: { leaf: '#6a8f44', trunk: '#8f8a6e' }, beech: SUMMER('#55783a'), elm: SUMMER('#678c42'), ash: SUMMER('#7a9a4a'),
-      hornbeam: SUMMER('#5e8540'), robinia: SUMMER('#86a552'), walnut: SUMMER('#62843f'), willow: SUMMER('#8aa660'),
-      ginkgo: SUMMER('#7ea04a'), poplar: SUMMER('#6b9046'), birch: { leaf: '#7fa24e', trunk: '#ece6da' },
-      fruit: { leaf: '#5f8a3e', berry: '#d8482c' }, cherry: { leaf: '#5b8640', berry: '#b3161b' }, rowan: { leaf: '#62893f', berry: '#e0662a' },
-    },
+    leaves: TREE_SEASONS.summer,
     litter: 'flowers', greenAccents: true,
     fallers: null,
     mood: 'summer', stock: '#f8f2e4',
   },
-  autumn: { palette: {}, areas: {}, leaves: {}, litter: 'leaves', mood: 'golden', stock: '#f7f0e2',
+  autumn: { palette: {}, areas: {}, leaves: TREE_SEASONS.autumn, litter: 'leaves', mood: 'golden', stock: '#f7f0e2',
     fallers: { count: 70, cut: 'leaf', colors: [PALETTE.linden, PALETTE.chestnut, PALETTE.beech, '#e2bd5a'], size: [0.2, 0.3], land: 9 } },
   winter: {
     palette: {
@@ -100,7 +86,7 @@ export const SEASON_LOOKS = {
       park: '#eceeed', grass: '#edefee', garden: '#e8ebea', pitch: '#e6eae8', playground: '#ebe7de', flowerbed: '#e8e5e1',
       schoolyard: '#e3e1db', square: '#e1dfd9',
     },
-    leaves: {}, bare: true, snow: true,
+    leaves: TREE_SEASONS.winter, bare: true, snow: true,
     litter: 'snow',
     fallers: { count: 120, cut: 'flake', colors: ['#ffffff', '#f1f5fa', '#e6edf5'], size: [0.1, 0.17], land: 9 },
     mood: 'winter', stock: '#f2f3f4',

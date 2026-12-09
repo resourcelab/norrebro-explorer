@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { SEASONS, SEASON, SEASON_NAMES, seasonOn } from '../src/season.js';
+import { TREE_LOOK, TREE_SEASONS } from '../src/assets/trees.js';
 import { SPECIES } from '../src/core/trees.js';
 
 test('the season on a date follows the Danish meteorological seasons', () => {
@@ -17,11 +18,12 @@ test('outside a browser the world is drawn in autumn (the look the art was made 
   for (const s of SEASONS) assert.ok(SEASON_NAMES[s].da && SEASON_NAMES[s].en && SEASON_NAMES[s].icon);
 });
 
-test('every season in the papercraft style has a look, and its leaves are for species the game knows', () => {
+test("every season in the papercraft style has a look, and the tree looks (src/assets/trees.js) are for species the game knows", () => {
   const src = readFileSync(new URL('../src/styles/papercraft/settings.js', import.meta.url), 'utf8');
   const looks = src.slice(src.indexOf('export const SEASON_LOOKS'), src.indexOf('/** The season this page is drawn in'));
   for (const s of SEASONS) assert.match(looks, new RegExp(`\\n  ${s}: \\{`), `${s} has a look`);
-  const named = [...looks.matchAll(/\b([a-z]+): (?:\{ leaf|SUMMER\(|SPRING_GREEN)/g)].map((m) => m[1]);
+  const named = [...Object.keys(TREE_LOOK), ...Object.values(TREE_SEASONS).flatMap((changes) => Object.keys(changes))];
   assert.ok(named.length > 30);
+  for (const s of SEASONS) assert.ok(TREE_SEASONS[s], `${s} says how the trees change`);
   for (const kind of named) assert.ok(SPECIES[kind], `${kind} is a species`);
 });

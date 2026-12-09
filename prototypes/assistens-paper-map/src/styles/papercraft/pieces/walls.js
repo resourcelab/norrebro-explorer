@@ -1,8 +1,8 @@
 /**
  * Walls, hedges and gate posts as thin prism folds (a box of card), so a wall seen end-on still shows a face and a lid.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { prismFold, makeCard } from 'papercraft/lib/paperkit-3d.js';
+import * as P2 from '../../../engine/print.js';
+import { prismFold, makeCard } from '../../../engine/cards.js';
 import { mergeByMaterial } from './merge.js';
 import { PALETTE as C, snowy } from '../settings.js';
 export { splitRuns } from '../../../core/map/math.js';

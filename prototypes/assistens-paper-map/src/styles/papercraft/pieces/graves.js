@@ -3,7 +3,7 @@
  * stone, inscription, moss, a planted shrub with flowers as the accent. 14 variants, turned and scaled so neighbours
  * differ. Notable graves get a taller stele with wreaths.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 import { PALETTE as C } from '../settings.js';
 
 const D = P2.draw2;

@@ -9,8 +9,8 @@
  * time one stands; every car of that look is a copy.
  */
 import * as THREE from 'three';
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { makeCard } from 'papercraft/lib/paperkit-3d.js';
+import * as P2 from '../../../engine/print.js';
+import { makeCard } from '../../../engine/cards.js';
 
 const D = P2.draw2;
 /** The colours cars come in round here (white and greys most). paint (0-8) picks one. */

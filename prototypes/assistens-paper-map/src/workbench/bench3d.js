@@ -3,7 +3,7 @@
  * game's light and lens, with the walker among them for scale (WASD walks him; Z steps through the game's zooms; E gets
  * him on and off a bike: ride.js).
  */
-import { createHarness } from 'papercraft/harness.js';
+import { createEngine } from '../engine/engine.js';
 import { PALETTE, LENS, scaleOf } from '../styles/papercraft/settings.js';
 import { createPopup, printOnce } from '../styles/papercraft/world/popup.js';
 import { createMakers } from '../styles/papercraft/world/build.js';
@@ -29,7 +29,7 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   const zoom0 = single ? 'close' : whole ? 'neighbourhood' : 'street';
   const start = [first.x - 0.9 - (first.e.gap ?? 0) / 2, first.z + 1.3]; // the walker: just in front of the first piece
 
-  const H = createHarness({
+  const H = createEngine({
     ground: PALETTE.ground,
     mood: 'golden',
     play: true,

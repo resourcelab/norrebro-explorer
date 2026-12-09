@@ -1,14 +1,14 @@
-// papercraft / paperkit-3d.js
+// Our engine's three.js building blocks for paper (src/engine/engine.js). Started from xikhar's papercraft kit (MIT, src/engine/LICENSE-papercraft) and maintained here as our own.
 // three.js building blocks for paper worlds: a dead-matte paper material (wrap light, a shadow leak in the world's
 // colour, back-lit translucency), cut cards with real thickness and a printed cut edge, springs and hinges, the
 // structure types' constructors (references/structures.md), a key / fill rig with
 // contact-hardening soft shadows (PCSS), and a macro-lens post chain (tilt-shift DOF from depth AND screen height,
 // light falloff, silhouette depth line, ACES grade, display-space haze, vignette, grain).
-// Pairs with paperkit-2d.js for every texture. Tested with three r187 (import map or bundler providing 'three').
+// Pairs with print.js for every texture. Tested with three r187 (import map or bundler providing 'three').
 // Units are yours; the defaults assume 1 unit = 1 cm (a 3.6 cm hero, 0.08 cm card).
 import * as THREE from 'three';
-import { paperSheet, normalMap as sheetNormal, printCard, rng, mix, shade, toRGB, toHex, shape as P2shape } from './paperkit-2d.js';
-import { Spring, FlapSpring, windSway, WalkField } from './paper-motion.js';
+import { paperSheet, normalMap as sheetNormal, printCard, rng, mix, shade, toRGB, shape as P2shape } from './print.js';
+import { Spring, FlapSpring, windSway, WalkField } from './motion.js';
 export { Spring, FlapSpring, windSway, WalkField };
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -257,7 +257,7 @@ export function foldSkip(folds, box) {
 // motion: springs and hinges
 // ---------------------------------------------------------------------------------------------------------------
 
-// Spring and FlapSpring live in paper-motion.js (engine-free); re-exported here for convenience.
+// Spring and FlapSpring live in motion.js (engine-free); re-exported here for convenience.
 
 /**
  * Put `child` on a hinge along the X axis through `at` (its fold line). p = 1 standing at `rest`, p = 0 lying flat
@@ -353,9 +353,9 @@ export function crossCard(pts, opts = {}) {
   const setGlow = (v) => { if (shared && shared[0].emissiveMap) shared[0].emissiveIntensity = v; };
   const halves = sides.map((side) => {
     // local change: the same outline cut the same way gives the same array, so its geometry is shared (makeCard)
-    let geom = memoCut(bPts, `${side}|${bOpts.ymax ?? ''}|${own}|${bs}`, () => {
+    const geom = memoCut(bPts, `${side}|${bOpts.ymax ?? ''}|${own}|${bs}`, () => {
       let g = clipHalf(bPts, side);
-      if (bOpts.ymax != null) g = clipBelow(g, own ? bOpts.ymax : bOpts.ymax / bs);
+      if ((bOpts.ymax ?? null) !== null) g = clipBelow(g, own ? bOpts.ymax : bOpts.ymax / bs);
       return g;
     });
     const m = makeCard(bPts, { ...bOpts, geomPts: geom, materials: shared });  // a second half reuses the first half's print

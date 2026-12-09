@@ -6,7 +6,7 @@
 // into code, copy a technique, adapt one to your subject; but write your own subject's pieces: a Mars base, a reef or a
 // monastery assembled from these countryside parts in a new palette is exactly the generic result the skill bans.
 // Built on the core kit (../lib/paperkit-2d.js): printCard, P.layer / P.parts, drawnPiece, fillLeaf, fillLimb, motif.
-import { shape as coreShape, accentsFor, draw2, drawnPiece, fillLeaf, fillLimb, fromDrawing, limbPoint, mix, motif, rgba, scallopTiles, shade, spanAt, tierTips, toRGB } from '../lib/paperkit-2d.js';
+import { shape as coreShape, accentsFor, draw2, drawnPiece, fillLeaf, fillLimb, fromDrawing, limbPoint, mix, motif, rgba, scallopTiles, shade, spanAt, tierTips, toRGB } from '../../../engine/print.js';
 
 /** The core outline primitives plus this world's silhouettes (shape.tree, .pine, .house, .fence, .figure). */
 export const shape = {
@@ -212,8 +212,8 @@ export function paintPine(colors, { tiers = 4 } = {}) {
  *  colors: { leaf, inner?, accents?, grass?, stem? }. */
 export function paintBush(colors, { bands = 1, flowers = false, motifs = true, grass = true } = {}) {
   return (P) => {
-    const { box, r, U } = P, c = colors.leaf, [acc1, acc2] = colors.accents || accentsFor(c), cx = (box.x0 + box.x1) / 2;
-    const [cr, cg, cb] = toRGB(c), warm = cr > cg;
+    const { box, r, U } = P, c = colors.leaf, [acc1] = colors.accents || accentsFor(c), cx = (box.x0 + box.x1) / 2;
+    const [cr, cg] = toRGB(c), warm = cr > cg;
     P.gradient(shade(c, 0.12), shade(c, -0.14), 0.4); P.felt(1);
     const inner = colors.inner || mix(c, warm ? '#f2b45a' : '#efdcae', 0.66);
     for (let k = 0; k < bands; k++) {
@@ -345,7 +345,7 @@ function climber(P, x, h, col) {
  *  glow? (false: unlit panes) }. */
 export function paintHouse(colors, { wallH = 2.2, windows = 2 } = {}) {
   return (P) => {
-    const { box, g, r, U } = P, cx0 = (box.x0 + box.x1) / 2;
+    const { box, r, U } = P, cx0 = (box.x0 + box.x1) / 2;
     P.gradient(shade(colors.wall, 0.08), shade(colors.wall, -0.08), 0.5); P.felt(0.9);
     wallStones(P, { x0: box.x0, x1: box.x1, y0: box.y0, y1: Math.min(wallH, box.y1) }, colors.wall, 10);
     P.layer((gg) => gg.fillRect(box.x0 - 1, box.y0 - 1, box.w + 2, wallH * 0.1 + 1), shade(colors.wall, -0.22), { lip: 0.8, depth: 0.83 });
@@ -392,7 +392,7 @@ export function paintFlat(color, ink, { outline = false, shadeAmt = 0.4, speckle
 /** A wall without a roof (box-fold house walls, gable ends, modules): wall, stones, optional framed lit windows. */
 export function paintWall(colors, { windows = 0, wallH = null } = {}) {
   return (P) => {
-    const { box, U } = P, wh = wallH ?? box.h;
+    const { box } = P, wh = wallH ?? box.h;
     P.gradient(shade(colors.wall, 0.06), shade(colors.wall, -0.1), 0.5); P.felt(0.9);
     if (colors.course) P.marks(colors.course, { color: shade(colors.wall, -0.35), alpha: 0.2, size: 0.07 });
     wallStones(P, { x0: box.x0, x1: box.x1, y0: box.y0, y1: Math.min(wh, box.y1) }, colors.wall, 6);
@@ -617,7 +617,7 @@ export function paintMeadow(colors, { tufts = 1, flowers = 1 } = {}) {
  *  card (x = along the span), arch = { w, h } of the opening under the deck. colors: { stone | wood, rail? }. */
 export function paintBridgeSide(colors, { deckH, arch = null, wood = false } = {}) {
   return (P) => {
-    const { box, r, U } = P, c = wood ? (colors.wood || '#a8683a') : (colors.stone || '#c2ab8a'), rail = colors.rail || (wood ? shade(c, -0.08) : shade(c, 0.1));
+    const { box, U } = P, c = wood ? (colors.wood || '#a8683a') : (colors.stone || '#c2ab8a'), rail = colors.rail || (wood ? shade(c, -0.08) : shade(c, 0.1));
     P.gradient(shade(c, 0.1), shade(c, -0.14), 0); P.felt(1.1);
     if (wood) P.marks('stripe', { color: shade(c, -0.3), alpha: 0.35, size: 0.06, angle: 0 });
     else P.marks('brick', { color: shade(c, -0.42), alpha: 0.5, size: 0.07, width: 1.4 });

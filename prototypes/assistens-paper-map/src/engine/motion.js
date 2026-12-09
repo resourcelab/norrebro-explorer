@@ -1,6 +1,6 @@
-// papercraft / paper-motion.js
+// Our engine's motion (src/engine/engine.js). Started from xikhar's papercraft kit (MIT, src/engine/LICENSE-papercraft) and maintained here as our own.
 // Engine-free motion for paper: springs, the latched paper-flap spring, wind sway as a pure function of time and
-// place, a fixed-step clock, and the walk field (what the hero may walk on, read from the built constructions). No dependencies; used by paperkit-3d.js and the 2D template, portable to any engine.
+// place, a fixed-step clock, and the walk field (what the hero may walk on, read from the built constructions). No dependencies; used by cards.js and the 2D template, portable to any engine.
 
 /**
  * Damped spring, sub-stepped at 240 Hz (frame-rate independent). hz = natural frequency, zeta = damping ratio.
@@ -144,11 +144,11 @@ export class WalkField {
     const w = it.userData.walk, o = w.frame || it, V = it.position.constructor;   // a three.js group: its own frame
     o.updateWorldMatrix(true, false);
     const v = o.worldToLocal(new V(x, 0, z)), hh = w.heightAt(v.x, v.z);
-    return hh == null ? null : o.localToWorld(new V(v.x, hh, v.z)).y;
+    return (hh ?? null) === null ? null : o.localToWorld(new V(v.x, hh, v.z)).y;
   }
   _top(x, z) {                          // the highest surface at a point, or the page, or null (a block)
     let best = null;
-    for (const it of this.items) { const y = this._height(it, x, z); if (y != null && (!best || y > best.y)) best = { y, on: it }; }
+    for (const it of this.items) { const y = this._height(it, x, z); if ((y ?? null) !== null && (!best || y > best.y)) best = { y, on: it }; }
     if (best) return best;
     return this.blocks.some((f) => f(x, z)) ? null : { y: 0, on: null };
   }

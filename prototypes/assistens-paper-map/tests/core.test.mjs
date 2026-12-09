@@ -12,11 +12,11 @@ import { headlessGame, run } from './helpers.mjs';
 
 const { game } = await headlessGame({ pins: REGION }); // the whole play area, as the papercraft style asks for it
 
-test('the core imports nothing from a style or from three.js', () => {
+test('the core imports nothing from a style, the engine, the assets or three.js', () => {
   const walk = (dir) => readdirSync(dir).flatMap((f) => (statSync(join(dir, f)).isDirectory() ? walk(join(dir, f)) : [join(dir, f)]));
   for (const file of walk(new URL('../src/core', import.meta.url).pathname)) {
     const src = readFileSync(file, 'utf8');
-    assert.ok(!/^import[^;]*from '(three|papercraft|[^']*styles\/)/m.test(src), `${file} reaches into a style`);
+    assert.ok(!/^import[^;]*from '(three|[^']*styles\/|[^']*engine\/|[^']*assets\/)/m.test(src), `${file} reaches into a style or the engine`);
   }
 });
 

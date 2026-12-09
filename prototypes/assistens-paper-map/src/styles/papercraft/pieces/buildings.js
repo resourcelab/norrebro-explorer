@@ -3,8 +3,8 @@
  * windows with a few lit, a ground floor of shopfronts, sometimes an awning) and a flat tiled or slate lid.
  * Nørrebro colours: ochre, red brick, cream and grey render. Facades are generic, not likenesses.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { makeCard } from 'papercraft/lib/paperkit-3d.js';
+import * as P2 from '../../../engine/print.js';
+import { makeCard } from '../../../engine/cards.js';
 import { mergeByMaterial } from './merge.js';
 import { convexHull, signedArea, inPolygon } from '../../../core/map/math.js';
 import { simplifyRing } from '../../../core/map/convex.js';

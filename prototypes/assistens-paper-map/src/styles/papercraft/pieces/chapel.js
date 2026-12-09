@@ -2,8 +2,8 @@
  * The cemetery chapel as a box fold: ochre walls with cream pilasters and round-arched windows, a gable with a door
  * and a round window, a red tiled roof. A generic Danish chapel, not a likeness of the real building.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { boxFold } from 'papercraft/lib/paperkit-3d.js';
+import * as P2 from '../../../engine/print.js';
+import { boxFold } from '../../../engine/cards.js';
 import { PALETTE as C, snowy } from '../settings.js';
 
 function front(P) {

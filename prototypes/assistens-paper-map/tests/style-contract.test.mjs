@@ -15,9 +15,9 @@ const filesOf = (name) => readdirSync(new URL(`${name}/`, STYLES), { recursive: 
   .map((f) => ({ f, src: readFileSync(new URL(`${name}/${f}`, STYLES), 'utf8') }));
 
 /** What a style may import from the rest of the game (paths from src/). */
-const MAY_IMPORT = [/^config\.js$/, /^season\.js$/, /^data\//, /^core\/map\/(math|convex|sides)\.js$/, /^core\/trees\.js$/, /^core\/surface\.js$/];
-/** Its libraries (bare specifiers: three, the vendored papercraft kit). */
-const LIBRARIES = [/^three$/, /^papercraft\//];
+const MAY_IMPORT = [/^engine\//, /^assets\//, /^config\.js$/, /^season\.js$/, /^data\//, /^core\/map\/(math|convex|sides)\.js$/, /^core\/trees\.js$/, /^core\/surface\.js$/];
+/** Its libraries (bare specifiers): three.js. The engine (src/engine/) and the assets (src/assets/) are ours. */
+const LIBRARIES = [/^three$/];
 
 for (const name of styles) {
   test(`the ${name} style returns the interface the game calls`, () => {

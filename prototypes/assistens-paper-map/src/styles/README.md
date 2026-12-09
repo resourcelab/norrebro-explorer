@@ -6,7 +6,7 @@ with `?style=<name>` and compare them on the same Nørrebro.
 
 | Style | Folder | Look |
 |---|---|---|
-| `papercraft` (default) | `papercraft/` | a pop-up paper diorama in 3D (three.js and the vendored papercraft kit) |
+| `papercraft` (default) | `papercraft/` | a pop-up paper diorama in 3D (three.js and our engine in src/engine/) |
 | `flat` | `flat/` | a clean top-down map on a 2D canvas |
 
 ## Adding a style

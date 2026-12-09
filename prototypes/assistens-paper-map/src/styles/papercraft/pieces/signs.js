@@ -2,7 +2,7 @@
  * Street signs: a Copenhagen-style white name plate (black letters) for each street that meets at a corner, on a
  * slim grey post. One card per corner; returns [pts, paint].
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 import { letter, textWidth } from './lettering.js';
 
 const D = P2.draw2;

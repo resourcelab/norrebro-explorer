@@ -1,4 +1,4 @@
-// papercraft / paperkit-2d.js
+// Our engine's Canvas 2D printing (src/engine/engine.js). Started from xikhar's papercraft kit (MIT, src/engine/LICENSE-papercraft) and maintained here as our own.
 // Procedural paper for Canvas 2D: paper sheets, normal maps, cut-paper outlines and printed marks.
 // No dependencies, deterministic (every function takes a seed or an rng). Works in any browser canvas and
 // produces textures for WebGL (three.js CanvasTexture) or files (canvas.toBlob).
@@ -38,7 +38,6 @@ export function mix(a, b, t) {
 export function shade(c, k) {
   return k < 0 ? mix(c, '#2b1a0e', Math.min(1, -k)) : mix(c, '#fff7e8', Math.min(1, k));
 }
-const shade_ = shade; // for scopes where `shade` is an option name
 export function rgba(c, a) {
   const [r, g, b] = toRGB(c);
   return `rgba(${r},${g},${b},${a})`;
@@ -387,12 +386,6 @@ function appliquePart(g, M, W, H, o, r) {
   g.restore();
 }
 function pathOf(pts) { const p = new Path2D(); pts.forEach(([x, y], i) => (i ? p.lineTo(x, y) : p.moveTo(x, y))); p.closePath(); return p; }
-/** A canvas fillStyle (hex, rgb() or rgba()) as '#rrggbb'; gradients and patterns fall back to a warm mid tone. */
-function colorOf(s) {
-  if (typeof s !== 'string') return '#8a7a60';
-  if (s[0] === '#') return s.length === 4 ? '#' + [...s.slice(1)].map((ch) => ch + ch).join('') : s.slice(0, 7);
-  const m = s.match(/[\d.]+/g); return m ? toHex(m.slice(0, 3).map(Number)) : '#8a7a60';
-}
 
 // The tooth in soft-light, computed here rather than by the canvas: a CPU canvas blends soft-light per pixel in
 // floats (~70 ns a pixel: about a sixth of a whole build); the same W3C formula through a lookup table is ~10x faster

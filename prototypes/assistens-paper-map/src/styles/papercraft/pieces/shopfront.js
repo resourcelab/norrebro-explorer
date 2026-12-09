@@ -4,7 +4,7 @@
  * the fascia above; every shop looks a little different (shopfront below). Returns
  * [pts, paint] for popup; build.js stands it on the block's folded facade, facing the street.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 import { letter, textWidth } from './lettering.js';
 import { segmentDistance, signedArea } from '../../../core/map/math.js';
 import { simplifyRing } from '../../../core/map/convex.js';

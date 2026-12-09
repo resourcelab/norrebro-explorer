@@ -3,7 +3,7 @@
  * flagpole, and the street things a child learns to read (traffic light, bus stop, crossing sign, bin, picnic table).
  * Each is a single painted card, [pts, paint] for popup, drawn at about life size in units (build.js scales it).
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 import { letter } from './lettering.js';
 
 const D = P2.draw2;

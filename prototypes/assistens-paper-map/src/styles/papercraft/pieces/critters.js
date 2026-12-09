@@ -1,7 +1,7 @@
 /**
  * The cemetery's wildlife as layered paper cut-outs (facing right): crows and red squirrels.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 
 const D = P2.draw2;
 

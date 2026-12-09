@@ -1,8 +1,8 @@
 /**
  * Small props: benches, Copenhagen park lamps, green water taps and the brick sheds.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { prismFold } from 'papercraft/lib/paperkit-3d.js';
+import * as P2 from '../../../engine/print.js';
+import { prismFold } from '../../../engine/cards.js';
 import { lidPaint } from './walls.js';
 import { snowy } from '../settings.js';
 import { centroid } from '../../../core/map/math.js';

@@ -12,7 +12,7 @@ import { createBikeSounds } from './world/bike-sounds.js';
 import { createRiding, createSeat } from './world/riding.js';
 import { createBikes3d } from './pieces/bikes3d.js';
 import { SPECIES } from '../../core/trees.js';
-import { createHarness, MOODS } from 'papercraft/harness.js';
+import { createEngine, MOODS } from '../../engine/engine.js';
 import { WALK, SCALE } from '../../config.js';
 import { PALETTE, LENS, scaleOf, LOOK, SEASON_MOODS } from './settings.js';
 import { printGround, printGroundLayers, groundPpu } from './world/ground.js';
@@ -23,7 +23,7 @@ import { createPresenter } from './world/presenter.js';
 import { createCutaway } from './world/cutaway.js';
 import { createCamera } from './world/camera.js';
 import { startLife } from './world/life.js';
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../engine/print.js';
 import { createWalker, portrait } from './pieces/walker.js';
 import { cyclist } from './pieces/street.js';
 
@@ -47,7 +47,7 @@ export function createPapercraftStyle(game) {
     x0: Math.max(B.x0, REGION.x0 - SHEET_MARGIN), z0: Math.max(B.z0, REGION.z0 - SHEET_MARGIN),
     x1: Math.min(B.x1, REGION.x1 + SHEET_MARGIN), z1: Math.min(B.z1, REGION.z1 + SHEET_MARGIN),
   };
-  const H = createHarness({
+  const H = createEngine({
     ground: PALETTE.ground,
     // the season's light (settings.js: autumn is the kit's golden); ?mood=dusk or ?mood=night to try the others
     mood: LOOK.mood,
@@ -214,7 +214,7 @@ export function createPapercraftStyle(game) {
       H.start();
     },
 
-    credit: 'papercraft style by xikhar (MIT)',
+    credit: 'engine after xikhar/papercraft (MIT)',
     hint: 'Gå med piletaster eller WASD, eller knappen nederst i midten · Walk with the arrow keys or WASD, or the pad at the bottom',
     // the generic capture hooks (tools/capture.py); the harness's own window.__papercraft has more (moods, walks)
     capture: {

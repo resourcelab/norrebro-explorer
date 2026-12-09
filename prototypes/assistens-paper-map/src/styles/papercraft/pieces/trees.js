@@ -4,52 +4,22 @@
  * register: core/trees.js). Shapes by group: round crowns (linden, maple, elm), broad domes (chestnut, oak, plane),
  * a column (poplar), slender white-trunked birches, small low fruit trees, and cones (pine, spruce) and narrow cones
  * (thuja, yew). Printed so that size 1 stands at the species' grown height. Each species is printed in 5 variants
- * that many trees share.
+ * that many trees share. How each species looks (leaf colours through the seasons, shape groups) is data:
+ * src/assets/trees.js; this file prints it.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import * as EX from 'papercraft/examples/countryside.js';
+import * as P2 from '../../../engine/print.js';
+import * as EX from './tree-art.js';
 import { PALETTE as C, LOOK as SEASON } from '../settings.js';
 import { SPECIES } from '../../../core/trees.js';
+import { TREE_LOOK, TREE_SHAPES } from '../../../assets/trees.js';
 
 /** The print height that stands at a species' grown height (BASE.tree in settings.js is 8 units for 18 m). */
 const PRINT_PER_M = 8 / 18;
 
-/** Leaves in late November (and the bark where it tells): the colour a child sees on the street now. */
-const LOOK = {
-  linden: { leaf: C.linden },
-  maple: { leaf: C.maple },
-  chestnut: { leaf: C.chestnut },
-  oak: { leaf: '#a8642e' },
-  plane: { leaf: '#c99a4e', trunk: '#8f8a6e' }, // the plane's patchy pale bark
-  beech: { leaf: C.beech },
-  elm: { leaf: '#d1b04a' },
-  ash: { leaf: '#c6c070' },
-  hornbeam: { leaf: '#c99c45' },
-  robinia: { leaf: '#d8c46a' },
-  walnut: { leaf: '#9a7a3e' },
-  willow: { leaf: '#bfc06a' },
-  ginkgo: { leaf: '#f0c531' },
-  poplar: { leaf: C.poplar },
-  birch: { leaf: '#e6c54e', trunk: '#ece6da' }, // the white trunk is how you know a birch
-  fruit: { leaf: '#b08a3e' },
-  cherry: { leaf: '#c4532f' },
-  rowan: { leaf: '#d0632c', berry: '#c8261b' },
-  pine: { leaf: '#4e6b52', conifer: true, tiers: 5 },
-  spruce: { leaf: '#3f5b45', conifer: true, tiers: 6 },
-  thuja: { leaf: '#5f7646', conifer: true, tiers: 6 },
-  yew: { leaf: C.yew, conifer: true, tiers: 4 },
-};
-// the season (settings.js SEASON_LOOKS): new leaves and blossom in spring, deep green in summer, bare in winter
-for (const [kind, over] of Object.entries(SEASON.leaves)) LOOK[kind] = { ...LOOK[kind], ...over };
-
-/** Silhouette by shape group: crown width / height comes from SPECIES; these set crown depth, lobes, limbs. */
-const SHAPE = {
-  round: { canopy: 0.74, lobes: [7, 9], trunk: 0.24, branches: 5, leaves: 16 },
-  broad: { canopy: 0.7, lobes: [8, 10], trunk: 0.26, branches: 6, leaves: 18 },
-  column: { canopy: 0.86, lobes: [9, 9], trunk: 0.3, branches: 3, leaves: 12 },
-  slender: { canopy: 0.66, lobes: [6, 8], trunk: 0.16, branches: 4, leaves: 11 },
-  small: { canopy: 0.62, lobes: [6, 8], trunk: 0.2, branches: 4, leaves: 12 },
-};
+/** Each species' look this season (src/assets/trees.js: the autumn look, with the season's changes). */
+const LOOK = Object.fromEntries(Object.entries(TREE_LOOK).map(([kind, look]) => [kind, { ...look, ...SEASON.leaves[kind] }]));
+/** Silhouette by shape group (src/assets/trees.js). */
+const SHAPE = TREE_SHAPES;
 export const VARIANTS_PER_KIND = 5;
 
 export function createTreePrints(H) {

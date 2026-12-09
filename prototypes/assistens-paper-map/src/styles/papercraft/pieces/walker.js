@@ -11,8 +11,8 @@
  *   carry      tote | backpack | handbag | stick | none, in carryColour
  * A child is the same model smaller (the character's size).
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { makeCard } from 'papercraft/lib/paperkit-3d.js';
+import * as P2 from '../../../engine/print.js';
+import { makeCard } from '../../../engine/cards.js';
 import { characterById } from '../../../data/characters.js';
 
 const D = P2.draw2;

@@ -8,8 +8,8 @@
  * Plans are in metres in the building's frame (u, v); heights are true metres times the landmark's height factor
  * (TOY.landmark for churches: taller than life so you can steer by them; true height for the cemetery's buildings).
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { makeCard } from 'papercraft/lib/paperkit-3d.js';
+import * as P2 from '../../../engine/print.js';
+import { makeCard } from '../../../engine/cards.js';
 import { mergeByMaterial } from './merge.js';
 import { SCALE } from '../../../config.js';
 import { snowy } from '../settings.js';

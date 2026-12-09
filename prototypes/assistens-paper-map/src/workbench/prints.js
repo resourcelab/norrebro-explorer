@@ -2,7 +2,7 @@
  * The print sheet (?prints): the artwork of every piece drawn as one card, exactly as the paper kit prints it, flat
  * and sharp on a plain page, for working on the drawing itself.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../engine/print.js';
 
 const PX_PER_UNIT = 160;
 const MAX_PX = 900;

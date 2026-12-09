@@ -1,18 +1,14 @@
-// papercraft / templates / popup-3d / harness.js
-// The FIXED harness of a pop-up world seen from inside: renderer, camera, paper, the printed-ground sheet, placement of
-// pieces on hinges (popup), light and moods, the macro lens, the flat-stack choreography, input, walking over the walk
-// field, and the capture hook. Keep it as it is; write your world in your own scene.js against the API below (the
-// bundled scene.js is the countryside worked example). URL switches: ?capture (no hint), ?test (your scene's test
-// cards), ?mood=golden|dusk|night, ?walk (WASD / arrows; createHarness({ play: true }) makes it the default), ?still
-// (no walking: the fixed overview), ?roam (full prints everywhere), ?diag=key (the key alone), ?ss=2 (2x supersampled
-// review captures).
-// In your own project: copy assets/lib/ (and assets/examples/ only if you import one) and this file, keep it as it is,
-// and map "papercraft/" in your page's import map to the folder that holds lib/ (the template's index.html maps it to ../../).
+// Our engine: renderer, camera, paper, the printed-ground sheet, placement of pieces on hinges (popup), light and
+// moods, the macro lens, the flat-stack choreography, input, the walk field and the capture hook. The game drives it
+// (drive mode: the core moves the walker); a style (src/styles/papercraft/) builds its world on it. URL switches:
+// ?capture (no hint), ?mood=golden|dusk|night, ?roam (full prints everywhere), ?diag=key (the key alone), ?ss=2
+// (2x supersampled review captures).
+// Started from xikhar's papercraft kit (MIT, src/engine/LICENSE-papercraft) and maintained here as our own.
 import * as THREE from 'three';
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
-import { paperTextures, paperMaterial, makeCard, crossCard, WalkField, fitShadow, hinge, paperLights, enableSoftShadows, PaperPost, PAPER_LIGHT } from 'papercraft/lib/paperkit-3d.js';
-import { PaperSound } from 'papercraft/lib/paper-sound.js';
-import { windSway } from 'papercraft/lib/paper-motion.js';
+import * as P2 from './print.js';
+import { paperTextures, paperMaterial, makeCard, crossCard, WalkField, fitShadow, hinge, paperLights, enableSoftShadows, PaperPost, PAPER_LIGHT } from './cards.js';
+import { PaperSound } from './sound.js';
+import { windSway } from './motion.js';
 
 /** Measured light sets of the example world. The prints never change: only light, shadow tint, haze and grade. Night
  *  keeps every piece readable in its own printed colours under an even pale-blue moon (warm windows and lamp pools
@@ -55,7 +51,7 @@ export const MOODS = {
  * gait) is called every frame with the distance walked and the walking amount (0 standing .. 1 striding): swing the
  * limbs there. turn: 'yaw' (default) or 'flip' (a flat card that mirrors to face left / right: critters, extras).
  */
-export function createHarness({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, ground = '#d9d2c2', view: view0 = {}, testView = { dist: 38, target: [3, 1.5, -6] },
+export function createEngine({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, ground = '#d9d2c2', view: view0 = {}, testView = { dist: 38, target: [3, 1.5, -6] },
   heroHeight = 3.6, light = {}, lens = {}, walk: walkOpts = { step: 0.75, radius: 0.6 }, moods = MOODS, play = false, focus = null, mood = null, stock = '#f7f0e2', walkArea = null, camBox = null,
   walkSpeed = null, runFactor = 1, drive = false } = {}) {   // local change (norrebro-explorer): walkSpeed in units/s, Shift runs runFactor x faster;
   // drive: the game drives the hero (H.drive(pose) each step); the harness only animates and frames him

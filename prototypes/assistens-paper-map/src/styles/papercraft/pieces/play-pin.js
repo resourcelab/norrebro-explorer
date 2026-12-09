@@ -3,7 +3,7 @@
  * in white: a slide for a playground, a ball for a court, a book for a library... Taller than a corner sign, so it
  * shows over the hedges and the parked cars. One card; returns [pts, paint].
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 import { PLAY_KINDS } from '../../../data/play-places.js';
 
 const D = P2.draw2;

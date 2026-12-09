@@ -1,4 +1,4 @@
-// papercraft / lib / paper-life.js: a living world, as plumbing (references/motion.md section 12).
+// Our engine's living extras: critters, weather (src/engine/engine.js). Started from xikhar's papercraft kit (MIT, src/engine/LICENSE-papercraft) and maintained here as our own.
 //
 // Weather and air (fallers: leaves, snow, petals, ash, rain; motes: dust, pollen, spores, bubbles, embers), flyers
 // (butterflies, moths, bees, fireflies), flocks (birds, bats, gulls; a school of fish in a reef), puffs (chimney smoke,
