@@ -1,11 +1,12 @@
 /**
- * The walker on a bike (core/rides.js): while game.state.riding is set, the bike's paper model (pieces/bikes3d.js)
- * rides under him in his own popup, he sits on its saddle with his feet on the pedals and his hands on the bars, the
- * wheels roll as far as he goes, the pedals turn while he pedals (and stop while he freewheels), the front steers as
- * the bars do (hero.steer) and a town bike leans into its turns (hero.lean). Off the bike, he walks as before.
+ * Walkers on bikes (core/rides.js). A seat puts a bike's paper model (pieces/bikes3d.js) under a walker in his own
+ * popup: he sits on its saddle with his feet on the pedals and his hands on the bars, the wheels roll as far as he
+ * goes, the pedals turn while he pedals (and stop while he freewheels), the front steers and a town bike leans into
+ * its turns. Off the bike, he walks as before.
  *
- *   const riding = createRiding(H, game, { inner, doll: () => doll, stride: (fn) => ... });
- *   riding.update(dt)  every frame, after the game's step
+ *   createSeat(make, { inner, doll, setStride })   any walker: yours, or another player's
+ *   createRiding(H, game, { inner, doll, setStride })   yours, from game.state (riding, and the hero's steer, lean,
+ *                                                       how far the wheels rolled, whether he pedals)
  */
 import { createBikes3d } from '../pieces/bikes3d.js';
 import { scaleOf } from '../settings.js';
@@ -13,15 +14,14 @@ import { scaleOf } from '../settings.js';
 const S_WALKER = scaleOf('walker'); // units per model unit (the bikes are built in the walker's own units)
 
 /**
- * @param H the harness
- * @param game from core/game.js
+ * A seat on a bike for one walker.
+ * @param make createBikes3d(H): kind -> a new model
  * @param o { inner: the group inside his popup that holds his doll (leans with the bike), doll(): his doll now,
- *   setStride(fn | null): the stride the harness animates him by (null: his walk) }
+ *   setStride(fn | null): the stride the harness animates him by (null: his walk; omit for a walker you pose yourself) }
  */
-export function createRiding(H, game, { inner, doll, setStride }) {
+export function createSeat(make, { inner, doll, setStride = () => {} }) {
   const models = new Map(); // bike kind -> its model, made the first time he rides one
-  const make = createBikes3d(H);
-  let on = null; // { kind, model, rolled }
+  let on = null; // { kind, model }
 
   function getOn(kind) {
     if (!models.has(kind)) models.set(kind, make(kind));
@@ -29,7 +29,7 @@ export function createRiding(H, game, { inner, doll, setStride }) {
     if (model.userData.stand) model.userData.stand.visible = false; // the kickstand up
     model.rotation.set(0, 0, 0);
     inner.add(model);
-    on = { kind, model, rolled: game.state.hero.rolled };
+    on = { kind, model };
     sit();
     setStride(pedal);
   }
@@ -62,26 +62,42 @@ export function createRiding(H, game, { inner, doll, setStride }) {
   }
 
   return {
-    update(dt) {
-      const want = game.state.riding?.bike ?? null;
-      if ((on?.kind ?? null) !== want) {
-        if (on) getOff();
-        if (want) getOn(want);
-      }
+    /** On a bike of this kind ('bike' | 'christiania'), or off (null). */
+    set(kind) {
+      if ((on?.kind ?? null) === kind) return;
+      if (on) getOff();
+      if (kind) getOn(kind);
+    },
+    /** One frame on the bike: { moved (units), pedalling, steer, lean (radians), dt }. */
+    ride({ moved, pedalling, steer, lean, dt }) {
       if (!on) return;
-      const h = game.state.hero;
       const u = on.model.userData;
-      const moved = h.rolled - on.rolled;
-      on.rolled = h.rolled;
       const roll = moved / S_WALKER; // model units
       for (const w of u.wheels) w.userData.spin.rotation.x += roll / w.userData.r;
-      if (h.pedalling) u.crank.rotation.x += Math.max(roll * 0.45, dt * 2);
-      u.steer.rotation.y = h.steer;
-      inner.rotation.z = h.lean;
+      if (pedalling) u.crank.rotation.x += Math.max(roll * 0.45, dt * 2);
+      u.steer.rotation.y = steer;
+      inner.rotation.z = lean;
       pedal();
     },
     /** Someone else chosen while he rides: put the new doll on the saddle. */
     reseat() { if (on) { sit(); pedal(); } },
-    get riding() { return on?.kind ?? null; },
+    get kind() { return on?.kind ?? null; },
+  };
+}
+
+/** Your walker's seat, kept in step with game.state every frame. */
+export function createRiding(H, game, o) {
+  const seat = createSeat(createBikes3d(H), o);
+  let rolled = game.state.hero.rolled;
+  return {
+    update(dt) {
+      seat.set(game.state.riding?.bike ?? null);
+      const h = game.state.hero;
+      const moved = h.rolled - rolled;
+      rolled = h.rolled;
+      seat.ride({ moved, pedalling: h.pedalling, steer: h.steer, lean: h.lean, dt });
+    },
+    reseat: () => seat.reseat(),
+    get riding() { return seat.kind; },
   };
 }

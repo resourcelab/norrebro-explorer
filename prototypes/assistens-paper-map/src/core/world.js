@@ -48,6 +48,7 @@
  * style keeps the same proportions.
  */
 import { SOLID } from './solid.js';
+import { WALK } from '../config.js';
 import { planParkedBikes } from './rides.js';
 import { KINDS, KIND_CATEGORY } from './kinds.js';
 import { rng, seedOf } from './random.js';
@@ -183,14 +184,19 @@ const STAYS = ['playground', 'sport-kit', 'corner-sign', 'traffic-light', 'bus-s
 
 /**
  * Solid things that crowd each other (a bench against a tree trunk, a bin in a bike rack) are nudged apart: the one
- * lower in STAYS steps up to 0.7 units to the nearest free spot, or is left out if there is none.
+ * lower in STAYS steps up to 0.7 units to the nearest free spot, or is left out if there is none. Two that would leave
+ * a gap too narrow to walk through (PASS) step apart too, if there is room; else they stay as they are.
  */
+const PASS = WALK.radius * 2 + 0.05; // units: the narrowest gap between two things he walks through
 function spreadOut(things, free) {
   const order = (t) => { const i = STAYS.indexOf(t.kind); return i < 0 ? -1 : i; };
   const solid = things.filter((t) => t.solid && order(t) >= 0).sort((a, b) => order(a) - order(b));
   const kept = [];
   const dropped = new Set();
-  const clear = (t, x, z) => kept.every((o) => Math.hypot(o.x - x, o.z - z) >= (o.solid + t.solid) * 0.85);
+  const apart = (t, x, z) => kept.every((o) => Math.hypot(o.x - x, o.z - z) >= (o.solid + t.solid) * 0.85);
+  // ...and either side by side or with room to walk between: a gap narrower than the walker is a pocket he gets caught in
+  const roomy = (t, x, z) => kept.every((o) => { const gap = Math.hypot(o.x - x, o.z - z) - o.solid - t.solid; return gap <= -0.04 || gap >= PASS || Math.abs(o.x - x) > 2 || Math.abs(o.z - z) > 2; });
+  const clear = (t, x, z) => apart(t, x, z) && roomy(t, x, z);
   for (const t of solid) {
     if (clear(t, t.x, t.z)) { kept.push(t); continue; }
     let spot = null;
@@ -200,7 +206,7 @@ function spreadOut(things, free) {
         if (clear(t, x, z) && free(x, z)) spot = [x, z];
       }
     }
-    if (spot) { [t.x, t.z] = spot; kept.push(t); } else dropped.add(t);
+    if (spot) { [t.x, t.z] = spot; kept.push(t); } else if (apart(t, t.x, t.z)) kept.push(t); else dropped.add(t); // no roomier spot: as it was
   }
   return things.filter((t) => !dropped.has(t));
 }

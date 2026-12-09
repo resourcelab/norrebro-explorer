@@ -4,8 +4,8 @@
  * layers (Assistens: lawn, plot beds, fallen leaves, paths, the chapel forecourt). Each layer lives in its own module.
  *
  * The sheet covers the play area and a ring of the overview round it, so the style pins the play area's tiles
- * (index.js): they are all loaded before the sheet is printed. Printing the ground tile by tile, so it too can stream,
- * is the next step before the map grows past the lakes (one sheet of 4096 px holds about 1.6 km across at 12.5 px a unit).
+ * (index.js): they are all loaded before the sheet is printed. Round the walker it is printed again, sharper and with more
+ * on it (world/ground-detail.js). Printing the whole ground tile by tile, so it too can stream, is the next step before the map grows past the lakes (one sheet of 4096 px holds about 1.6 km across at 12.5 px a unit).
  *
  * Every layer function gets the same drawing context `k` from printGround:
  *   g        a 2D canvas context; X(x), Z(z) turn world units into canvas pixels, ppu = pixels per unit
@@ -25,10 +25,13 @@ const PIXELS_PER_UNIT = 14;
 const MAX_SIDE = 4096;
 export const groundPpu = (sheet) => Math.min(PIXELS_PER_UNIT, Math.floor((MAX_SIDE / Math.max(sheet.x1 - sheet.x0, sheet.z1 - sheet.z0)) * 10) / 10);
 
-/** @param map game.map  @param sheet the printed sheet's bounds (index.js) */
+/** The ground's layers, onto any print of it: the whole sheet, or a detail square (world/ground-detail.js). */
+export function printGroundLayers(k, map) {
+  printNeighbourhoodGround(k, map);
+  for (const site of map.sites) printSiteGround(k, site, map.sitePlans[site.id]);
+}
+
+/** @param map game.map  @param sheet the printed sheet's bounds (index.js). Returns the sheet's mesh. */
 export function printGround(H, map, sheet) {
-  H.printGround((k) => {
-    printNeighbourhoodGround(k, map);
-    for (const site of map.sites) printSiteGround(k, site, map.sitePlans[site.id]);
-  }, { ppu: groundPpu(sheet) });
+  return H.printGround((k) => printGroundLayers(k, map), { ppu: groundPpu(sheet) });
 }

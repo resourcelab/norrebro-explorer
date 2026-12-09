@@ -12,9 +12,10 @@ export function attachHaveAGo(game) {
   button.addEventListener('pointerdown', (e) => e.stopPropagation());
   button.addEventListener('click', (e) => { e.stopPropagation(); game.play(); });
   let shown;
+  const keys = !globalThis.matchMedia?.('(pointer: coarse)').matches; // a phone or tablet has no E key to name
   const draw = () => {
     const c = game.state.canPlay;
-    if (c) button.textContent = `${c.icon} ${t(...c.verb)} (E)`;
+    if (c) button.textContent = `${c.icon} ${t(...c.verb)}${keys ? ' (E)' : ''}`;
   };
   const offLang = onLang(draw);
   const off = game.onFrame((state) => {

@@ -8,12 +8,15 @@
 import { createTreeLayer } from './world/trees.js';
 import { createCarLayer } from './world/cars.js';
 import { createFootsteps } from './world/footsteps.js';
-import { createRiding } from './world/riding.js';
+import { createBikeSounds } from './world/bike-sounds.js';
+import { createRiding, createSeat } from './world/riding.js';
+import { createBikes3d } from './pieces/bikes3d.js';
 import { SPECIES } from '../../core/trees.js';
 import { createHarness, MOODS } from 'papercraft/harness.js';
 import { WALK, SCALE } from '../../config.js';
 import { PALETTE, LENS, scaleOf, LOOK, SEASON_MOODS } from './settings.js';
-import { printGround } from './world/ground.js';
+import { printGround, printGroundLayers, groundPpu } from './world/ground.js';
+import { createGroundDetail } from './world/ground-detail.js';
 import { createPopup, printOnce } from './world/popup.js';
 import { createMakers } from './world/build.js';
 import { createPresenter } from './world/presenter.js';
@@ -74,6 +77,7 @@ export function createPapercraftStyle(game) {
   let setCharacter = () => {}; // set once the walker is built
   let drawOthers = () => {}; // other players: set once the world is built
   let riding = null; // the walker on a bike (world/riding.js): set once he is built
+  let detail = null; // the ground printed sharper round him (world/ground-detail.js)
 
   return {
     name: 'papercraft',
@@ -91,7 +95,13 @@ export function createPapercraftStyle(game) {
 
     build(nearIds) {
       H.walk.block(game.map.blocks); // the harness's own walk field: only paper-life's critters use it, to roam
-      printGround(H, game.map, SHEET);
+      const sheetMesh = printGround(H, game.map, SHEET);
+      // the ground at his feet, printed again sharper and with more on it, a square at a time as he goes
+      detail = createGroundDetail(H, game, { sheet: SHEET, mesh: sheetMesh, basePpu: groundPpu(SHEET), paper: PALETTE.ground, print: printGroundLayers });
+      if (!new URLSearchParams(location.search).has('nodetail')) { // ?nodetail: the sheet alone, to compare
+        detail.update(true);
+        H.onStep(() => detail.update());
+      }
       const creatures = [];
       const makePieces = createMakers(H, popup, { onCritter: (h, behaviour) => creatures.push([h, behaviour]) });
       makeFor = (things) => {
@@ -137,8 +147,11 @@ export function createPapercraftStyle(game) {
       });
 
       // other players (a shared game: game.state.others, core/players.js): a paper walker each, of their character,
-      // moved to their pose every frame; hidden when they leave
-      const othersShown = new Map(); // id -> { hinge, holder, doll, character, walked, last }
+      // moved to their pose every frame, on a bike when they ride one; hidden when they leave
+      const othersShown = new Map(); // id -> { hinge, holder, doll, seat, character, walked, last, heading }
+      let othersBikes = null; // the bike models' maker, made when someone first rides
+      const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
+      const clampA = (v, a) => Math.max(-a, Math.min(a, v));
       drawOthers = (dt) => {
         const here = new Set();
         for (const o of game.state.others) {
@@ -147,25 +160,36 @@ export function createPapercraftStyle(game) {
           if (!w || w.character !== o.character) {
             if (w) w.hinge.group.visible = false;
             const holder = new H.THREE.Group();
+            const inner = new H.THREE.Group(); // leans with a bike
+            holder.add(inner);
             const doll = createWalker(H, o.character);
-            holder.add(doll);
-            w = { hinge: popup(null, null, { node: holder, height: 3.1, x: o.x, z: o.z, scale: scaleOf('walker') }), holder, doll, character: o.character, walked: 0, last: [o.x, o.z] };
+            inner.add(doll);
+            const seat = createSeat((kind) => (othersBikes ??= createBikes3d(H))(kind), { inner, doll: () => doll });
+            w = { hinge: popup(null, null, { node: holder, height: 3.1, x: o.x, z: o.z, scale: scaleOf('walker') }), holder, doll, seat, character: o.character, walked: 0, last: [o.x, o.z], heading: o.heading };
             w.hinge.set?.(1);
             othersShown.set(o.id, w);
           }
           const g = w.hinge.group;
           g.visible = true;
-          w.walked += Math.hypot(o.x - w.last[0], o.z - w.last[1]);
+          const moved = Math.hypot(o.x - w.last[0], o.z - w.last[1]);
+          w.walked += moved;
           w.last = [o.x, o.z];
           g.position.set(o.x, o.y ?? 0, o.z);
           w.holder.rotation.y = o.heading;
-          w.doll.userData.stride?.(w.walked, o.speed > 0.05 ? 1 : 0);
+          // on a bike (their mode): the bike under them, its front and lean guessed from how fast they turn
+          const bike = o.mode === 'bike' || o.mode === 'christiania' ? o.mode : null;
+          w.seat.set(bike);
+          const turning = dt > 0 ? wrapA(o.heading - w.heading) / dt : 0;
+          w.heading = o.heading;
+          if (bike) w.seat.ride({ moved, pedalling: o.speed > 0.3, steer: clampA(turning * 0.3, 0.5), lean: bike === 'bike' ? -clampA(turning * o.speed * 0.025, 0.22) : 0, dt });
+          else w.doll.userData.stride?.(w.walked, o.speed > 0.05 ? 1 : 0);
         }
         for (const [id, w] of othersShown) if (!here.has(id)) { w.hinge.group.visible = false; othersShown.delete(id); }
       };
 
       if (!H.flags.TEST) startLife(H, creatures);
       createFootsteps(H, game, () => soundOn);
+      createBikeSounds(H, game, () => soundOn);
       H.placeHook = (x, z) => game.place(x, z); // __papercraft.place (reviews, captures) moves the game's walker
       H.onRestart(() => game.reset());
     },
@@ -204,7 +228,7 @@ export function createPapercraftStyle(game) {
     zoom(mode, opts) { camera.set(mode, opts); },
     // the harness's own place() puts the camera on him at once (it calls game.place again through placeHook: same spot)
     jumped(x, z) { window.__papercraft?.place(x, z); },
-    stats: () => presenter?.stats(),
+    stats: () => ({ ...presenter?.stats(), ground: detail?.stats() }),
     heights: () => presenter?.heights(),
     pieces: () => presenter?.pieces(),
   };

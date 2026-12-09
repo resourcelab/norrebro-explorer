@@ -1,7 +1,8 @@
 /**
  * Footsteps: a soft paper step at each footfall while the walker moves, through the harness's own sound engine
  * (H.sound, the papercraft PaperSound). Quiet and dry by design, a little lower on grass, crisper on gravel; running
- * steps come quicker (the stride stays). Nothing plays while he stands, and no sound comes from pieces rising.
+ * steps come quicker (the stride stays). Nothing plays while he stands or rides a bike (world/bike-sounds.js), and no
+ * sound comes from pieces rising.
  */
 import { surfaceAt } from '../../../core/surface.js';
 
@@ -16,6 +17,7 @@ export function createFootsteps(H, game, on = () => true) {
   H.onStep(() => {
     const p = game.state.hero; // the game moves him (drive mode)
     if (!p || !H.sound || !on()) return;
+    if (p.mode !== 'walk') { last = null; walked = 0; return; } // on a bike: the bike's own sounds
     if (last) {
       const d = Math.hypot(p.x - last.x, p.z - last.z);
       walked += d < 2 ? d : 0; // a jump (a new walk home) is not a step

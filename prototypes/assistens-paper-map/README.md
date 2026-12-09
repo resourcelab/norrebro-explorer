@@ -108,12 +108,26 @@ The arrow keys (or the pad) say where he wants to go: the bike pedals off that w
 round corners rather than turning on the spot (slow, he walks it round); Shift pedals harder. A town bike leans into
 its turns; a Christiania is slower, takes corners wide and never leans. E again and he steps off: the bike stays where
 he left it. The riding is the game's (`src/core/movement.js`, numbers in `MOVE_MODES`, `src/config.js`); the
-papercraft style sits him on the bike's paper model with his feet on the pedals.
+papercraft style sits him on the bike's paper model with his feet on the pedals; other players
+ride theirs the same way. The bell rings twice when he gets on, and the freewheel ticks quietly while he coasts (no
+footsteps on a bike). On a phone or tablet: tap the button to get on, and steer with the pad.
 
 Walking, he never stops dead at a trunk, a bench or a parked car: he steps round it, to the side he was already off
 to, or the open side when a wall or the next car shuts his (`node tools/stuck-check.mjs` measures it, on foot or
 `bike`). Trees the register lists closer than their crowns allow are thinned, biggest first
-(`node tools/tree-crowding.mjs`).
+(`node tools/tree-crowding.mjs`). Two solid things either stand together or leave room to walk between them,
+never a gap he could almost fit through.
+
+## The ground up close
+
+The printed ground is one sheet for the whole play area, about 2.5 pixels a metre: fine from above, soft at the
+walker's feet. So round him it is printed again, a 50 m square at a time and about five times sharper, and laid just
+over the sheet (`world/ground-detail.js`): the same streets, lawns and paint, drawn by the same layers with a kit that
+tears and washes by where things are, so the squares meet without a seam (`world/ground-kit.js`), plus what only
+shows up close: granite slabs in rows on the pavements with a strip of cobbles by the kerb and the kerbstone's grey
+edge, grain in the asphalt, manhole covers and drains, pavers on footways and squares, grass in tufts (snow with
+hollows in winter). Squares are printed nearest first, a few a frame, and dropped behind him; `?nodetail` shows the
+sheet alone. The miniature lens blurs less than it did, so more of the street stays sharp.
 
 ## Finding your way
 
@@ -308,7 +322,8 @@ src/
 │   │   ├── settings.js      palette, camera and lens per zoom, build budget
 │   │   ├── world/           printed ground (neighbourhood, streets, site), paper pieces per kind (build.js),
 │   │   │                    presenter (near/far in paper), cut-away, trees and cars as instances, camera, popup,
-│   │   │                    footsteps, paper-life, riding (the walker on a bike)
+│   │   │                    footsteps, bike sounds, paper-life, riding (walkers on bikes), the ground printed sharper round the
+│   │                    walker (ground-detail, ground-kit)
 │   │   └── pieces/          how each kind looks: trees, graves, walls, chapel, blocks, churches, signs, playground…
 │   └── flat/                the flat top-down map (2D canvas): index (the style), painter (canvas and projection),
 │                            ground, things, labels, walker, colours
