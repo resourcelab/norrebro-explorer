@@ -8,6 +8,7 @@ import { segmentDistance, splitRuns } from '../../map/math.js';
 import { SOLID } from '../../solid.js';
 import { rng } from '../../random.js';
 import { placedShape, shapeNear } from '../../map/shapes.js';
+import { benchRun } from '../../plan/benches.js';
 import { insideCemetery, pathDistance, WALLS, HEDGES, GATES, openingTestFor, CHAPEL, CHAPEL_CENTRE, CHAPEL_YAW, SHEDS } from './map.js';
 
 /** Graves that get the tall stele. */
@@ -51,7 +52,7 @@ export function describeAssistens(plan, rnd, add) {
     const crowded = (list, r) => list.some((q) => Math.hypot(q.x - x, q.z - z) < r);
     if (crowded(plan.trees, (SOLID.tree + SOLID.bench) * 0.85) || crowded(plan.plots, (SOLID.grave + SOLID.bench) * 0.85)) continue; // never on a trunk or a grave
     if (kind === 'picnic') add('picnic-table', { x, z, yaw: pathYaw(x, z), solid: SOLID.picnic });
-    else add('bench', { x, z, yaw: pathYaw(x, z), solid: SOLID.bench });
+    else { const facing = pathFacing(x, z); add('bench', { x, z, yaw: pathYaw(x, z), facing, solid: SOLID.bench, run: benchRun(x, z, facing) }); }
   }
   for (const [x, z] of plan.lamps) add('lamp', { x, z, solid: SOLID.lamp });
   // a bin usually stands right by a bench: at this scale the bench is bigger, so the bin moves out to the bench's end
@@ -86,8 +87,16 @@ export function describeAssistens(plan, rnd, add) {
   }
 }
 
+/** A bench's facing (a heading: core/plan/benches.js): square to the nearest path, toward it. */
+function pathFacing(x, z) {
+  const e = 0.1;
+  const nx = pathDistance(x - e, z) - pathDistance(x + e, z);
+  const nz = pathDistance(x, z - e) - pathDistance(x, z + e);
+  return nx || nz ? Math.atan2(nx, nz) : 0;
+}
+
 /**
- * A bench's facing: square to the nearest path (the way the path-distance falls), turned to face the camera's side
+ * A bench's card facing: square to the nearest path (the way the path-distance falls), turned to face the camera's side
  * like the street benches (core/plan/street.js), so its seat shows.
  */
 function pathYaw(x, z) {

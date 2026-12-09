@@ -2,12 +2,12 @@
 //   npm test   (packs the world first)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { START, REGION, SCALE, TOY } from '../src/config.js';
+import { START, REGION, SCALE, TOY, inPlayArea } from '../src/config.js';
 import { headlessGame } from './helpers.mjs';
 
 const { game } = await headlessGame({ pins: REGION });
 const { churches, flags, far } = game.map.landmarks;
-const inRegion = ([x, z]) => x > REGION.x0 && x < REGION.x1 && z > REGION.z0 && z < REGION.z1;
+const inRegion = ([x, z]) => inPlayArea(REGION, x, z);
 const ofKind = (kind) => game.things.filter((t) => t.kind === kind);
 
 test('every landmark church and flag is inside the walkable area', () => {

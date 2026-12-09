@@ -5,14 +5,14 @@
 import { shapeNear } from '../src/core/map/shapes.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGION } from '../src/config.js';
+import { REGION, inPlayArea } from '../src/config.js';
 import { convexParts, isConvex, simplifyRing } from '../src/core/map/convex.js';
 import { signedArea, segmentDistance } from '../src/core/map/math.js';
 import { ROADS } from '../src/core/plan/street.js';
 import { headlessGame } from './helpers.mjs';
 
 const { game } = await headlessGame({ pins: REGION });
-const inRegion = (x, z) => x > REGION.x0 && x < REGION.x1 && z > REGION.z0 && z < REGION.z1;
+const inRegion = (x, z) => inPlayArea(REGION, x, z);
 const area = (parts) => parts.reduce((s, p) => s + Math.abs(signedArea(p)), 0);
 
 test('convex parts: an L, a U and a courtyard block come back as convex pieces covering the same ground', () => {

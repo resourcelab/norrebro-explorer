@@ -12,6 +12,8 @@
 import { SCALE } from '../../config.js';
 import { segmentDistance } from '../map/math.js';
 import { freeGround } from './neighbourhood.js';
+import { benchPlace } from './benches.js';
+
 
 /** Streets cars drive on: nothing stands on their drawn width. Footways, cycleways and squares are walkable ground. */
 export const ROADS = new Set(['primary', 'secondary', 'tertiary', 'tertiary_link', 'residential', 'living_street', 'unclassified', 'service', 'busway']);
@@ -101,7 +103,8 @@ export function toPavement(t, x, z, room = 0.3) {
 }
 
 /**
- * Mapped street furniture: { benches, racks, bins, picnics, taps, lamps, busStops }, each [{ x, z, yaw? }].
+ * Mapped street furniture: { benches, racks, bins, picnics, taps, lamps, busStops }, each [{ x, z, yaw? }]; a bench
+ * also its facing (core/plan/benches.js: its back to a wall and set against it, else facing the water or the nearest way).
  * A bike-parking strip mapped as an area gets a rack every 2.5 m along it.
  */
 export function planStreetFurniture(t) {
@@ -110,6 +113,7 @@ export function planStreetFurniture(t) {
     if (!out[kind]) return; // (a tile's props are its own: each is mapped in one tile only)
     const spot = toPavement(t, x, z, kind === 'bus-stop' ? 0.5 : 0.3);
     if (!spot || out[kind].some((q) => Math.hypot(q.x - spot[0], q.z - spot[1]) < SPACING[kind])) return;
+    if (kind === 'bench') { const b = benchPlace(t, ...spot); out.bench.push({ x: b.x, z: b.z, yaw: yaw ?? streetYaw(t, b.x, b.z), facing: b.facing }); return; }
     out[kind].push({ x: spot[0], z: spot[1], yaw: yaw ?? streetYaw(t, ...spot) });
   };
   for (const [x, z, kind, mappedAngle, length] of t.tile.props) {

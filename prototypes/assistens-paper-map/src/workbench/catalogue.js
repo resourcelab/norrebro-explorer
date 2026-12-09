@@ -49,7 +49,8 @@ export const CATALOGUE = [
 
   ...Object.keys(SPECIES).map((s) => ({ group: 'trees', name: s, src: `${P}trees.js (LOOK, SHAPE) + core/trees.js`, gap: 1.6, make: (c, x, z) => c.tree(s, x, z) })),
 
-  { group: 'street', name: 'bench', src: `${P}props.js (parkBench)`, print: parkBench, make: (c, x, z) => c.piece({ kind: 'bench', x, z, yaw: 0 }) },
+  { group: 'street', name: 'Copenhagen bench (Københavnerbænk)', src: `${P}bench3d.js`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'bench', x, z, yaw: 0, facing: 0.35 }) },
+  { group: 'street', name: 'bench card (no facing known)', src: `${P}props.js (parkBench)`, print: parkBench, make: (c, x, z) => c.piece({ kind: 'bench', x, z, yaw: 0 }) },
   { group: 'street', name: 'lamp', src: `${P}props.js`, make: (c, x, z) => c.piece({ kind: 'lamp', x, z }) },
   { group: 'street', name: 'tap', src: `${P}props.js`, make: (c, x, z) => c.piece({ kind: 'tap', x, z }) },
   { group: 'street', name: 'bin', src: `${P}kids.js (bin)`, print: bin, make: (c, x, z) => c.piece({ kind: 'bin', x, z }) },
@@ -67,7 +68,7 @@ export const CATALOGUE = [
   ...Object.keys(SHAPES).flatMap((shape, k) => (SHAPES[shape].van ? [0, 4] : [k + 2, (k * 3 + 5) % 9]).map((ci, n) => ({
     group: 'cars', name: `${shape}${n ? ' ' : ''}${n ? '2' : ''}`, src: `${P}cars.js (SHAPES) + world/cars.js`, make: (c, x, z) => c.car(shape, ci, x, z), print: () => carSide(CAR_COLOURS[ci], SHAPES[shape], ci) }))),
 
-  ...KIT_3D.map((k) => ({ group: 'play', name: k, src: `${P}playground3d.js (MODELS.${k})`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'playground', x, z, equipment: k, yaw: 0 }) })),
+  ...KIT_3D.map((k) => ({ group: 'play', name: k, src: `${P}playground3d.js (MODELS.${k})`, gap: ({ galleon: 4.6, 'plane-nose': 3, 'plane-wing': 2.8, 'plane-tail': 2.2, hill: 2.8, tent: 2.2 })[k] ?? 1.4, make: (c, x, z) => c.piece({ kind: 'playground', x, z, equipment: k, yaw: 0 }) })),
   ...Object.keys(SPORT).map((k) => ({ group: 'play', name: k, src: `${P}kids.js (SPORT)`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'sport-kit', x, z, equipment: k, yaw: 0 }) })),
 
   ...[0, 1, 2, 3, 4, 5].map((v) => ({ group: 'cemetery', name: `grave ${v + 1}`, src: `${P}graves.js (createPlotPrints)`, make: (c, x, z) => c.piece({ kind: 'grave', x, z, variant: v, size: 1 }) })),

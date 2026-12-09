@@ -60,16 +60,17 @@ export function drawThing(p, t) {
       dot(t.x, t.z, 0.55, COLOURS.notable);
       dot(t.x, t.z, 0.25, '#f2d27a');
       break;
-    case 'bench': // turned the way it faces
+    case 'bench': // along its length, the way it really stands (its facing, core/plan/benches.js), its back a darker line
       g.fillStyle = COLOURS.bench;
-      turnedRect(t.x, t.z, -(t.yaw ?? 0), 1.0, 0.3);
+      if (t.facing === undefined) { turnedRect(t.x, t.z, -(t.yaw ?? 0), 1.0, 0.3); break; }
+      turnedRect(t.x, t.z, Math.atan2(-Math.sin(t.facing), Math.cos(t.facing)), 0.72, 0.24);
       break;
     case 'lamp': dot(t.x, t.z, 0.18, COLOURS.lamp); break;
     case 'tap': dot(t.x, t.z, 0.25, COLOURS.tap); break;
     case 'critter': dot(t.x, t.z, 0.18, '#2f2d2e'); break;
     case 'gate-post': dot(t.x, t.z, 0.35, COLOURS.wall); break;
     case 'playground': {
-      const r = { springy: 0.35, sandpit: 0.9, roundabout: 0.55, playhouse: 0.5 }[t.equipment] ?? 0.75;
+      const r = { springy: 0.35, sandpit: 0.9, roundabout: 0.55, playhouse: 0.5, 'plane-nose': 1.0, 'plane-wing': 0.8, 'plane-tail': 0.8, galleon: 1.6, hill: 1.1, tent: 0.9 }[t.equipment] ?? 0.75;
       dot(t.x, t.z, r, t.equipment === 'sandpit' ? '#e9cf8e' : COLOURS.kit);
       if (t.equipment !== 'sandpit') dot(t.x, t.z, r * 0.45, '#fff3df');
       break;

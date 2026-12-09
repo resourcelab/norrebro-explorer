@@ -14,6 +14,7 @@ import { crow, squirrel } from '../pieces/critters.js';
 import { apartmentBlock } from '../pieces/buildings.js';
 import { createKit3d } from '../pieces/playground3d.js';
 import { createBikes3d } from '../pieces/bikes3d.js';
+import { createBench3d, BENCH_SCALE } from '../pieces/bench3d.js';
 import { DRAWS } from '../kinds.js';
 import { bikeRack } from '../pieces/street.js';
 import { church, flag, fingerpost } from '../pieces/landmarks.js';
@@ -44,6 +45,7 @@ export function createMakers(H, popup, { onCritter }) {
   const plotPrints = createPlotPrints(H);
   const kit3d = createKit3d(H);
   const bikes3d = createBikes3d(H);
+  const bench3d = createBench3d(H);
   const sport = Object.fromEntries(Object.entries(SPORT).map(([kind, make]) => [kind, printOnce(H, make())]));
   const shared = Object.fromEntries(Object.entries({ flagpole, trafficLight, busStop, crossingSign, bin, picnicTable }).map(([k, make]) => [k, printOnce(H, make())]));
   const stand = (p, t, scale, yaw = t.yaw ?? 0) => popup(p.pts, null, { x: t.x, z: t.z, materials: p.mat, scale, yaw });
@@ -66,7 +68,10 @@ export function createMakers(H, popup, { onCritter }) {
       return popup(v.pts, null, { x: t.x, z: t.z, materials: v.mat, scale: S.grave * t.size, solid: 0.45 });
     },
     'notable-grave': (t) => popup(...notableGrave(t.index, t.tall), { x: t.x, z: t.z, scale: S.notableGrave, solid: 0.7 }),
-    bench: (t) => popup(props.bench.pts, null, { x: t.x, z: t.z, materials: props.bench.mat, scale: S.bench, yaw: t.yaw ?? 0, solid: 0.5 }),
+    // the Copenhagen bench, in 3D, facing the way it really faces (core/plan/benches.js); a card where no facing is known
+    bench: (t) => (t.facing === undefined
+      ? popup(props.bench.pts, null, { x: t.x, z: t.z, materials: props.bench.mat, scale: S.bench, yaw: t.yaw ?? 0, solid: 0.5 })
+      : popup(null, null, { node: bench3d(), height: 0.9, x: t.x, z: t.z, yaw: t.facing, level: true, scale: BENCH_SCALE })),
     lamp: (t) => popup(props.lamp.pts, null, { x: t.x, z: t.z, materials: props.lamp.mat, scale: S.lamp, solid: 0.2 }),
     tap: (t) => popup(...props.tap, { x: t.x, z: t.z, scale: S.tap, solid: 0.3 }),
     critter: (t) => {

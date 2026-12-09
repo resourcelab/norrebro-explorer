@@ -4,14 +4,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { REGION, SCALE } from '../src/config.js';
+import { REGION, SCALE, inPlayArea } from '../src/config.js';
 import { SPECIES } from '../src/core/trees.js';
 import { onRoad } from '../src/core/plan/street.js';
 import { headlessGame } from './helpers.mjs';
 
 const kk = JSON.parse(readFileSync(new URL('../../../data/world/kk.json', import.meta.url), 'utf8'));
 const { game } = await headlessGame({ pins: REGION });
-const inside = ([x, z]) => x * SCALE > REGION.x0 + 1 && x * SCALE < REGION.x1 - 1 && z * SCALE > REGION.z0 + 1 && z * SCALE < REGION.z1 - 1;
+const inside = ([x, z]) => inPlayArea(REGION, x * SCALE, z * SCALE, 1);
 /** Share of the register's points (metres) with a game thing of these kinds within `m` metres. */
 function within(src, kinds, m) {
   const got = game.things.filter((t) => kinds.includes(t.kind));
@@ -34,10 +34,10 @@ test('benches, tables and bins from the register are there, near where they are 
   assert.ok(within(kk.bins, ['bin'], 5) > 0.75, 'bins');
 });
 
-test('cars are parked on the roads, along the register\'s parking stretches, most spaces taken', () => {
+test('cars are parked on the roads, along the register\'s parking stretches, about two spaces in five taken', () => {
   const cars = game.things.filter((t) => t.kind === 'car');
   const spaces = kk.parking.filter((p) => p.pts.some(inside)).reduce((s, p) => s + p.n, 0);
-  assert.ok(cars.length > spaces * 0.6, `${cars.length} cars for ${spaces} spaces`);
+  assert.ok(cars.length > spaces * 0.3 && cars.length < spaces * 0.5, `${cars.length} cars for ${spaces} spaces (about two in five taken)`);
   const idx = game.map.store.index;
   assert.ok(cars.every((c) => onRoad(idx, c.x, c.z)), 'every car on a road');
   const lines = kk.parking.filter((p) => p.pts.some(inside));

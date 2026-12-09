@@ -17,7 +17,8 @@
  * overlays show the card and keep the finds (ui/play-places.js).
  */
 import { PLAY_KINDS, PLAY_NOTES, EXTRA_PLAY_PLACES } from '../../data/play-places.js';
-import { lonLatToUnits } from '../geo.js';
+import { lonLatToUnits, toUnits } from '../geo.js';
+import { SIGNATURE_PLAYGROUNDS } from '../../data/signature-playgrounds.js';
 import { inPolygon, centroid, boundsOf, polylineDistance, signedArea } from './math.js';
 
 const POINT_RANGE = 4; // units (~20 m): near enough to a mapped point to have found it
@@ -128,7 +129,10 @@ export function createPlayPlaces(overview, index, inRegion, extra = EXTRA_PLAY_P
   const list = kept.map((p) => {
     const kind = PLAY_KINDS[p.kind];
     let name;
-    if (p.mappedName) name = [p.mappedName, p.mappedName];
+    // one of the neighbourhood's own playgrounds is called what people call it (data/signature-playgrounds.js)
+    const own = p.kind === 'playground' && p.pts && SIGNATURE_PLAYGROUNDS.find((s) => inPolygon(...toUnits(s.near), p.pts));
+    if (own) name = own.name;
+    else if (p.mappedName) name = [p.mappedName, p.mappedName];
     else {
       const street = index.nearestStreet(p.x, p.z, STREET_NAMING, true)?.street.name;
       name = street ? [`${kind.name[0]} ved ${street}`, `${kind.name[1]} on ${street}`] : kind.name;

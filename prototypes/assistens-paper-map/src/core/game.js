@@ -29,7 +29,7 @@
  * (see the end of this file); game.query answers a game mode's questions about the world (blocked, on a road, near a
  * crossing...). Hooks (onFrame, onZoom, map.onTiles) return a function that unsubscribes.
  */
-import { WALK, MOVE_MODES, NEARBY, ZOOMS, ZOOM_ORDER, TILES, areaOf } from '../config.js';
+import { WALK, MOVE_MODES, NEARBY, ZOOMS, ZOOM_ORDER, TILES, areaOf, inPlayArea } from '../config.js';
 import { ACTIVITIES, activityNear, startActivity, activityPose, activityExit } from './activities.js';
 import { openWorld } from './world/store.js';
 import { createSpatialIndex } from './world/index.js';
@@ -70,7 +70,7 @@ function subscribe(list, fn) {
  */
 export async function createGame({ loader, input = null, area = areaOf() } = {}) {
   const { region: REGION, start: START } = area;
-  const inRegion = (x, z) => x > REGION.x0 && x < REGION.x1 && z > REGION.z0 && z < REGION.z1;
+  const inRegion = (x, z) => inPlayArea(REGION, x, z);
   const store = await openWorld(loader, { landmarkIds: LANDMARK_BUILDINGS, insideSite });
   const { overview } = store;
 
@@ -169,7 +169,8 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       // what already stands round it: the site's things, the tiles attached just before, live things across its edge
       const near = [...site, ...added, ...[...live.values()].filter((o) => o.solid && edgeNear(tile, o))];
       const checkCrowding = site.length > 0;
-      const kept = things.filter((t) => !taken.has(t.id) && !givesWay(t, tile) && !((checkCrowding || edgeNear(tile, t)) && crowds(t, near))
+      // (a piece of one of the neighbourhood's own playgrounds stands where its photo puts it: it never gives way)
+      const kept = things.filter((t) => !taken.has(t.id) && !givesWay(t, tile) && !(!t.signature && (checkCrowding || edgeNear(tile, t)) && crowds(t, near))
         && !(t.kind === 'traffic-light' && near.some((o) => o.kind === 'traffic-light' && Math.hypot(o.x - t.x, o.z - t.z) < LIGHT_TWIN)));
       // ...and the sidewalks stay open where its things meet a neighbour's or a site's (core/plan/walkway.js)
       const own = keepWayClear({ tile, inRegion }, kept, near.filter((o) => o.solid));
@@ -283,7 +284,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     settings: { walk: WALK, nearby: NEARBY, zooms: ZOOMS, zoomOrder: ZOOM_ORDER, start: START, home: area.home, area: area.id, tiles: TILES },
     /** Set by a round (core/round.js): asked before a zoom the player wants; false keeps the zoom where it is. */
     zoomGuard: null,
-    input: input ?? createKeyboard({ onZoom: () => game.toggleZoom(), onAction: () => game.play() }),
+    input: input ?? createKeyboard({ onZoom: () => game.toggleZoom(), onAction: () => game.play(), yaw: () => state.view.yaw }),
 
     /** One step of the game (the style's loop calls it every frame, before drawing). */
     step(dt) {

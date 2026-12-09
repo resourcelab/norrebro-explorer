@@ -67,7 +67,7 @@ export function createPapercraftStyle(game) {
   // behind a tall block the camera swings round (up to 40 deg) and up (22 deg) to find him before the block folds
   H.flags.ASSIST = { yawMax: 40, pitchMax: 22, pitchCap: 72 };
   const popup = createPopup(H);
-  const camera = createCamera(H, game.state.zoom);
+  const camera = createCamera(H, game.state.zoom, game);
   let presenter = null;
   let makeFor = null;
   const blocks = new Map(); // block id -> footprint, for the cut-away

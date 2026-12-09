@@ -4,7 +4,7 @@
 //   npm test   (packs the world first)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGION, START } from '../src/config.js';
+import { REGION, START, inPlayArea } from '../src/config.js';
 import { offsetLine } from '../src/core/map/sides.js';
 import { roadAt, trackBeside } from '../src/core/plan/street.js';
 import { siteAt } from '../src/core/sites/index.js';
@@ -12,7 +12,7 @@ import { headlessGame } from './helpers.mjs';
 
 const { game } = await headlessGame({ pins: REGION });
 const roads = game.map.features('streets').filter((s) => s.sides);
-const inside = (x, z) => x > REGION.x0 + 1 && x < REGION.x1 - 1 && z > REGION.z0 + 1 && z < REGION.z1 - 1;
+const inside = (x, z) => inPlayArea(REGION, x, z, 1);
 const tileAt = (x, z) => game.map.tiles().find((t) => x >= t.rect.x0 && x < t.rect.x1 && z >= t.rect.z0 && z < t.rect.z1);
 
 /** Across every sidewalk every half unit: [{ x, z, open (some spot across it where he can stand), mapOpen (the same, ignoring things) }]. */

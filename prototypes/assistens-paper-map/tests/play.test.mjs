@@ -2,7 +2,7 @@
 //   npm test   (packs the world first)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGION } from '../src/config.js';
+import { REGION, inPlayArea } from '../src/config.js';
 import { PLAY_KINDS } from '../src/data/play-places.js';
 import { createFinds } from '../src/core/finds.js';
 import { createPlayPlaces } from '../src/core/map/play-places.js';
@@ -11,7 +11,7 @@ import { headlessGame, run } from './helpers.mjs';
 
 const { game } = await headlessGame({ pins: REGION });
 const play = game.map.play;
-const inRegion = (x, z) => x > REGION.x0 && x < REGION.x1 && z > REGION.z0 && z < REGION.z1;
+const inRegion = (x, z) => inPlayArea(REGION, x, z);
 
 test('the play area has its playgrounds, courts, sports hall, library and culture house', () => {
   const count = (kind) => play.filter((p) => p.kind === kind).length;

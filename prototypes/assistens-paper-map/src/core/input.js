@@ -1,6 +1,7 @@
 /**
  * Input: the keyboard (arrows or WASD to walk, Shift to run, Z to switch zoom, E or Space to have a go on a swing or slide) turned into an intent the game reads
  * each step: { x, z, run } with x east and z south. Physical keys (any layout); all released when the page loses focus.
+ * The keys are as seen on the screen: up walks away from the camera, however the style has turned it (yaw).
  * Touch controls (ui/touch-pad.js) feed the same intent through setStick.
  */
 const KEYS = {
@@ -8,7 +9,8 @@ const KEYS = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
 };
 
-export function createKeyboard({ onZoom, onAction } = {}) {
+/** @param o { onZoom, onAction, yaw: () => the camera's turn in degrees (game.state.view.yaw) } */
+export function createKeyboard({ onZoom, onAction, yaw = () => 0 } = {}) {
   const down = new Set();
   let run = false;
   let stick = { x: 0, z: 0, run: false }; // a thumb pad's push, already in world directions
@@ -34,7 +36,8 @@ export function createKeyboard({ onZoom, onAction } = {}) {
       let z = 0;
       for (const c of down) { x += KEYS[c][0]; z += KEYS[c][1]; }
       if (!x && !z) return { x: stick.x, z: stick.z, run: stick.run };
-      return { x, z, run };
+      const a = ((yaw() ?? 0) * Math.PI) / 180; // up the screen: the way the camera looks
+      return { x: x * Math.cos(a) + z * Math.sin(a), z: -x * Math.sin(a) + z * Math.cos(a), run };
     },
     /** A touch pad's push (x east, z south, any length up to 1) and whether it is pushed to run. */
     setStick(x, z, running = false) { stick = { x, z, run: running }; },

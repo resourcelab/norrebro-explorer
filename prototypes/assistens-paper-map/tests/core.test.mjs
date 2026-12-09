@@ -60,7 +60,7 @@ test('solid things block the walker; open ground does not', () => {
   assert.equal(game.colliders.blocked(...START), false);
 });
 
-test('walking: 2.5 units a second on open ground, faster running, and he slides along walls', () => {
+test('walking: 1.25 units a second on open ground, faster running, and he slides along walls', () => {
   const m = createMover(WALK, [0, 0]);
   const open = () => false;
   for (let i = 0; i < 120; i++) m.step(1 / 60, { x: 1, z: 0 }, open); // 2 s east
@@ -71,7 +71,7 @@ test('walking: 2.5 units a second on open ground, faster running, and he slides 
   assert.ok(r.state.x > 1.9 * WALK.speed, 'running is faster');
   const wall = (x) => x > 1; // a wall at x = 1: walking north-east slides north along it
   const s = createMover(WALK, [0, 0]);
-  for (let i = 0; i < 120; i++) s.step(1 / 60, { x: 1, z: -1 }, (x) => wall(x));
+  for (let i = 0; i < 240; i++) s.step(1 / 60, { x: 1, z: -1 }, (x) => wall(x));
   assert.ok(s.state.x <= 1 && s.state.z < -2, `slid to ${s.state.x.toFixed(2)}, ${s.state.z.toFixed(2)}`);
 });
 
@@ -85,7 +85,7 @@ test('a whole game runs headless: walk, near/far, places, cyclists', async () =>
   for (const [dx, dz] of [[0, -1], [0, 1], [1, 0], [-1, 0], [0.7, -0.7], [-0.7, 0.7], [0.7, 0.7], [-0.7, -0.7]]) {
     g.reset();
     input.set(dx, dz);
-    await run(g, 1);
+    await run(g, 2);
     furthest = Math.max(furthest, Math.hypot(g.state.hero.x - START[0], g.state.hero.z - START[1]));
   }
   input.set(0, 0);
@@ -111,9 +111,9 @@ test('tiles stream: they load ahead of the walker and drop behind him, and so do
   const reads = loader.reads;
   const [dx, dz] = [jagtvej.pts[1][0] - jagtvej.pts[0][0], jagtvej.pts[1][1] - jagtvej.pts[0][1]];
   input.set(dx, dz, true);
-  await run(g, 6);
+  await run(g, 13);
   const moved = Math.hypot(g.state.hero.x - jagtvej.pts[0][0], g.state.hero.z - jagtvej.pts[0][1]);
-  assert.ok(moved > 20, `ran ${moved.toFixed(0)} units`);
+  assert.ok(moved > 30, `ran ${moved.toFixed(0)} units`);
   const after = new Set(g.map.tiles().map((t) => t.key));
   assert.ok([...after].some((k) => !before.has(k)) && loader.reads > reads, 'new tiles loaded ahead');
   assert.ok([...before].some((k) => !after.has(k)) && style.log.removed > 0, 'tiles behind were dropped, with their things');

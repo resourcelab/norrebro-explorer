@@ -50,6 +50,7 @@
 import { SOLID } from './solid.js';
 import { WALK } from '../config.js';
 import { planParkedBikes } from './rides.js';
+import { benchRun } from './plan/benches.js';
 import { KINDS, KIND_CATEGORY } from './kinds.js';
 import { rng, seedOf } from './random.js';
 import { planStreetTrees, planPlaygrounds, planCornerSigns, freeGround } from './plan/neighbourhood.js';
@@ -131,14 +132,14 @@ export function describeTile(tile, inRegion) {
   }
   for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'street' });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {
-    add('playground', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, mapped: e.mapped, solid: SOLID.kit[e.kind] || undefined });
+    add('playground', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, mapped: e.mapped, ...(e.signature ? { signature: e.signature } : {}), solid: SOLID.kit[e.kind] || undefined });
   }
   const KIT = { goal: SOLID.goal, hoop: SOLID.hoop, table: SOLID.table, ramp: SOLID.ramp };
   for (const e of [...pitchKit, ...schoolyards.kit.filter((k) => k.sport)]) add('sport-kit', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, solid: KIT[e.kind] });
   for (const f of schoolyards.flagpoles) add('flagpole', { x: f.x, z: f.z, name: f.name, solid: SOLID.flagpole });
   for (const f of fences) add('fence', { x: f.x, z: f.z, a: f.a, b: f.b, style: f.style, run: { a: f.a, b: f.b, half: f.half } }); // stops him: open where a way passes
   for (const r of furniture.racks) add('bike-rack', { x: r.x, z: r.z, yaw: r.yaw, solid: SOLID.rack });
-  for (const b of furniture.benches) add('bench', { x: b.x, z: b.z, yaw: b.yaw, solid: SOLID.bench });
+  for (const b of furniture.benches) add('bench', { x: b.x, z: b.z, yaw: b.yaw, facing: b.facing, solid: SOLID.bench });
   for (const b of furniture.bins) add('bin', { x: b.x, z: b.z, solid: SOLID.bin });
   for (const p of furniture.picnics) add('picnic-table', { x: p.x, z: p.z, yaw: p.yaw, solid: SOLID.picnic });
   for (const p of furniture.taps) add('tap', { x: p.x, z: p.z, solid: SOLID.tap });
@@ -165,6 +166,7 @@ export function describeTile(tile, inRegion) {
   const bikes = planParkedBikes(t, [...spread, ...made.slice(before)]);
   for (const b of bikes) add('bike', { x: b.x, z: b.z, heading: b.heading, bike: b.bike, seed: Math.floor(rnd() * 1e6) });
   const things = [...spread, ...made.slice(before)];
+  for (const th of things) if (th.kind === 'bench' && th.facing !== undefined) th.run = benchRun(th.x, th.z, th.facing); // where it ended up
   return { plan: { streetTrees, playgrounds, playgroundKit, schoolyards, pitchKit, fences, furniture, crossings, parking: parked, bikes, cornerSigns, shopfronts }, things };
 }
 

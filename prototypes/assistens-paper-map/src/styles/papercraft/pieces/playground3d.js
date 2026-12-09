@@ -1,7 +1,9 @@
 /**
  * Playground equipment as small 3D paper models, so a child knows it at a glance from any side: a swing set on its
  * A-frames with two seats on chains, a basket swing, a slide with its tower, ladder and roof, a climbing frame, a
- * sandpit with its wooden edge and a bucket, a spring rider, a seesaw, a roundabout and a playhouse. Like the walker,
+ * sandpit with its wooden edge and a bucket, a spring rider, a seesaw, a roundabout and a playhouse; and the pieces of
+ * the neighbourhood's own playgrounds (data/signature-playgrounds.js): the crashed plane and the shipwreck of the
+ * Bermuda Triangle in Nørrebroparken, Guldberg Byplads' rubber hills and its white tent. Like the walker,
  * each is built from paper cards: poles are two slotted strips (they read from every side), seats, platforms and
  * planks are cards laid flat, panels are drawn cards.
  *
@@ -89,6 +91,45 @@ export function createKit3d(H) {
     parent.add(m);
     return m;
   }
+
+  /**
+   * A flat four-cornered (or three-cornered) card through 3D points [[x, y, z], ...], all in one plane: a face of a
+   * fuselage, a fin, a hull's side. It faces the side the corners turn anticlockwise round.
+   */
+  function quad(parent, corners, col, key) {
+    const V = corners.map((c) => new THREE.Vector3(...c));
+    const u = V[1].clone().sub(V[0]).normalize();
+    const n = u.clone().cross(V[V.length - 1].clone().sub(V[0])).normalize();
+    const v = n.clone().cross(u);
+    const pts = V.map((q) => { const d = q.clone().sub(V[0]); return [d.dot(u), d.dot(v)]; });
+    // every face of one colour is cut from one print (big enough for any face), so a fuselage is a few prints, not dozens
+    const m = colourCard(pts, col, 'face', { printPts: rect(7, 7, -3.5) });
+    m.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(u, v, n));
+    m.position.copy(V[0]);
+    parent.add(m);
+    return m;
+  }
+  /**
+   * A tube along z from rings: [[z, halfWidth, halfHeight, y], ...], each ring a rounded octagon; its faces are cards
+   * (a fuselage, a boat's hull). Open at both ends unless capped.
+   */
+  function tube(parent, rings, col, key, { capFront = false, shade = -0.1 } = {}) {
+    const ring = ([z, w, h, y = 0]) => Array.from({ length: 8 }, (_, k) => { const a = ((k + 0.5) / 8) * 2 * Math.PI; return [Math.cos(a) * w, y + Math.sin(a) * h, z]; });
+    for (let r = 0; r < rings.length - 1; r++) {
+      const [A, B] = [ring(rings[r]), ring(rings[r + 1])];
+      for (let k = 0; k < 8; k++) {
+        const k1 = (k + 1) % 8;
+        const lower = (A[k][1] + A[k1][1]) / 2 < (rings[r][3] ?? 0); // the underside a shade darker
+        quad(parent, [A[k], A[k1], B[k1], B[k]], lower ? P2.shade(col, shade) : col, `${key}${r}-${k}`);
+      }
+    }
+    if (capFront) { const F = ring(rings[rings.length - 1]); quad(parent, [F[0], F[2], F[4], F[6]], P2.shade(col, -0.2), `${key}cap`); }
+  }
+
+  const PLANE = '#93abc4'; // the crashed plane: a pale blue-grey, as painted (with its graffiti, kept off here)
+  const HULL = '#5b3a22'; // the galleon's old dark wood
+  const RUBBER = '#d9b981'; // Guldberg's hills: sand-coloured safety rubber
+  const TENT = '#f3f0e8';
 
   const MODELS = {
     swings() {
@@ -248,6 +289,116 @@ export function createKit3d(H) {
       }
       return g;
     },
+    // ---- the Bermuda Triangle in Nørrebroparken (MONSTRUM): a plane crashed in three pieces, and a shipwreck ----------
+    // the plane's front: its fuselage nose-down in the bark, the cockpit's canopy, the propeller, one wing still on
+    'plane-nose'() {
+      const g = new THREE.Group();
+      const body = new THREE.Group();
+      body.position.y = 0.46;
+      body.rotation.x = 0.22; // nose down into the ground
+      tube(body, [[0, 0.42, 0.4], [1.0, 0.42, 0.42], [1.55, 0.34, 0.33], [1.9, 0.16, 0.16]], PLANE, 'nose', { capFront: true });
+      quad(body, [[-0.22, 0.36, 0.6], [0.22, 0.36, 0.6], [0.16, 0.56, 1.05], [-0.16, 0.56, 1.05]], '#2f4150', 'canopy');
+      quad(body, [[-0.16, 0.56, 1.05], [0.16, 0.56, 1.05], [0.22, 0.38, 1.3], [-0.22, 0.38, 1.3]], '#3c5466', 'canopy');
+      // the propeller: a spinner and two blades crossed
+      tube(body, [[1.9, 0.12, 0.12], [2.08, 0.04, 0.04]], '#c8c3b8', 'spinner', { capFront: true });
+      quad(body, [[-0.05, -0.7, 1.98], [0.05, -0.7, 1.98], [0.05, 0.7, 1.98], [-0.05, 0.7, 1.98]], '#2b2a28', 'blade');
+      quad(body, [[-0.7, -0.05, 1.99], [0.7, -0.05, 1.99], [0.7, 0.05, 1.99], [-0.7, 0.05, 1.99]], '#2b2a28', 'blade');
+      // the wing still on, its tip in the ground
+      quad(body, [[0.4, -0.12, 0.55], [1.9, -0.6, 0.75], [1.9, -0.6, 1.15], [0.4, -0.12, 1.3]], PLANE, 'wing-on');
+      quad(body, [[0.4, -0.13, 1.3], [1.9, -0.61, 1.15], [1.9, -0.61, 0.75], [0.4, -0.13, 0.55]], P2.shade(PLANE, -0.18), 'wing-on-under');
+      g.add(body);
+      return g;
+    },
+    // a wing torn off, lying tilted: you balance along it
+    'plane-wing'() {
+      const g = new THREE.Group();
+      const w = new THREE.Group();
+      w.rotation.z = 0.28;
+      w.position.y = 0.2;
+      quad(w, [[-1.3, 0, -0.38], [1.3, 0, -0.26], [1.3, 0, 0.22], [-1.3, 0, 0.42]].map(([x, y, z]) => [x, y, -z]), PLANE, 'wing');
+      quad(w, [[-1.3, -0.02, 0.38], [1.3, -0.02, 0.26], [1.3, -0.02, -0.22], [-1.3, -0.02, -0.42]].map(([x, y, z]) => [x, y, -z]), P2.shade(PLANE, -0.2), 'wing-under');
+      quad(w, [[-1.3, -0.02, 0.42], [1.3, -0.02, 0.22], [1.3, 0, 0.22], [-1.3, 0, 0.42]], P2.shade(PLANE, -0.1), 'wing-edge');
+      // the roundel on its top
+      flat(w, circle(0.16, 14), '#f2efe6', 'roundel', { x: 0.7, y: 0.004 });
+      flat(w, circle(0.08, 12), '#c4523a', 'roundel-in', { x: 0.7, y: 0.006 });
+      g.add(w);
+      return g;
+    },
+    // the tail: the fuselage's back end, its fin and tailplane, settled on its side a little
+    'plane-tail'() {
+      const g = new THREE.Group();
+      const t = new THREE.Group();
+      t.position.y = 0.36;
+      t.rotation.z = 0.12;
+      t.rotation.x = -0.08;
+      tube(t, [[0, 0.36, 0.36], [0.9, 0.26, 0.28], [1.5, 0.1, 0.14, 0.1]], PLANE, 'tail');
+      quad(t, [[0, 0.2, 1.0], [0, 0.2, 1.5], [0, 0.95, 1.55], [0, 0.85, 1.2]], PLANE, 'fin');
+      quad(t, [[0, 0.85, 1.2], [0, 0.95, 1.55], [0, 0.2, 1.5], [0, 0.2, 1.0]], P2.shade(PLANE, -0.1), 'fin-back');
+      for (const sgn of [-1, 1]) quad(t, sgn > 0 ? [[0.08, 0.12, 1.15], [0.75, 0.1, 1.3], [0.75, 0.1, 1.5], [0.08, 0.12, 1.5]] : [[-0.08, 0.12, 1.5], [-0.75, 0.1, 1.5], [-0.75, 0.1, 1.3], [-0.08, 0.12, 1.15]], PLANE, `tailplane${sgn}`);
+      g.add(t);
+      return g;
+    },
+    // the shipwrecked galleon: a dark wooden hull listing in the bark, a deck, the high stern, a broken mast with a
+    // torn sail (its slide stands at the stern: a slide piece)
+    galleon() {
+      const g = new THREE.Group();
+      const ship = new THREE.Group();
+      ship.rotation.z = -0.1; // listing
+      // the hull: rings from the stern (z = -1.9) to the bow (z = 2.1), deep and round under a flat deck
+      tube(ship, [[-1.9, 0.62, 0.45, 0.45], [-1.0, 0.7, 0.55, 0.45], [0.6, 0.68, 0.55, 0.45], [1.5, 0.46, 0.45, 0.5], [2.1, 0.08, 0.3, 0.58]], HULL, 'hull', { shade: -0.18 });
+      flat(ship, [[-0.6, -1.85], [0.6, -1.85], [0.62, 0.6], [0.4, 1.5], [0, 2.05], [-0.4, 1.5], [-0.62, 0.6]].map(([x, z]) => [x, -z]), '#8a6a45', 'deck', { y: 0.86 });
+      // the stern castle: a raised box with windows, at the back
+      const castle = P2.drawnPiece((gg, ink) => {
+        gg.fillStyle = ink(P2.shade(HULL, 0.1));
+        D.rect(gg, -0.6, 0, 1.2, 0.5);
+        gg.fillStyle = ink('#e8b93a', 'print');
+        for (const x of [-0.4, -0.1, 0.2]) D.rect(gg, x, 0.22, 0.18, 0.14, 0.03);
+      }, { w: 1.25, h: 0.55, name: 'stern castle' });
+      panel(ship, castle, 'stern', { y: 0.86, z: -1.86, ry: Math.PI });
+      panel(ship, castle, 'stern-front', { y: 0.86, z: -1.1 });
+      for (const sgn of [-1, 1]) panel(ship, [rect(0.76, 0.5), plain(P2.shade(HULL, 0.05))], 'castle-side', { x: sgn * 0.6, y: 0.86, z: -1.48, ry: Math.PI / 2 });
+      flat(ship, rect(1.22, 0.78, -0.39), '#8a6a45', 'castle-top', { y: 1.36, z: -1.48 });
+      // the mast, snapped, and what is left of its sail
+      pole(ship, [0, 0.86, 0.4], [0.06, 2.3, 0.36], 0.08, '#4a3020');
+      panel(ship, P2.drawnPiece((gg, ink) => {
+        gg.fillStyle = ink('#efe6cf');
+        D.poly(gg, [[-0.5, 0], [0.5, 0.06], [0.42, 0.8], [0.1, 0.6], [-0.15, 0.85], [-0.46, 0.7]]);
+      }, { w: 1.05, h: 0.9, name: 'torn sail' }), 'sail', { x: 0.04, y: 1.3, z: 0.42 });
+      g.add(ship);
+      return g;
+    },
+    // ---- Guldberg Byplads: low hills of sand-coloured rubber on the old street, with round holes to look into --------
+    hill() {
+      const g = new THREE.Group();
+      const ell = (rx, rz, n = 22) => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 2 * Math.PI) * rx, Math.sin((i / n) * 2 * Math.PI) * rz]);
+      // terraced like a contour model: each layer a little smaller and higher
+      const layers = [[1.25, 0.8, 0], [1.08, 0.68, 0.09], [0.86, 0.54, 0.18], [0.6, 0.38, 0.26]];
+      layers.forEach(([rx, rz, y], k) => {
+        flat(g, ell(rx, rz), P2.shade(RUBBER, -0.06 + k * 0.04), `hill${k}`, { y: y + 0.02 });
+        // its edge, so the step reads from the side
+        for (let i = 0; i < 22; i++) {
+          const [a, b] = [ell(rx, rz)[i], ell(rx, rz)[(i + 1) % 22]];
+          quad(g, [[a[0], y + 0.02, a[1]], [b[0], y + 0.02, b[1]], [b[0], y - 0.07, b[1]], [a[0], y - 0.07, a[1]]].map(([x, yy, z]) => [x, Math.max(0, yy), z]), P2.shade(RUBBER, -0.2), `hill-edge${k}-${i}`);
+        }
+      });
+      // round holes, dark, to peer into
+      for (const [x, z, r] of [[-0.55, 0.1, 0.11], [0.15, -0.15, 0.13], [0.62, 0.22, 0.09], [-0.1, 0.35, 0.08]]) flat(g, circle(r, 14), '#3a2a1c', 'hole', { x, z, y: 0.3 - Math.hypot(x / 1.25, z / 0.8) * 0.2 });
+      return g;
+    },
+    // a white tent of stretched cloth on a pole: shade on the square
+    tent() {
+      const g = new THREE.Group();
+      const n = 6;
+      const R = 0.95;
+      const top = [0, 1.45, 0];
+      for (let k = 0; k < n; k++) {
+        const [a0, a1] = [(k / n) * 2 * Math.PI, ((k + 1) / n) * 2 * Math.PI];
+        quad(g, [[Math.cos(a1) * R, 0.35, Math.sin(a1) * R], [Math.cos(a0) * R, 0.35, Math.sin(a0) * R], top], k % 2 ? TENT : P2.shade(TENT, -0.06), `tent${k}`);
+        pole(g, [Math.cos(a0) * R, 0, Math.sin(a0) * R], [Math.cos(a0) * R, 0.36, Math.sin(a0) * R], 0.025, '#b9bdc0');
+      }
+      pole(g, [0, 0, 0], top, 0.04, '#b9bdc0');
+      return g;
+    },
     playhouse() {
       const g = new THREE.Group();
       const W = 0.6;
@@ -291,4 +442,4 @@ export function createKit3d(H) {
   };
 }
 
-export const KIT_3D = ['swings', 'basketswing', 'slide', 'climber', 'sandpit', 'springy', 'seesaw', 'roundabout', 'playhouse'];
+export const KIT_3D = ['swings', 'basketswing', 'slide', 'climber', 'sandpit', 'springy', 'seesaw', 'roundabout', 'playhouse', 'plane-nose', 'plane-wing', 'plane-tail', 'galleon', 'hill', 'tent'];

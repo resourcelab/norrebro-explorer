@@ -17,7 +17,7 @@ import { SOLID } from '../solid.js';
 import { rng, seedOf } from '../random.js';
 
 const CAR = { len: 4.4 * TOY.car * SCALE, wid: 1.8 * TOY.car * SCALE }; // units
-const FILLED = 0.82; // share of spaces with a car in
+const FILLED = 0.41; // share of spaces with a car in: about half what the street really has, so the kerbs breathe
 const PAINTS = 9; // how many car colours a style offers; paint picks one
 const ROAD_REACH = 2.5; // units: a stretch further than this from any road is a car park off the street
 const DRIVE = 3.2 * TOY.streetWiden * SCALE; // units: the lane left free down the middle for traffic (3.2 m, widened)

@@ -3,7 +3,9 @@
 //   npm test   (packs the world first)
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { REGION } from '../src/config.js';
+import { SIGNATURE_PLAYGROUNDS } from '../src/data/signature-playgrounds.js';
+import { toUnits } from '../src/core/geo.js';
+import { REGION, inPlayArea } from '../src/config.js';
 import { inPolygon, polylineDistance, centroid } from '../src/core/map/math.js';
 import { onRoad } from '../src/core/plan/street.js';
 import { headlessGame } from './helpers.mjs';
@@ -55,8 +57,20 @@ test('playgrounds get equipment by their size, inside them, and mapped equipment
   for (const k of kit.filter((x) => !x.mapped)) assert.ok([...playgrounds, ...yards].some((p) => near(k, p.pts, 2)), `${k.id} (${k.equipment}) is in a playground or yard`);
   const pitches = game.map.features('areas').filter((a) => a.kind === 'pitch');
   for (const k of kit.filter((x) => !x.mapped)) assert.ok(!pitches.some((p) => inPolygon(k.x, k.z, p.pts)), `${k.id} is not on a pitch`);
-  const biggest = playgrounds.reduce((a, b) => (b.axis.length * b.axis.width > a.axis.length * a.axis.width ? b : a));
+  // (the neighbourhood's own playgrounds have the pieces their photos show: data/signature-playgrounds.js)
+  const own = (pg) => SIGNATURE_PLAYGROUNDS.some((s) => inPolygon(...toUnits(s.near), pg.pts));
+  const biggest = playgrounds.filter((pg) => !own(pg)).reduce((a, b) => (b.axis.length * b.axis.width > a.axis.length * a.axis.width ? b : a));
   assert.ok(kit.filter((k) => inPolygon(k.x, k.z, biggest.pts)).length >= 7, 'the biggest playground has seven or more pieces');
+  // and the neighbourhood's own: every piece where its photo puts it, inside its playground, off the pitches
+  for (const s of SIGNATURE_PLAYGROUNDS) {
+    const pg = playgrounds.find((p) => inPolygon(...toUnits(s.near), p.pts));
+    assert.ok(pg, `${s.id} is a mapped playground in the play area`);
+    for (const p of s.pieces) {
+      const [x, z] = toUnits(p.at);
+      assert.ok(kit.some((k) => k.equipment === p.kind && Math.hypot(k.x - x, k.z - z) < 0.01), `${s.id}: its ${p.kind} stands`);
+      assert.ok(inPolygon(x, z, pg.pts) && !pitches.some((q) => inPolygon(x, z, q.pts)), `${s.id}: its ${p.kind} is in it, off the pitches`);
+    }
+  }
   for (const pg of playgrounds) assert.ok(kit.some((k) => near(k, pg.pts, 2)), `every playground has something (${centroid(pg.pts).map((v) => v.toFixed(0))})`);
   const mapped = kit.filter((k) => k.mapped);
   assert.ok(mapped.length >= 3, `${mapped.length} pieces stand where OpenStreetMap maps them`);
@@ -74,7 +88,7 @@ test('every school and kindergarten yard has a flagpole; schools get hopscotch',
 
 test('pitches get the kit of their sport: goals on football pitches, hoops on basketball courts', () => {
   const kit = ofKind('sport-kit');
-  const pitches = game.map.features('areas').filter((a) => a.kind === 'pitch' && a.pts.some(([x, z]) => x > REGION.x0 && x < REGION.x1 && z > REGION.z0 && z < REGION.z1));
+  const pitches = game.map.features('areas').filter((a) => a.kind === 'pitch' && a.pts.some(([x, z]) => inPlayArea(REGION, x, z)));
   const football = pitches.filter((p) => (p.sport ?? '').split(';').includes('soccer') && p.axis.length > 3 && p.axis.x < REGION.x1);
   assert.ok(football.length >= 3);
   for (const p of football) assert.ok(kit.filter((k) => k.equipment === 'goal' && near(k, p.pts, 1)).length >= 1, `goals on the pitch at ${p.axis.x.toFixed(0)}, ${p.axis.z.toFixed(0)}`);

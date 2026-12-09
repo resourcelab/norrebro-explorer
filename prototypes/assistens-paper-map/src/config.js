@@ -71,11 +71,12 @@ export const TOY = {
 };
 
 /**
- * Walking: 2.5 units/s (12.5 m/s), so a 300 m chunk takes about 25 s to cross; hold Shift to run 2.2x faster.
+ * Walking: 1.25 units/s (6 m/s, a brisk toy pace), so a 300 m chunk takes about 50 s to cross; hold Shift to run 2.2x
+ * faster. A bike (MOVE_MODES) is the quick way across: about twice a walk, a Christiania a little less.
  * accel: how quickly he gets up to speed (units/s²); turn: how quickly he turns to face the way he walks (1/s);
  * radius: how close he comes to a tree or a bench (units).
  */
-export const WALK = { speed: 2.5, runFactor: 2.2, accel: 40, turn: 13, radius: 0.15, heroHeight: TOY.heights.walker * SCALE };
+export const WALK = { speed: 1.25, runFactor: 2.2, accel: 30, turn: 13, radius: 0.15, heroHeight: TOY.heights.walker * SCALE };
 
 /**
  * The ways of getting about (game.state.hero.mode): the numbers the mover goes by (core/movement.js). On foot: speed,
@@ -87,8 +88,8 @@ export const WALK = { speed: 2.5, runFactor: 2.2, accel: 40, turn: 13, radius: 0
  */
 export const MOVE_MODES = {
   walk: WALK,
-  bike: { speed: 5.5, runFactor: 1.3, accel: 4.5, brake: 9, maxSteer: 0.62, steerRate: 2.6, turnBase: 0.9, slowTurn: 2.6, radius: 0.17, rides: true, leans: true },
-  christiania: { speed: 4, runFactor: 1.2, accel: 2.8, brake: 7, maxSteer: 0.7, steerRate: 1.6, turnBase: 1.25, slowTurn: 1.8, radius: 0.22, rides: true, leans: false },
+  bike: { speed: 2.75, runFactor: 1.3, accel: 2.6, brake: 5, maxSteer: 0.62, steerRate: 2.6, turnBase: 0.9, slowTurn: 2.6, radius: 0.17, rides: true, leans: true },
+  christiania: { speed: 2, runFactor: 1.2, accel: 1.6, brake: 4, maxSteer: 0.7, steerRate: 1.6, turnBase: 1.25, slowTurn: 1.8, radius: 0.22, rides: true, leans: false },
 };
 
 /**
@@ -118,7 +119,7 @@ export const NEARBY = { radius: 60, hysteresis: 6, checkEvery: 0.3 };
  * The neighbourhood played in (src/data/neighbourhoods.js): its play area (where the walker may go, and the tiles a
  * style may print up front) and its start, in units. The game is handed one (createGame({ area })); ?area=<id> picks
  * it in the browser.
- *   region   { x0, z0, x1, z1 }   the play area
+ *   region   { x0, z0, x1, z1, without }   the play area: a rectangle, less the rectangles in without ([] if none)
  *   start    [x, z]               where the walker starts
  *   home     { at, label }        the house on the minimap when no round is on: the start
  */
@@ -128,10 +129,17 @@ export function areaOf(id = DEFAULT_NEIGHBOURHOOD) {
   const start = [n.start[0] * SCALE, n.start[1] * SCALE];
   return {
     id: n.id, name: n.name, en: n.en,
-    region: { x0: a.x0 * SCALE, z0: a.z0 * SCALE, x1: a.x1 * SCALE, z1: a.z1 * SCALE },
+    region: { x0: a.x0 * SCALE, z0: a.z0 * SCALE, x1: a.x1 * SCALE, z1: a.z1 * SCALE, without: (a.without ?? []).map((w) => ({ x0: w.x0 * SCALE, z0: w.z0 * SCALE, x1: w.x1 * SCALE, z1: w.z1 * SCALE })) },
     start,
     home: { at: start, label: 'Start' },
   };
+}
+
+/** Whether (x, z) (units) is in a play area (areaOf's region): in its rectangle, at least `margin` in, and in none of
+ *  the rectangles it is without. */
+export function inPlayArea(region, x, z, margin = 0) {
+  return x > region.x0 + margin && x < region.x1 - margin && z > region.z0 + margin && z < region.z1 - margin
+    && !(region.without ?? []).some((w) => x > w.x0 - margin && x < w.x1 + margin && z > w.z0 - margin && z < w.z1 + margin);
 }
 
 /** The default neighbourhood's play area and start (tools and tests; the game itself reads game.map.region and

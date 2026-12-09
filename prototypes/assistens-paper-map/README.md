@@ -118,6 +118,29 @@ to, or the open side when a wall or the next car shuts his (`node tools/stuck-ch
 (`node tools/tree-crowding.mjs`). Two solid things either stand together or leave room to walk between them,
 never a gap he could almost fit through.
 
+## Benches, and the neighbourhood's own playgrounds
+
+Every bench is the Copenhagen bench (Københavnerbænken, in Mogens Lillie's 1974 geometry) as a 3D paper model:
+cast-iron ends whose armrests roll over into a scroll, four seat planks and two back boards, all in the city's bottle
+green (`pieces/bench3d.js`). Copenhagen's register gives where a bench stands but not which way it faces, so the
+facing comes from what is round it (`core/plan/benches.js`): its back to a facade, hedge or fence (and set back
+against it), else facing the water, else square to the nearest way; the cemetery's benches face their path. A bench
+is solid along its length.
+
+The neighbourhood's own playgrounds are laid out by hand from photos (`src/data/signature-playgrounds.js`, with the
+photos each is read from) instead of the filled-in equipment, and called by their names: the Bermuda Triangle in
+Nørrebroparken (MONSTRUM's crashed plane in three pieces and a shipwrecked galleon with a slide; the play area now
+reaches out to it), Guldberg Byplads (sand-coloured rubber hills with holes, a white tent) and the playground in
+Udbygade (playhouse, tower with slide, basket swing, spring rider, sand). Positions are right to a few metres, read
+off photos against the mapped outlines; correct them on site.
+
+## The camera along the street
+
+Down a street the camera turns to look along it (up to 45°, eased slowly), so the blocks stand either side of the
+walker instead of between him and you; in parks and squares it eases back to north, and at the map view it stays
+north. The arrow keys and the pad turn with it: up is always away from you. Parked cars are about two spaces in five,
+so the kerbs breathe.
+
 ## The ground up close
 
 The printed ground is one sheet for the whole play area, about 2.5 pixels a metre: fine from above, soft at the
@@ -135,7 +158,8 @@ The settings live in `src/config.js` (`TOY`, `WALK`, `ZOOMS`, `NEARBY`), so they
 look (colours, camera, lens) lives in its `settings.js`.
 
 - **True layout, quicker legs:** every street, block and path is where it really is (1 unit = 5 m). Walking is
-  2.5 units/s (12.5 m/s), so crossing a 300 m chunk takes about 25 seconds; Shift runs 2.2× faster.
+  1.25 units/s, so crossing a 300 m chunk takes about 50 seconds; Shift runs 2.2× faster. A bike is the quick way
+  across: about twice a walk, a Christiania a little less.
 - **Toy scale:** what is built is true height: 3 m storeys over a 5 m shop floor, trees, sheds and walls as tall as
   real ones. People and what they use (benches, bike racks, signs, play kit, graves) are 2× life, so the walker
   (3.5 m) stands under the shop signs, between the doors. Streets are drawn 1.4× wider than mapped, landmarks 1.3×
@@ -303,6 +327,7 @@ src/
 │   ├── movement.js          walking and riding: acceleration, turning, steering a bike; stepping round what is in
 │   │                        the way (MOVE_MODES: on foot, bike, Christiania)
 │   ├── rides.js             bikes to ride: where they are parked, what is offered, getting on and off
+│   ├── plan/benches.js      which way a bench faces (its back to a wall, else water, else the nearest way)
 │   ├── activities.js        swings and slides: what is offered where, the motion along the kit's anchor points
 │   ├── players.js           your pose as a snapshot, other players' poses (the seam for a shared game)
 │   ├── finds.js             the play places a player has found

@@ -5,7 +5,9 @@
  *
  *   playgrounds  equipment mapped inside one (a swing, a slide...) stands where it is mapped. The rest is filled in by
  *                the playground's size: a 70 m² corner gets a spring rider and a sandpit, a 2,600 m² park playground
- *                eight or nine pieces. Pieces keep clear of each other and of the edge.
+ *                eight or nine pieces. Pieces keep clear of each other and of the edge. The neighbourhood's own
+ *                playgrounds (data/signature-playgrounds.js: the Bermuda Triangle, Guldberg Byplads, Udbygade) get
+ *                their own pieces, laid out from photos, instead of the fill.
  *   schoolyards  a kindergarten's yard is a playground for small children; a school's yard gets a hopscotch court
  *                (styles print it), a basketball hoop and a climbing frame; every school and kindergarten a flagpole.
  *                Colleges and academies are left as they are.
@@ -17,6 +19,8 @@ import { inPolygon, polylineDistance, centroid } from '../map/math.js';
 import { SOLID } from '../solid.js';
 import { freeGround } from './neighbourhood.js';
 import { onRoad } from './street.js';
+import { toUnits } from '../geo.js';
+import { SIGNATURE_PLAYGROUNDS } from '../../data/signature-playgrounds.js';
 
 /** OpenStreetMap playground=* -> the game's equipment. */
 const MAPPED_KIT = {
@@ -28,9 +32,10 @@ const MAPPED_KIT = {
 const FILL = ['sandpit', 'swings', 'slide', 'springy', 'climber', 'seesaw', 'playhouse', 'roundabout', 'basketswing'];
 const SMALL_FILL = ['springy', 'sandpit', 'playhouse', 'springy'];
 /** Footprint radius (units) each piece needs clear round it. */
-export const KIT_ROOM = { swings: 1.7, basketswing: 1.5, slide: 1.6, climber: 1.4, sandpit: 1.2, springy: 0.6, seesaw: 1.2, roundabout: 1.0, playhouse: 1.0 };
+export const KIT_ROOM = { swings: 1.7, basketswing: 1.5, slide: 1.6, climber: 1.4, sandpit: 1.2, springy: 0.6, seesaw: 1.2, roundabout: 1.0, playhouse: 1.0, 'plane-nose': 1.8, 'plane-wing': 1.4, 'plane-tail': 1.4, galleon: 2.4, hill: 1.4, tent: 1.1 };
 const M2_PER_PIECE = 260; // square metres of playground per piece of equipment (a generous Copenhagen playground)
 const MAX_PIECES = 9;
+const SIGNATURE_PIECES = SIGNATURE_PLAYGROUNDS.flatMap((s) => s.pieces.map((p) => toUnits(p.at)));
 
 const areaM2 = (pts) => { let s = 0; for (let i = 0; i < pts.length; i++) { const [a, b] = [pts[i], pts[(i + 1) % pts.length]]; s += a[0] * b[1] - b[0] * a[1]; } return Math.abs(s / 2) / (SCALE * SCALE); };
 const edgeDistance = (x, z, pts) => polylineDistance(x, z, [...pts, pts[0]]);
@@ -97,6 +102,14 @@ export function planPlaygroundKit(t, playgrounds) {
   for (const place of places) {
     const mapped = mappedHere.filter((k) => inPolygon(k.x, k.z, place.pts) || edgeDistance(k.x, k.z, place.pts) < 2);
     for (const k of mapped) used.add(k);
+    // one of the neighbourhood's own playgrounds: its pieces where the photos put them, and what is mapped round them
+    const sig = SIGNATURE_PLAYGROUNDS.find((s) => inPolygon(...toUnits(s.near), place.pts));
+    if (sig) {
+      const pieces = sig.pieces.map((p) => { const [x, z] = toUnits(p.at); return { kind: p.kind, x, z, yaw: p.heading, mapped: false, signature: sig.id }; });
+      const clear = mapped.filter((k) => pieces.every((p) => Math.hypot(p.x - k.x, p.z - k.z) > 1.5));
+      for (const k of [...pieces, ...clear.map((k) => ({ ...k, yaw: place.axis ? facing(place.axis) : 0, mapped: true }))]) out.push(k);
+      continue;
+    }
     const m2 = areaM2(place.pts);
     const n = Math.max(1, Math.min(MAX_PIECES, Math.round(m2 / M2_PER_PIECE)));
     const fillFrom = m2 < 200 || place.small ? SMALL_FILL : FILL;
@@ -106,8 +119,9 @@ export function planPlaygroundKit(t, playgrounds) {
     const yaw = place.axis ? facing(place.axis) : 0;
     for (const k of [...mapped, ...filled]) out.push({ ...k, yaw, mapped: Boolean(k.mapped) });
   }
-  // mapped equipment outside any mapped playground (a swing set in a school yard or a park) stands where it is mapped
-  for (const k of mappedHere) if (!used.has(k)) out.push({ ...k, yaw: 0 });
+  // mapped equipment outside any mapped playground (a swing set in a school yard or a park) stands where it is mapped,
+  // unless one of the neighbourhood's own playgrounds has a piece there (its playground planned by the next tile)
+  for (const k of mappedHere) if (!used.has(k) && !SIGNATURE_PIECES.some(([x, z]) => Math.hypot(x - k.x, z - k.z) < 1.5)) out.push({ ...k, yaw: 0 });
   return out;
 }
 
