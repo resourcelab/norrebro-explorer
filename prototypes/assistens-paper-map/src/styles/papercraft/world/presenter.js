@@ -32,7 +32,7 @@ const REACH = {
   fence: 36, shopfront: 34, tree: 32,
 };
 /** The higher zooms see further, so things stand from further away. */
-const ZOOM_REACH = { street: 1, neighbourhood: 1.35, map: 2.2 };
+const ZOOM_REACH = { close: 0.85, street: 1, neighbourhood: 1.35, map: 2.2 };
 const FREE_AFTER = 6; // seconds out of reach before a piece is taken apart
 const FREE_MARGIN = 12; // ...and only once it is this much further than its reach
 

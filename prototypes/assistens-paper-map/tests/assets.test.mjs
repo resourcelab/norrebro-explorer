@@ -86,12 +86,13 @@ test('assets are plain data: no three.js, no engine, no style', () => {
 
 test('every tree form has a crown, a trunk, levels of branches, leaves, twigs, wind and bark the grower can use', async () => {
   const { TREE_FORMS } = await import('../src/assets/tree-forms.js');
+  for (const kind of Object.keys(SPECIES)) assert.ok(TREE_FORMS[kind], `${kind} has a 3D form`);
   for (const [kind, F] of Object.entries(TREE_FORMS)) {
     assert.ok(SPECIES[kind], `${kind} is a species`);
-    assert.ok(F.crown.base > 0 && F.crown.base < 1 && F.crown.width > 0, `${kind}: crown`);
+    assert.ok(F.crown.base > 0 && F.crown.base < 1 && (F.crown.width ?? SPECIES[kind].crown) > 0, `${kind}: crown`);
     assert.ok(F.trunk.radius > 0 && F.trunk.leader > F.crown.base, `${kind}: the stem reaches the crown`);
     assert.ok(F.levels.length >= 2 && F.levels.every((L) => L.count[0] <= L.count[1] && L.from < L.to), `${kind}: levels`);
-    assert.ok(F.leaves.size > 0 && F.leaves.per > 0 && F.twigs && F.wind, `${kind}: leaves, twigs, wind`);
+    assert.ok(F.leaves.size > 0 && F.leaves.per > 0 && (F.twigs || F.evergreen) && F.wind, `${kind}: leaves, twigs (or evergreen), wind`);
     assert.ok(isColour(F.bark.colour), `${kind}: bark`);
   }
 });

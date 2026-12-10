@@ -25,6 +25,9 @@ const footprint = (x, z, w, d) => [[x - w / 2, z], [x + w / 2, z], [x + w / 2, z
 
 export const GROUPS = [
   { id: 'tree-lab', title: 'Tree lab: the new 3D kid, local and linden, beside today\'s paper ones' },
+  { id: 'species-autumn', title: 'Every species in 3D, grown: autumn' },
+  { id: 'species-summer', title: 'Every species in 3D: summer' },
+  { id: 'species-winter', title: 'Every species in 3D: winter' },
   { id: 'people', title: 'Who you walk as' },
   { id: 'walker', title: 'The cyclists' },
   { id: 'bikes', title: 'Bikes to ride: walk up to one and press E' },
@@ -59,6 +62,10 @@ export const CATALOGUE = [
   { group: 'tree-lab', name: 'linden 3D · another seed', src: `${P}tree3d.js`, gap: 2.6, make: (c, x, z) => c.tree3d('linden', 'autumn', 11, x, z) },
   { group: 'tree-lab', name: 'linden (paper, today)', src: `${P}trees.js`, gap: 1.6, make: (c, x, z) => c.tree('linden', x, z) },
   { group: 'tree-lab', name: 'lamp (5.5 m)', src: `${P}props.js`, make: (c, x, z) => c.piece({ kind: 'lamp', x, z }) },
+  ...['autumn', 'summer', 'winter'].flatMap((season) => Object.keys(SPECIES).map((s, i) => ({
+    group: `species-${season}`, name: `${s} 3D · ${season}`, src: `${P}tree3d.js + src/assets/tree-forms.js (${s})`,
+    gap: Math.max(1.2, SPECIES[s].height * SPECIES[s].crown * 0.2 * 0.85), make: (c, x, z) => c.tree3d(s, season, 5 + i, x, z),
+  }))),
   ...Object.keys(SPECIES).map((s) => ({ group: 'trees', name: s, src: `${P}trees.js (LOOK, SHAPE) + core/trees.js`, gap: 1.6, make: (c, x, z) => c.tree(s, x, z) })),
 
   { group: 'street', name: 'Copenhagen bench (Københavnerbænk)', src: `${P}bench3d.js`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'bench', x, z, yaw: 0, facing: 0.35 }) },

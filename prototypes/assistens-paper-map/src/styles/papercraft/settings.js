@@ -135,6 +135,7 @@ export function snowy(paint) {
  * whole map reads.
  */
 export const LENS = {
+  close: { dist: ZOOMS.close.across / 0.8, pitch: 34, pitchMin: 24, pitchMax: 52, haze: [16, 50], blur: { focusBand: 0.6, ramp: 0.55, maxBlur: 2.5 } }, // eye to eye with the trees
   street: { dist: ZOOMS.street.across / 0.8, pitch: 46, pitchMin: 36, pitchMax: 60, haze: [22, 70], blur: { focusBand: 0.55, ramp: 0.5, maxBlur: 3 } }, // shop names must read
   neighbourhood: { dist: ZOOMS.neighbourhood.across / 0.8, pitch: 55, pitchMin: 44, pitchMax: 64, haze: [34, 95], blur: { focusBand: 0.42, ramp: 0.4, maxBlur: 7 } },
   map: { dist: ZOOMS.map.across / 0.8, pitch: 72, pitchMin: 62, pitchMax: 80, haze: [140, 260], blur: { focusBand: 0.7, ramp: 0.5, maxBlur: 5 } },

@@ -93,16 +93,19 @@ export const MOVE_MODES = {
 };
 
 /**
- * Three zooms (Z, the button or a click on the minimap steps through them, in this order): the street, close enough to
+ * Four zooms (Z, the button or a click on the minimap steps through them, in this order, round from the map back to
+ * the closest): close, right by the walker, the trees and benches round him at their size; the street, close enough to
  * read the shop signs; the neighbourhood, a few blocks round you; and a map view. `across` is about how much of the
- * world (units) the screen shows across; each style turns that into its own camera. The game starts in the first.
+ * world (units) the screen shows across; each style turns that into its own camera. The game starts in the street.
  */
 export const ZOOMS = {
+  close: { across: 7, label: 'Tæt på · Close' }, // ~35 m: the walker and what is right round him
   street: { across: 14, label: 'Gade · Street' }, // ~70 m: one side of a block, the shop signs readable
   neighbourhood: { across: 37, label: 'Kvarter · Blocks' }, // ~185 m
   map: { across: 95, label: 'Kort · Map' }, // ~475 m
 };
 export const ZOOM_ORDER = Object.keys(ZOOMS);
+export const START_ZOOM = 'street';
 
 /**
  * Near and far: things within `radius` units (60 = 300 m) of the walker are near, further ones far (a thing that is

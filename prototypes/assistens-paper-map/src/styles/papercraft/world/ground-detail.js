@@ -21,7 +21,7 @@ import { LOOK } from '../settings.js';
 
 const SIZE = 10; // units: a detail square (50 m)
 const PPU = 56; // pixels per unit in a detail square (the sheet: about 12.5)
-const REACH = { street: 17, neighbourhood: 27 }; // units round the walker printed in detail, by zoom (none at the map)
+const REACH = { close: 12, street: 17, neighbourhood: 27 }; // units round the walker printed in detail, by zoom (none at the map)
 const KEEP = 8; // units past the reach before a square is dropped
 const PER_FRAME_MS = 10; // printing budget a frame (at least one square)
 const LIFT = 0.004; // units over the sheet

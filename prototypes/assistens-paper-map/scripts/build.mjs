@@ -62,6 +62,6 @@ const benchHtml = readFileSync(join(root, 'src', 'workbench', 'index.html'), 'ut
   .replace('<script type="module" src="./workbench.js"></script>', () => `<script type="module">${bench}</script>`);
 writeFileSync(join(DIST, 'workbench.html'), benchHtml);
 // the tree lab: the workbench opening on the new 3D trees
-writeFileSync(join(DIST, 'tree-lab.html'), benchHtml.replace('<script type="module">', () => '<script>window.__WORKBENCH_ONLY = \'tree-lab\';</script>\n<script type="module">'));
+writeFileSync(join(DIST, 'tree-lab.html'), benchHtml.replace('<script type="module">', () => '<script>window.__WORKBENCH_ONLY = \'tree-lab,species-autumn,species-summer,species-winter\';</script>\n<script type="module">'));
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 console.log(`built dist/index.html (${kb(html.length)}) with dist/world/, and dist/${OFFLINE} (${kb(offline.length)}, offline)`);

@@ -12,7 +12,7 @@ import { createTreePrints, VARIANTS_PER_KIND } from '../pieces/trees.js';
 import { scaleOf } from '../settings.js';
 
 const UPDATE = 0.3; // seconds between choosing which trees stand
-const REACH = { street: 34, neighbourhood: 48, map: 80 }; // units
+const REACH = { close: 28, street: 34, neighbourhood: 48, map: 80 }; // units
 const CONIFERS = new Set(['yew', 'thuja', 'pine', 'spruce']);
 const S_TREE = scaleOf('tree');
 const FOLD_TIME = 0.45; // seconds for a tree to fold down or rise again

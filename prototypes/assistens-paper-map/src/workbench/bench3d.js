@@ -28,8 +28,8 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   // one piece alone: a close look, nearer and lower than the game's street zoom (further back for a building)
   const single = spots.length === 1;
   const big = (first.e.gap ?? 0) >= 3;
-  if (single) LENS.close = { dist: big ? 16 : (first.e.group === 'trees' || first.e.group === 'tree-lab') ? 11 : 6, pitch: big ? 32 : 24, pitchMin: 8, pitchMax: 60, haze: [60, 160], blur: { focusBand: 1.5, ramp: 1, maxBlur: 1.5 } };
-  const zoom0 = single ? 'close' : whole ? 'neighbourhood' : 'street';
+  if (single) LENS.piece = { dist: big ? 16 : (first.e.group === 'trees' || first.e.group === 'tree-lab') ? 11 : 6, pitch: big ? 32 : 24, pitchMin: 8, pitchMax: 60, haze: [60, 160], blur: { focusBand: 1.5, ramp: 1, maxBlur: 1.5 } };
+  const zoom0 = single ? 'piece' : whole ? 'neighbourhood' : 'street';
   const start = [first.x - 0.9 - (first.e.gap ?? 0) / 2, first.z + 1.3]; // the walker: just in front of the first piece
 
   const H = createEngine({
@@ -51,7 +51,7 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   let zoom = zoom0;
   addEventListener('keydown', (e) => {
     if (e.key !== 'z' && e.key !== 'Z') return;
-    const order = single ? ['close', ...ZOOM_ORDER] : ZOOM_ORDER;
+    const order = single ? ['piece', ...ZOOM_ORDER] : ZOOM_ORDER;
     zoom = order[(order.indexOf(zoom) + 1) % order.length];
     camera.set(zoom);
   });
@@ -59,7 +59,7 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   printSheet(H, groups, spots, bounds);
   const ctx = makeContext(H);
   const person = single && first.e.group === 'people' ? first.e.id : null;
-  const lab = first.e.group === 'tree-lab'; // the tree lab: walk as the new 3D person among the 3D trees
+  const lab = first.e.group === 'tree-lab' || first.e.group.startsWith('species-'); // the tree lab: walk as the new 3D person among the 3D trees
   const doll = lab ? createPerson3d('kid') : createWalker(H, person ?? 'local');
   const at = person ? [first.x, first.z] : start;
   // his popup holds a rig (the harness turns and tips it) with an inner group that leans with a bike he rides

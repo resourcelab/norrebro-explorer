@@ -10,7 +10,7 @@ trees with `pieces/trees.js`. `tests/assets.test.mjs` checks every spec against 
 | `bench.js` | The Copenhagen bench (`COPENHAGEN_BENCH`, `HEIGHT`) |
 | `playground.js` | Every play piece (`PLAYGROUND`, `PLAYGROUND_KINDS`), including the signature playgrounds' plane and galleon |
 | `bikes.js` | The city bike and the Christiania bike (`BIKES`), and how you sit on them (`BIKE_RIDE`) |
-| `tree-forms.js` | How a tree grows as a real 3D tree (`TREE_FORMS`): its crown's outline, the branches at each level, the leaf clusters, the fine twigs, the wind, the bark. Grown by `pieces/tree3d.js`; so far the linden |
+| `tree-forms.js` | How a tree grows as a real 3D tree (`TREE_FORMS`): its crown's outline, the branches at each level, the leaf clusters, the fine twigs, the wind, the bark. Grown by `pieces/tree3d.js`; every species, broadleaf and conifer |
 | `trees.js` | Each species' leaves through the seasons (`TREE_LOOK`, `TREE_SEASONS`), the shape groups' silhouettes (`TREE_SHAPES`), the bark (`TRUNK`) |
 
 What a thing *is* stays with the game. A tree's species, height and crown live in `core/trees.js`. Where a bench

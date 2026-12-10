@@ -14,6 +14,7 @@
 import * as THREE from 'three';
 import { TREE_FORMS } from '../../../assets/tree-forms.js';
 import { TREE_LOOK, TREE_SEASONS } from '../../../assets/trees.js';
+import { SPECIES } from '../../../core/trees.js';
 
 const TAU = Math.PI * 2;
 const GOLDEN = 2.39996; // radians: the next branch turns this far round its parent, as leaves and buds do
@@ -31,11 +32,13 @@ const lerp = (a, b, t) => a + (b - a) * t;
 const pick = ([a, b], r) => lerp(a, b, r);
 
 /** The crown's envelope at height 1: how wide it is at each height, and how far a branch can grow before it leaves. */
-function envelope({ base, width, widest, flat }) {
+function envelope({ base, width, widest = 0.4, flat = 1, shape = 'ovoid', taper = 1 }) {
   const R = width / 2;
-  const mid = lerp(base, 1, widest);
+  const cone = shape === 'cone';
+  const mid = cone ? lerp(base, 1, 0.3) : lerp(base, 1, widest);
   const radiusAt = (y) => {
     if (y <= base || y >= 1) return 0;
+    if (cone) return R * Math.min(1, ((1 - y) / (1 - base)) ** taper * Math.min(1, (y - base) / 0.04 + 0.6)); // widest at the foot, to a point
     if (y < mid) return R * Math.sqrt(Math.max(0, 1 - ((mid - y) / (mid - base)) ** 2));
     return R * Math.max(0, 1 - ((y - mid) / (1 - mid)) ** (2 / flat)) ** 0.5;
   };
@@ -68,7 +71,7 @@ function frameOf(d) {
 export function growTree(species, seed = 1, { twigs = false } = {}) {
   const form = TREE_FORMS[species] ?? TREE_FORMS.linden;
   const rnd = rng(seed * 7919 + 13);
-  const env = envelope(form.crown);
+  const env = envelope({ width: (SPECIES[species] ?? SPECIES.linden).crown, ...form.crown });
   const branches = [];
 
   /** One branch: grown in steps from p0 along d, bending (wander, rise), kept inside the crown, tapering to tip. */
@@ -112,19 +115,24 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
     if (!L) return;
     const n = Math.round(pick(L.count, rnd()));
     let az = rnd() * TAU;
+    const whorl = L.whorl ?? 1; // conifers: branches in whorls round the stem, a whorl every so far up
     for (let k = 0; k < n; k++) {
-      const t = lerp(L.from, L.to, (k + 0.2 + rnd() * 0.6) / n);
+      const ring = Math.floor(k / whorl);
+      const rings = Math.ceil(n / whorl);
+      const t = whorl > 1 ? lerp(L.from, L.to, (ring + 0.5 + (rnd() - 0.5) * 0.3) / rings) : lerp(L.from, L.to, (k + 0.2 + rnd() * 0.6) / n);
       const { p, d, r } = at(parent, t);
-      az += GOLDEN + (rnd() - 0.5) * 0.6;
+      az = whorl > 1 ? ring * 0.9 + ((k % whorl) / whorl) * TAU + (rnd() - 0.5) * 0.5 : az + GOLDEN + (rnd() - 0.5) * 0.6;
       const [u, w] = frameOf(d);
       const out = u.multiplyScalar(Math.cos(az)).addScaledVector(w, Math.sin(az));
       const ang = pick(L.angle, rnd());
-      const cd = d.clone().multiplyScalar(Math.cos(ang)).addScaledVector(out, Math.sin(ang)).normalize();
-      const reach = env.exit(p, cd) * pick(L.reach, rnd());
-      const length = Math.max(0.035, Math.min(reach, parent.length * (li === 0 ? 0.9 : 0.75)));
+      const cd = L.hang // weeping: the twig hangs straight down, a little out from where it starts
+        ? new THREE.Vector3(out.x * 0.3 + p.x * 0.6, -1, out.z * 0.3 + p.z * 0.6).normalize()
+        : d.clone().multiplyScalar(Math.cos(ang)).addScaledVector(out, Math.sin(ang)).normalize();
+      const reach = (L.hang ? pick(L.length ?? [0.15, 0.3], rnd()) : env.exit(p, cd)) * pick(L.reach, rnd());
+      const length = Math.max(0.035, Math.min(reach, L.hang ? 1 : parent.length * (li === 0 ? 0.9 : 0.75)));
       const radius = Math.max(0.0012, Math.min(r * 0.85, r * L.ratio * (0.8 + rnd() * 0.4) * (li === 0 ? 1.6 - t * 0.8 : 1)));
       const segs = Math.max(3, Math.min(10, Math.round(length / 0.035)));
-      const child = line(p, cd, length, radius, 0.28, { wander: L.wander, rise: L.rise, segs, level: li + 1, keepIn: true, parent });
+      const child = line(p, cd, length, radius, 0.28, { wander: L.wander, rise: L.rise, segs, level: li + 1, keepIn: !L.hang, parent });
       branchOut(child, li + 1);
     }
   }
@@ -159,14 +167,17 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
   }
   const leaves = [];
   const clumps = new Map(); // a clump: the leaves on one branch of the last-but-one order, shaded as one mass
+  const onFrom = F.from ?? last - 1; // the leaves grow on the branches of this order and finer (not the stem)
+  const clumpLevel = F.clump ?? last - 1; // a clump: the leaves on one branch of this order
   for (const b of branches) {
-    if (b.level < last - 1 || b.level > last) continue; // not on the trunk and limbs, nor the fine twigs
-    const home = b.level === last ? b.parent : b;
+    if (b.level < onFrom || b.level > last || b.level === 0) continue; // not on the trunk and limbs, nor the fine twigs
+    let home = b;
+    while (home.level > clumpLevel && home.parent) home = home.parent;
     if (!clumps.has(home)) clumps.set(home, { centre: new THREE.Vector3(), n: 0, gone: rnd() });
     const clump = clumps.get(home);
-    const n = Math.max(1, Math.round(b.length * F.per * (b.level === last ? 1 : 0.45)));
+    const n = Math.max(1, Math.round(b.length * F.per * (b.level === last ? 1 : F.inner ?? 0.45)));
     for (let i = 0; i < n; i++) {
-      const t = lerp(F.along, 1, (i + rnd()) / n);
+      const t = lerp(b.level === last ? F.along : F.alongInner ?? F.along, 1, (i + rnd()) / n);
       const { p } = at(b, t);
       p.x += (rnd() - 0.5) * F.size * 0.8;
       p.y += (rnd() - 0.5) * F.size * 0.6;
@@ -179,7 +190,7 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
   for (const c of clumps.values()) c.centre.divideScalar(c.n);
   // leaves on the ground round the foot, thicker under the crown
   const litter = [];
-  for (let i = 0; i < F.litter; i++) {
+  for (let i = 0; i < (form.evergreen ? 0 : F.litter); i++) {
     const a = rnd() * TAU;
     const d = env.R * 1.15 * Math.sqrt(rnd());
     litter.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, turn: rnd() * TAU, size: F.size * (0.3 + rnd() * 0.2), tone: rnd() });
@@ -191,7 +202,175 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
 
 const textures = {};
 
-/** A cluster of heart-shaped leaves on their stalks, in greys (the leaf colour is the vertex colour). */
+/**
+ * How a cluster of each kind of leaf is drawn (in greys: the leaf colour is the vertex colour): how many leaves or
+ * sprays, how long (px on a 256 px card), how far out from the middle they spread, and the outline of one, drawn at
+ * the origin pointing along +x. Broad leaves have a midrib and veins; needles and scales are drawn as sprays.
+ */
+const LEAF_SHAPES = {
+  heart: { n: 34, len: [24, 36], spread: 84 },
+  palmate: { n: 22, len: [30, 42], spread: 80 }, // maple, plane: five lobes
+  oval: { n: 36, len: [22, 32], spread: 86 }, // beech, elm, hornbeam, cherry, fruit
+  lobed: { n: 30, len: [26, 36], spread: 84 }, // oak: wavy lobes
+  compound: { n: 9, len: [54, 70], spread: 60 }, // horse chestnut: seven leaflets from one point
+  pinnate: { n: 12, len: [46, 62], spread: 70 }, // ash, robinia, walnut, rowan: leaflets in pairs along a stalk
+  narrow: { n: 44, len: [30, 42], spread: 86 }, // willow
+  small: { n: 46, len: [16, 22], spread: 92 }, // birch
+  fan: { n: 30, len: [22, 30], spread: 84 }, // ginkgo
+  needles: { n: 10, len: [70, 96], spread: 60, spray: true }, // pine: long needles in bunches
+  short: { n: 12, len: [64, 88], spread: 62, spray: true }, // spruce: short needles all round the twig
+  scales: { n: 9, len: [70, 96], spread: 58, spray: true }, // thuja: flat scaly sprays
+  flat: { n: 11, len: [64, 90], spread: 60, spray: true }, // yew: flat needles in two rows
+};
+
+function leafOutline(g, shape, L, rnd) {
+  const W = L * 0.86;
+  g.beginPath();
+  if (shape === 'heart') {
+    g.moveTo(L * 0.06, 0);
+    g.bezierCurveTo(-L * 0.08, -W * 0.62, L * 0.42, -W * 0.82, L, -W * 0.04);
+    g.bezierCurveTo(L * 0.5, W * 0.78, -L * 0.1, W * 0.6, L * 0.06, 0);
+  } else if (shape === 'palmate') { // five pointed lobes round the stalk's end
+    for (let k = 0; k <= 60; k++) {
+      const a = -Math.PI + (k / 60) * TAU;
+      const lobe = Math.abs(Math.cos(2.5 * (a + Math.PI / 2))) ** 0.7;
+      const r = L * 0.5 * (0.5 + 0.5 * lobe) * (a > Math.PI * 0.75 || a < -Math.PI * 0.75 ? 0.6 : 1);
+      const x = L * 0.45 + Math.cos(a) * r;
+      const y = Math.sin(a) * r;
+      if (k) g.lineTo(x, y); else g.moveTo(x, y);
+    }
+  } else if (shape === 'lobed') { // oak: an oval with rounded lobes along its sides
+    for (let k = 0; k <= 40; k++) {
+      const t = k / 40;
+      const w = W * 0.42 * Math.sin(Math.PI * t) ** 0.8 * (0.68 + 0.32 * Math.abs(Math.sin(t * Math.PI * 4.5)));
+      if (k) g.lineTo(t * L, -w); else g.moveTo(0, 0);
+    }
+    for (let k = 40; k >= 0; k--) {
+      const t = k / 40;
+      g.lineTo(t * L, W * 0.42 * Math.sin(Math.PI * t) ** 0.8 * (0.68 + 0.32 * Math.abs(Math.sin(t * Math.PI * 4.5 + 0.6))));
+    }
+  } else if (shape === 'fan') { // ginkgo: a fan with a notch in its edge
+    g.moveTo(0, 0);
+    g.lineTo(L * 0.85, -L * 0.48);
+    g.quadraticCurveTo(L * 1.05, -L * 0.2, L * 0.92, -L * 0.03);
+    g.lineTo(L * 0.8, 0);
+    g.lineTo(L * 0.92, L * 0.03);
+    g.quadraticCurveTo(L * 1.05, L * 0.2, L * 0.85, L * 0.48);
+  } else { // oval, narrow, small, a leaflet: pointed at the tip
+    const w = shape === 'narrow' ? L * 0.2 : shape === 'small' ? L * 0.66 : shape === 'leaflet' ? L * 0.36 : L * 0.55;
+    g.moveTo(0, 0);
+    g.bezierCurveTo(L * 0.22, -w * 0.75, L * 0.7, -w * 0.62, L, 0);
+    g.bezierCurveTo(L * 0.7, w * 0.62, L * 0.22, w * 0.75, 0, 0);
+  }
+  g.closePath();
+}
+
+/** One leaf (or a compound leaf's leaflets), filled and veined. v: its grey. */
+function drawLeaf(g, shape, L, v, rnd) {
+  const fill = (vv) => {
+    const grad = g.createLinearGradient(0, -L * 0.4, 0, L * 0.4);
+    grad.addColorStop(0, `rgb(${vv},${vv},${vv})`);
+    grad.addColorStop(1, `rgb(${vv - 28},${vv - 28},${vv - 28})`);
+    g.fillStyle = grad;
+    g.fill();
+    g.strokeStyle = 'rgba(60,60,50,0.18)';
+    g.lineWidth = 1;
+    g.stroke();
+  };
+  g.strokeStyle = 'rgb(120,120,110)';
+  g.lineWidth = 2;
+  if (shape === 'compound') { // seven leaflets from the stalk's end
+    g.beginPath(); g.moveTo(-18, 0); g.lineTo(0, 0); g.stroke();
+    for (let k = -3; k <= 3; k++) {
+      g.save();
+      g.rotate(k * 0.42);
+      leafOutline(g, 'leaflet', L * (1 - Math.abs(k) * 0.13), rnd);
+      fill(v - Math.abs(k) * 4);
+      g.restore();
+    }
+    return;
+  }
+  if (shape === 'pinnate') { // pairs of leaflets along a stalk, one at the tip
+    g.beginPath(); g.moveTo(-8, 0); g.lineTo(L, 0); g.stroke();
+    for (let k = 0; k < 4; k++) {
+      for (const s of [-1, 1]) {
+        g.save();
+        g.translate(L * (0.18 + k * 0.2), 0);
+        g.rotate(s * 1.05);
+        leafOutline(g, 'leaflet', L * 0.34, rnd);
+        fill(v);
+        g.restore();
+      }
+    }
+    g.save(); g.translate(L * 0.92, 0); leafOutline(g, 'leaflet', L * 0.36, rnd); fill(v); g.restore();
+    return;
+  }
+  g.beginPath(); g.moveTo(shape === 'palmate' ? -10 : -12, 0); g.lineTo(0, 0); g.stroke(); // the stalk
+  leafOutline(g, shape, L, rnd);
+  fill(v);
+  g.strokeStyle = 'rgba(255,255,240,0.35)'; // the midrib and veins
+  g.lineWidth = 1;
+  g.beginPath();
+  if (shape === 'palmate') for (let k = -2; k <= 2; k++) { g.moveTo(0, 0); g.lineTo(L * 0.45 + Math.cos(k * 0.75) * L * 0.42, Math.sin(k * 0.75) * L * 0.42); }
+  else if (shape === 'fan') for (let k = -3; k <= 3; k++) { g.moveTo(0, 0); g.lineTo(L * 0.85, k * L * 0.12); }
+  else { g.moveTo(L * 0.04, 0); g.lineTo(L * 0.92, 0); for (const s of [-1, 1]) { g.moveTo(L * 0.25, 0); g.lineTo(L * 0.5, s * L * 0.18); } }
+  g.stroke();
+}
+
+/** A spray of needles or scales along a twig, pointing along +x. */
+function drawSpray(g, shape, L, v, rnd) {
+  const c = (vv, a = 1) => `rgba(${vv},${vv},${vv},${a})`;
+  g.strokeStyle = c(110);
+  g.lineWidth = 2.5;
+  g.beginPath(); g.moveTo(0, 0); g.lineTo(L, 0); g.stroke(); // the twig
+  if (shape === 'needles') { // pine: bunches of long needles near the twig's end
+    for (let k = 0; k < 70; k++) {
+      const t = 0.35 + 0.65 * rnd();
+      const a = (rnd() - 0.5) * 2.4;
+      const l = L * (0.35 + rnd() * 0.25);
+      g.strokeStyle = c(v - 20 + Math.round(rnd() * 40));
+      g.lineWidth = 1.6;
+      g.beginPath(); g.moveTo(t * L, 0); g.lineTo(t * L + Math.cos(a * 0.6 + 0.3) * l, Math.sin(a) * l * 0.7); g.stroke();
+    }
+  } else if (shape === 'short' || shape === 'flat') { // spruce: short needles all round; yew: two flat rows
+    const flat = shape === 'flat';
+    for (let k = 0; k < (flat ? 44 : 90); k++) {
+      const t = rnd();
+      const side = flat ? (k % 2 ? 1 : -1) : (rnd() < 0.5 ? 1 : -1);
+      const l = L * (flat ? 0.16 : 0.1 + rnd() * 0.05) * (1 - t * 0.35);
+      const a = side * (flat ? 1.25 : 0.4 + rnd() * 1.1);
+      g.strokeStyle = c(v - 15 + Math.round(rnd() * 30));
+      g.lineWidth = flat ? 3.2 : 1.8;
+      g.lineCap = 'round';
+      g.beginPath(); g.moveTo(t * L, 0); g.lineTo(t * L + Math.cos(a) * l, Math.sin(a) * l); g.stroke();
+    }
+    if (!flat) for (let k = 0; k < 4; k++) { // a few side shoots
+      const t = 0.2 + k * 0.18;
+      const s = k % 2 ? 1 : -1;
+      for (let j = 0; j < 18; j++) {
+        const u = rnd();
+        const x = t * L + u * L * 0.3;
+        const y = s * u * L * 0.22;
+        const a = (rnd() - 0.5) * 3;
+        g.strokeStyle = c(v - 10 + Math.round(rnd() * 25));
+        g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * 7, y + Math.sin(a) * 7); g.stroke();
+      }
+    }
+  } else { // thuja: flat, branching sprays of tiny scales
+    const branch = (x0, y0, a, l, depth) => {
+      const steps = Math.max(3, Math.round(l / 6));
+      for (let k = 0; k < steps; k++) {
+        const x = x0 + Math.cos(a) * (k * l) / steps;
+        const y = y0 + Math.sin(a) * (k * l) / steps;
+        g.fillStyle = c(v - 10 + Math.round(rnd() * 25));
+        g.beginPath(); g.ellipse(x, y, 4.2 - depth, 3 - depth * 0.6, a, 0, TAU); g.fill();
+        if (depth < 2 && k % 2 === 1 && k < steps - 1) branch(x, y, a + (k % 4 === 1 ? 0.8 : -0.8), l * 0.45, depth + 1);
+      }
+    };
+    branch(0, 0, 0, L, 0);
+  }
+}
+
 function leafTexture(shape) {
   if (textures[shape]) return textures[shape];
   const S = 256;
@@ -199,39 +378,18 @@ function leafTexture(shape) {
   c.width = c.height = S;
   const g = c.getContext('2d');
   const rnd = rng(shape.length * 101 + 7);
-  const leaf = (L, W) => {
-    g.beginPath();
-    g.moveTo(L * 0.06, 0);
-    g.bezierCurveTo(-L * 0.08, -W * 0.62, L * 0.42, -W * 0.82, L, -W * 0.04);
-    g.bezierCurveTo(L * 0.5, W * 0.78, -L * 0.1, W * 0.6, L * 0.06, 0);
-    g.closePath();
-  };
-  const n = 34;
-  for (let i = 0; i < n; i++) {
-    const k = i / n; // back to front: the leaves behind darker
+  const K = LEAF_SHAPES[shape] ?? LEAF_SHAPES.heart;
+  for (let i = 0; i < K.n; i++) {
+    const k = i / K.n; // back to front: the leaves behind darker
     const a = rnd() * TAU;
-    const d = Math.sqrt(rnd()) * 84;
-    const L = 24 + rnd() * 12;
+    const d = Math.sqrt(rnd()) * K.spread * (K.spray ? 0.5 : 1);
+    const L = pick(K.len, rnd());
     g.save();
-    g.translate(S / 2 + Math.cos(a) * d, S / 2 + Math.sin(a) * d);
-    g.rotate(a + (rnd() - 0.5) * 1.4);
-    g.strokeStyle = 'rgb(120,120,110)';
-    g.lineWidth = 2;
-    g.beginPath(); g.moveTo(-14, 0); g.lineTo(0, 0); g.stroke(); // the stalk
+    g.translate(S / 2 + Math.cos(a) * d - (K.spray ? Math.cos(a) * L * 0.4 : 0), S / 2 + Math.sin(a) * d - (K.spray ? Math.sin(a) * L * 0.4 : 0));
+    g.rotate(a + (rnd() - 0.5) * (K.spray ? 0.6 : 1.4));
     const v = Math.round(185 + k * 55 + rnd() * 15);
-    const grad = g.createLinearGradient(0, -L * 0.4, 0, L * 0.4);
-    grad.addColorStop(0, `rgb(${v},${v},${v})`);
-    grad.addColorStop(1, `rgb(${v - 28},${v - 28},${v - 28})`);
-    g.fillStyle = grad;
-    leaf(L, L * 0.86);
-    g.fill();
-    g.strokeStyle = 'rgba(60,60,50,0.18)';
-    g.lineWidth = 1;
-    g.stroke();
-    g.strokeStyle = `rgba(255,255,240,0.35)`; // the midrib and two veins
-    g.beginPath(); g.moveTo(L * 0.06, 0); g.lineTo(L * 0.92, 0);
-    for (const s of [-1, 1]) { g.moveTo(L * 0.25, 0); g.lineTo(L * 0.55, s * L * 0.28); }
-    g.stroke();
+    if (K.spray) drawSpray(g, shape, L, v, rnd);
+    else drawLeaf(g, shape, L, v, rnd);
     g.restore();
   }
   const tex = new THREE.CanvasTexture(c);
@@ -240,9 +398,13 @@ function leafTexture(shape) {
   return (textures[shape] = tex);
 }
 
-/** Bark: fine vertical fissures over grey-brown plates, in greys (the bark colour is the vertex colour). */
-function barkTexture({ furrows, plates }) {
-  const key = `bark${furrows}|${plates}`;
+/**
+ * Bark, in greys (its colour is the vertex colour), by pattern: fissured (linden, oak, ash, robinia: vertical
+ * furrows between plates), smooth (beech, hornbeam: smooth and faintly mottled), birch (white with black marks across),
+ * plane (peeling patches), cherry (glossy with bands of pores across), scaly (pine, spruce: irregular plates).
+ */
+function barkTexture({ pattern = 'fissured', furrows = 26, plates = 0.35 }) {
+  const key = `bark|${pattern}|${furrows}|${plates}`;
   if (textures[key]) return textures[key];
   const W = 128;
   const Hh = 256;
@@ -250,32 +412,50 @@ function barkTexture({ furrows, plates }) {
   c.width = W;
   c.height = Hh;
   const g = c.getContext('2d');
-  const rnd = rng(furrows * 31 + 3);
+  const rnd = rng(furrows * 31 + pattern.length * 7 + 3);
+  const grey = (v, a) => `rgba(${v},${v},${v},${a})`;
   g.fillStyle = '#e8e8e8';
   g.fillRect(0, 0, W, Hh);
   for (let i = 0; i < 900; i++) { // grain
-    const v = 195 + Math.round(rnd() * 60);
-    g.fillStyle = `rgba(${v},${v},${v},0.5)`;
+    g.fillStyle = grey(195 + Math.round(rnd() * 60), pattern === 'smooth' || pattern === 'birch' ? 0.25 : 0.5);
     g.fillRect(rnd() * W, rnd() * Hh, 1 + rnd() * 2, 2 + rnd() * 5);
   }
-  for (let i = 0; i < furrows; i++) { // fissures, wandering down and wrapping round
-    let x = rnd() * W;
-    g.strokeStyle = `rgba(40,36,32,${0.35 + rnd() * 0.4})`;
-    g.lineWidth = 1 + rnd() * 2.2;
-    g.beginPath();
-    g.moveTo(x, 0);
-    for (let y = 0; y <= Hh; y += 16) {
-      x += (rnd() - 0.5) * 7;
-      g.lineTo(x, y);
+  if (pattern === 'fissured' || pattern === 'scaly') {
+    for (let i = 0; i < furrows; i++) { // fissures, wandering down and wrapping round
+      let x = rnd() * W;
+      g.strokeStyle = grey(40, 0.35 + rnd() * 0.4);
+      g.lineWidth = 1 + rnd() * (pattern === 'scaly' ? 1.5 : 2.2);
+      g.beginPath();
+      g.moveTo(x, 0);
+      for (let y = 0; y <= Hh; y += 16) { x += (rnd() - 0.5) * (pattern === 'scaly' ? 14 : 7); g.lineTo(x, y); }
+      g.stroke();
     }
-    g.stroke();
-  }
-  for (let i = 0; i < plates * 60; i++) { // cross cracks between the plates
-    g.strokeStyle = 'rgba(50,45,40,0.35)';
-    g.lineWidth = 1;
-    const x = rnd() * W;
-    const y = rnd() * Hh;
-    g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4 + rnd() * 8, y + (rnd() - 0.5) * 3); g.stroke();
+    for (let i = 0; i < plates * (pattern === 'scaly' ? 160 : 60); i++) { // cracks across, between the plates
+      g.strokeStyle = grey(50, 0.4);
+      g.lineWidth = 1;
+      const x = rnd() * W;
+      const y = rnd() * Hh;
+      g.beginPath(); g.moveTo(x, y); g.lineTo(x + 4 + rnd() * 10, y + (rnd() - 0.5) * 3); g.stroke();
+    }
+  } else if (pattern === 'smooth') {
+    for (let i = 0; i < 40; i++) { g.fillStyle = grey(200 + Math.round(rnd() * 50), 0.3); g.beginPath(); g.ellipse(rnd() * W, rnd() * Hh, 6 + rnd() * 10, 10 + rnd() * 20, 0, 0, TAU); g.fill(); }
+  } else if (pattern === 'birch') { // white, with black dashes across and darker marks
+    g.fillStyle = '#f4f4f4';
+    g.fillRect(0, 0, W, Hh);
+    for (let i = 0; i < 70; i++) { g.fillStyle = grey(30, 0.75); g.fillRect(rnd() * W, rnd() * Hh, 6 + rnd() * 22, 1.5 + rnd() * 2.5); }
+    for (let i = 0; i < 10; i++) { g.fillStyle = grey(40, 0.7); g.beginPath(); g.ellipse(rnd() * W, rnd() * Hh, 4 + rnd() * 8, 3 + rnd() * 5, 0, 0, TAU); g.fill(); }
+  } else if (pattern === 'plane') { // patches where the bark has peeled
+    for (let i = 0; i < 60; i++) {
+      g.fillStyle = grey(rnd() < 0.5 ? 175 : 245, 0.7);
+      g.beginPath();
+      const x = rnd() * W;
+      const y = rnd() * Hh;
+      g.moveTo(x, y);
+      for (let k = 0; k < 6; k++) g.lineTo(x + (rnd() - 0.5) * 30, y + (rnd() - 0.5) * 30);
+      g.fill();
+    }
+  } else if (pattern === 'cherry') { // bands of pores across a glossy bark
+    for (let y = 4; y < Hh; y += 10 + rnd() * 8) { g.fillStyle = grey(70, 0.45); g.fillRect(0, y, W, 1.5 + rnd()); }
   }
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
@@ -341,13 +521,15 @@ function barkGeometry(tree, barkHex) {
   return g;
 }
 
-/** A leaf's colour: the season's, varied a little per cluster; in autumn some still green and some gone brown. */
-function leafColour(look, season, tone, hue) {
+/** A leaf's colour: the season's, varied a little per cluster; in autumn some still green and some gone brown; some
+ *  clusters in blossom (spring) or with berries (rowan, cherry, fruit) where the look has them. */
+function leafColour(look, season, tone, hue, evergreen) {
   col.set(look.leaf);
-  if (season === 'autumn') {
+  if (season === 'autumn' && !evergreen) {
     if (tone < 0.16) col.lerp(new THREE.Color('#9aa24a'), 0.55); // a few still green
     else if (tone > 0.82) col.lerp(new THREE.Color('#9a6a34'), 0.6); // a few gone brown
   }
+  if (look.berry && tone > (look.bloom ? 0.7 : 0.86) && season !== 'winter') col.set(look.berry); // blossom, berries
   col.getHSL(hsl);
   col.setHSL(hsl.h + (tone - 0.5) * hue, hsl.s, hsl.l + (tone - 0.5) * 0.1);
   return col;
@@ -372,8 +554,8 @@ function leafGeometry(tree, look, season) {
     }
     index.push(first, first + 1, first + 2, first, first + 2, first + 3);
   };
-  const fall = season === 'autumn' ? form.leaves.fall : 0;
-  if (season !== 'winter') {
+  const fall = season === 'autumn' && !form.evergreen ? form.leaves.fall : 0;
+  if (season !== 'winter' || form.evergreen) {
     for (const L of tree.leaves) {
       if (L.r < fall * 0.6 || L.clump.gone < fall * 0.5) continue; // autumn: some leaves gone, some clumps bare
       // each clump lit as a mass of its own, within the crown as a whole: the normal leans out from both middles,
@@ -385,7 +567,7 @@ function leafGeometry(tree, look, season) {
       const edge = Math.min(1, Math.hypot(L.clump.centre.x, L.clump.centre.z) / Math.max(0.05, env.radiusAt(L.clump.centre.y) || env.R));
       const up = Math.min(1, Math.max(0, (L.p.y - env.base) / (1 - env.base)));
       const ao = 0.48 + 0.3 * edge + 0.2 * up + 0.12 * Math.max(-1, Math.min(1, (L.p.y - L.clump.centre.y) / form.leaves.size));
-      const colour = leafColour(look, season, L.tone * 0.6 + L.clump.gone * 0.4, form.leaves.hue).clone().multiplyScalar(ao);
+      const colour = leafColour(look, season, L.tone * 0.6 + L.clump.gone * 0.4, form.leaves.hue, form.evergreen).clone().multiplyScalar(ao);
       for (let k = 0; k < form.leaves.cards; k++) {
         const facing = new THREE.Vector3(rnd() - 0.5, rnd() - 0.3, rnd() - 0.5).normalize().lerp(n, 0.45).normalize();
         const [u, w] = frameOf(facing);
@@ -396,12 +578,12 @@ function leafGeometry(tree, look, season) {
       }
     }
   }
-  if (season === 'autumn') {
+  if (season === 'autumn' && !form.evergreen) {
     const up = new THREE.Vector3(0, 1, 0);
     for (const f of tree.litter) {
       const a = new THREE.Vector3(Math.cos(f.turn), 0, Math.sin(f.turn)).multiplyScalar(f.size);
       const b = new THREE.Vector3(-Math.sin(f.turn), 0, Math.cos(f.turn)).multiplyScalar(f.size);
-      quad(new THREE.Vector3(f.x, 0.002 + f.tone * 0.001, f.z), a, b, up, leafColour(look, season, f.tone, 0.1).clone().multiplyScalar(0.92));
+      quad(new THREE.Vector3(f.x, 0.002 + f.tone * 0.001, f.z), a, b, up, leafColour({ leaf: look.leaf }, season, f.tone, 0.1).clone().multiplyScalar(0.92));
     }
   }
   const g = new THREE.BufferGeometry();
@@ -457,7 +639,7 @@ function leafMaterial(map) {
 
 /** A tree to stand in the scene: its foot at the origin, `height` units tall. */
 export function buildTree3d({ species = 'linden', seed = 1, height = 3.6, season = 'autumn' } = {}) {
-  const tree = growTree(species, seed, { twigs: season === 'autumn' || season === 'winter' });
+  const tree = growTree(species, seed, { twigs: (season === 'autumn' || season === 'winter') && !TREE_FORMS[species]?.evergreen });
   const look = { ...TREE_LOOK[species], ...(TREE_SEASONS[season]?.[species] ?? {}) };
   const barkHex = look.trunk ?? tree.form.bark.colour;
   const group = new THREE.Group();

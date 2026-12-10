@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { createCarTemplates } from '../pieces/cars.js';
 
 const UPDATE = 0.4; // seconds
-const REACH = { street: 30, neighbourhood: 42, map: 70 }; // units: further than this, the printed street shows them
+const REACH = { close: 26, street: 30, neighbourhood: 42, map: 70 }; // units: further than this, the printed street shows them
 const CAPACITY = 240; // cars of one look standing at once (well over a busy view)
 
 export function createCarLayer(H, game) {

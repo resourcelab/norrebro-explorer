@@ -11,7 +11,7 @@
  *   hero    { x, z, y, heading, speed, maxSpeed, mode }  heading: radians, 0 faces south (+z), π/2 faces east;
  *                                              y: his feet off the ground (on a swing); mode: walk (MOVE_MODES)
  *   riders  [{ id, x, z, dx, dz }]             the cyclists
- *   zoom    'street' | 'neighbourhood' | 'map' (config.js ZOOMS)
+ *   zoom    'close' | 'street' | 'neighbourhood' | 'map' (config.js ZOOMS)
  *   view    { yaw }                            the style's camera turn (degrees), for the compass
  *   place   { name, about, kind } | null        where you are (a notable grave, a landmark)
  *   playPlace  the play place you are at (game.map.play), or null: a playground, a ball court, a library...
@@ -29,7 +29,7 @@
  * (see the end of this file); game.query answers a game mode's questions about the world (blocked, on a road, near a
  * crossing...). Hooks (onFrame, onZoom, map.onTiles) return a function that unsubscribes.
  */
-import { WALK, MOVE_MODES, NEARBY, ZOOMS, ZOOM_ORDER, TILES, areaOf, inPlayArea } from '../config.js';
+import { WALK, MOVE_MODES, NEARBY, ZOOMS, ZOOM_ORDER, START_ZOOM, TILES, areaOf, inPlayArea } from '../config.js';
 import { ACTIVITIES, activityNear, startActivity, activityPose, activityExit } from './activities.js';
 import { openWorld } from './world/store.js';
 import { createSpatialIndex } from './world/index.js';
@@ -105,7 +105,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
   const nearby = createNearby(NEARBY);
   const traffic = createTraffic(wayfinding.planCycleRoutes(), rng(5));
   const places = createPlaces(notable, landmarks.named, store.index);
-  const state = { hero: mover.state, riders: traffic.riders, zoom: ZOOM_ORDER[0], view: { yaw: 0 }, place: null, playPlace: null, canPlay: null, activity: null, riding: null, street: null, time: 0, round: null, others: [] };
+  const state = { hero: mover.state, riders: traffic.riders, zoom: START_ZOOM, view: { yaw: 0 }, place: null, playPlace: null, canPlay: null, activity: null, riding: null, street: null, time: 0, round: null, others: [] };
   const taken = new Set(); // parked bikes he rode away on: not put back when their tile loads again
   let leftBikes = 0; // bikes he got off and left, numbered
   const others = createOthers();
@@ -281,7 +281,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     colliders,
     state, query,
     get things() { return (thingsList ??= [...live.values()]); },
-    settings: { walk: WALK, nearby: NEARBY, zooms: ZOOMS, zoomOrder: ZOOM_ORDER, start: START, home: area.home, area: area.id, tiles: TILES },
+    settings: { walk: WALK, nearby: NEARBY, zooms: ZOOMS, zoomOrder: ZOOM_ORDER, startZoom: START_ZOOM, start: START, home: area.home, area: area.id, tiles: TILES },
     /** Set by a round (core/round.js): asked before a zoom the player wants; false keeps the zoom where it is. */
     zoomGuard: null,
     input: input ?? createKeyboard({ onZoom: () => game.toggleZoom(), onAction: () => game.play(), yaw: () => state.view.yaw }),

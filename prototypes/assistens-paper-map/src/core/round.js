@@ -121,7 +121,7 @@ export function createRound(game) {
   const unsubscribe = game.onFrame((state, dt) => {
     if (!round) return;
     const hero = state.hero;
-    if (peekBackAt !== null && state.time >= peekBackAt) { peekBackAt = null; game.toggleZoom(game.settings.zoomOrder[0], { force: true }); }
+    if (peekBackAt !== null && state.time >= peekBackAt) { peekBackAt = null; game.toggleZoom(game.settings.startZoom, { force: true }); }
     if (round.status !== 'walking') return;
     if (peekBackAt === null) round.time += dt; // the clock stops while the map is peeked at
     sincePath += dt;
@@ -202,7 +202,7 @@ export function createRound(game) {
       let pool = others.filter((o) => o.d >= L.spawn[0] && o.d <= L.spawn[1]);
       if (!pool.length) { const mid = (L.spawn[0] + L.spawn[1]) / 2; pool = others.sort((a, b) => Math.abs(a.d - mid) - Math.abs(b.d - mid)).slice(0, 2); }
       const from = pool[Math.floor(r() * pool.length)].p;
-      game.toggleZoom(game.settings.zoomOrder[0], { force: true, instant: true });
+      game.toggleZoom(game.settings.startZoom, { force: true, instant: true });
       if (!(await game.goTo(from.x, from.z))) throw new Error(`round: can't stand at ${from.id}`);
       peekBackAt = null;
       onRoadNow = false;

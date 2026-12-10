@@ -10,7 +10,8 @@ const MARGIN = 6; // units of plain sheet round the rows
 
 /** @param only a group id or a piece's name, or null for everything */
 export function layout(only) {
-  const shown = only ? CATALOGUE.filter((e) => e.group === only || e.name === only) : CATALOGUE;
+  const list = only ? only.split(',') : null; // one group or piece, or several groups (the tree lab)
+  const shown = list ? CATALOGUE.filter((e) => list.includes(e.group) || list.includes(e.name)) : CATALOGUE;
   const groups = GROUPS.filter((g) => shown.some((e) => e.group === g.id)).map((g, r) => ({ ...g, z: -r * ROW }));
   const spots = [];
   let width = 0;
