@@ -60,7 +60,7 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   const ctx = makeContext(H);
   const person = single && first.e.group === 'people' ? first.e.id : null;
   const lab = first.e.group === 'tree-lab'; // the tree lab: walk as the new 3D person among the 3D trees
-  const doll = lab ? createPerson3d('local') : createWalker(H, person ?? 'local');
+  const doll = lab ? createPerson3d('kid') : createWalker(H, person ?? 'local');
   const at = person ? [first.x, first.z] : start;
   // his popup holds a rig (the harness turns and tips it) with an inner group that leans with a bike he rides
   const rig = new H.THREE.Group();

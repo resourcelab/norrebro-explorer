@@ -24,7 +24,7 @@ const P = 'src/styles/papercraft/pieces/';
 const footprint = (x, z, w, d) => [[x - w / 2, z], [x + w / 2, z], [x + w / 2, z - d], [x - w / 2, z - d]];
 
 export const GROUPS = [
-  { id: 'tree-lab', title: 'Tree lab: the new 3D local and linden, beside today\'s paper ones' },
+  { id: 'tree-lab', title: 'Tree lab: the new 3D kid, local and linden, beside today\'s paper ones' },
   { id: 'people', title: 'Who you walk as' },
   { id: 'walker', title: 'The cyclists' },
   { id: 'bikes', title: 'Bikes to ride: walk up to one and press E' },
@@ -48,6 +48,9 @@ export const CATALOGUE = [
   { group: 'bikes', name: 'bicycle', src: `${P}bikes3d.js (MODELS.bike) + workbench/ride.js`, gap: 1.6, make: (c, x, z) => c.bike('bike', x, z) },
   { group: 'bikes', name: 'Christiania bike', src: `${P}bikes3d.js (MODELS.christiania) + workbench/ride.js`, gap: 2.4, make: (c, x, z) => c.bike('christiania', x, z) },
 
+  { group: 'tree-lab', name: 'the kid 3D', src: `${P}person3d.js + src/assets/people.js (LOOKS.kid, CHILD)`, gap: 1.2, make: (c, x, z) => c.person3d('kid', x, z) },
+  { group: 'tree-lab', name: 'the kid 3D · walking', src: `${P}person3d.js`, gap: 1.2, make: (c, x, z) => c.person3d('kid', x, z, 0.3) },
+  { group: 'tree-lab', name: 'the boy (paper, today)', src: `${P}walker.js`, gap: 1.2, make: (c, x, z) => c.person('boy', x, z) },
   { group: 'tree-lab', name: 'the local 3D', src: `${P}person3d.js + src/assets/people.js`, gap: 1.2, make: (c, x, z) => c.person3d('local', x, z) },
   { group: 'tree-lab', name: 'the local 3D · walking', src: `${P}person3d.js`, gap: 1.2, make: (c, x, z) => c.person3d('local', x, z, 0.55) },
   { group: 'tree-lab', name: 'the local (paper, today)', src: `${P}walker.js`, gap: 1.2, make: (c, x, z) => c.person('local', x, z) },
