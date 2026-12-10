@@ -2,7 +2,7 @@
  * Ambient life from the papercraft kit (paper-life.js): what falls in the season (petals, leaves, snow), a flock of crows
  * crossing now and then, cloud shadows, and the crows and squirrels on the ground reacting to the walker.
  */
-import { createLife } from 'papercraft/lib/paper-life.js';
+import { createLife } from '../../../engine/life.js';
 import { LOOK } from '../settings.js';
 
 /** @param creatures [[hinge, 'peck' | 'shy']] from world/build-cemetery.js */

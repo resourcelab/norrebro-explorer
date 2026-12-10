@@ -39,22 +39,26 @@ export function createSeat(make, { inner, doll, setStride = () => {} }) {
     const d = doll();
     d.position.set(0, 0, 0);
     const limbs = d.userData.limbs;
-    if (limbs) for (const l of [...limbs.legs, ...limbs.arms]) l.rotation.x = 0;
+    if (d.userData.rest) d.userData.rest();
+    else if (limbs) for (const l of [...limbs.legs, ...limbs.arms]) l.rotation.x = 0;
     on = null;
     setStride(null);
   }
-  /** His hips on the saddle (the doll's hips are 0.95 of his size above its feet). */
+  /** His hips on the saddle (the paper doll's hips are 0.95 of his size above its feet; a 3D one says: limbs.seat). */
   function sit() {
     const d = doll();
     const [sx, sy, sz] = on.model.userData.saddle;
-    d.position.set(sx, sy - 0.95 * (d.userData.limbs?.size ?? 1), sz + 0.06);
+    const L = d.userData.limbs;
+    d.position.set(sx, sy - (L?.seat ?? 0.95) * (L?.size ?? 1), sz + 0.06);
   }
   /** His legs on the pedals, his hands on the bars. */
   function pedal() {
     if (!on) return;
-    const limbs = doll().userData.limbs;
+    const d = doll();
+    const limbs = d.userData.limbs;
     if (!limbs) return;
     const c = on.model.userData.crank.rotation.x;
+    if (d.userData.ride) { d.userData.ride(c); return; } // a 3D person sits and pedals in his own way
     limbs.legs[0].rotation.x = -0.62 + Math.sin(c) * 0.32;
     limbs.legs[1].rotation.x = -0.62 - Math.sin(c) * 0.32;
     limbs.arms[0].rotation.x = limbs.arms[1].rotation.x = -1.05;

@@ -60,7 +60,7 @@ export function attachRide(H, rider, bikes) {
     g.visible = false;
     if (b.model.userData.stand) b.model.userData.stand.visible = false;
     const [sx, sy, sz] = b.model.userData.saddle;
-    doll.position.set(sx, sy - 0.95 * limbs.size, sz + 0.06);
+    doll.position.set(sx, sy - (limbs.seat ?? 0.95) * limbs.size, sz + 0.06);
     H.setHero(H.hero, { stride: pedal });
     H.drive({ x: on.x, z: on.z, heading: on.heading, maxSpeed: BIKE_RIDE[b.kind].speed });
   }
@@ -79,7 +79,8 @@ export function attachRide(H, rider, bikes) {
     b.model.userData.steer.rotation.y = 0;
     inner.rotation.z = 0;
     doll.position.set(0, 0, 0);
-    for (const l of [...limbs.legs, ...limbs.arms]) l.rotation.x = 0;
+    if (doll.userData.rest) doll.userData.rest();
+    else for (const l of [...limbs.legs, ...limbs.arms]) l.rotation.x = 0;
     H.setHero(H.hero, { stride: walkStride });
     // step off to the bike's left, then walk on his own
     const h = on.heading;
@@ -90,6 +91,7 @@ export function attachRide(H, rider, bikes) {
   function pedal() {
     if (!on) return;
     const c = on.bike.model.userData.crank.rotation.x;
+    if (doll.userData.ride) { doll.userData.ride(c); return; }
     limbs.legs[0].rotation.x = -0.62 + Math.sin(c) * 0.32;
     limbs.legs[1].rotation.x = -0.62 - Math.sin(c) * 0.32;
     limbs.arms[0].rotation.x = limbs.arms[1].rotation.x = -1.05;

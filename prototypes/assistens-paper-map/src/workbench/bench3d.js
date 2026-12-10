@@ -13,6 +13,7 @@ import { buildTree3d } from '../styles/papercraft/pieces/tree3d.js';
 import { SPECIES, treeSize } from '../core/trees.js';
 import { createCarTemplates } from '../styles/papercraft/pieces/cars.js';
 import { createWalker } from '../styles/papercraft/pieces/walker.js';
+import { createPerson3d } from '../styles/papercraft/pieces/person3d.js';
 import { cyclist } from '../styles/papercraft/pieces/street.js';
 import { createBikes3d } from '../styles/papercraft/pieces/bikes3d.js';
 import { attachRide } from './ride.js';
@@ -58,7 +59,8 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   printSheet(H, groups, spots, bounds);
   const ctx = makeContext(H);
   const person = single && first.e.group === 'people' ? first.e.id : null;
-  const doll = createWalker(H, person ?? 'local');
+  const lab = first.e.group === 'tree-lab'; // the tree lab: walk as the new 3D person among the 3D trees
+  const doll = lab ? createPerson3d('local') : createWalker(H, person ?? 'local');
   const at = person ? [first.x, first.z] : start;
   // his popup holds a rig (the harness turns and tips it) with an inner group that leans with a bike he rides
   const rig = new H.THREE.Group();
@@ -134,6 +136,12 @@ function makeContext(H) {
       car.scale.setScalar(0.93);
       H.scene.add(car);
       return null;
+    },
+    person3d(id, x, z, walked = null) { // the new 3D person (pieces/person3d.js): standing, or caught mid-stride
+      const doll = createPerson3d(id);
+      doll.rotation.y = 0.5;
+      if (walked !== null) doll.userData.stride(walked, 1);
+      return popup(null, null, { node: doll, height: 3.1, x, z, scale: scaleOf('walker') });
     },
     person(id, x, z) { // a character standing still, as the game builds the walker
       const doll = createWalker(H, id);

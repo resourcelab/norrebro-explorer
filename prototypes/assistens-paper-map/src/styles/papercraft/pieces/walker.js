@@ -1,7 +1,8 @@
 /**
  * The walker: a small 3D paper model that reads from every side. Every body part is a front card with a profile card
  * standing behind it; legs and arms swing on hip and shoulder pivots with the distance walked. Faces +z, as the
- * harness expects. There are several people to walk as (src/data/characters.js); LOOKS says how each is dressed:
+ * harness expects. There are several people to walk as (src/data/characters.js); LOOKS (src/assets/people.js) says
+ * how each is dressed:
  *   coat, coatSide, trousers, shoes, skin, hair  colours
  *   hairStyle  short | long | pigtails | bun | none (a bald crown under a cap)
  *   hat        beanie | bobble | cap | flatcap | beret | none, in hatColour
@@ -14,21 +15,12 @@
 import * as P2 from '../../../engine/print.js';
 import { makeCard } from '../../../engine/cards.js';
 import { characterById } from '../../../data/characters.js';
+import { LOOKS } from '../../../assets/people.js';
 
 const D = P2.draw2;
 const PROFILE = -Math.PI / 2; // a profile card: its +x points forward (+z)
 const DROP = 0.32; // units the hair cards reach below the chin (long hair, pigtails)
-const SKIN = { light: '#f1d9b8', warm: '#e2bb94', tan: '#c99a70', brown: '#8a5e40' };
-
-export const LOOKS = {
-  local: { coat: '#2c3a5a', trousers: '#2b2a2e', skin: SKIN.light, hair: '#5a3a26', hairStyle: 'short', hat: 'beanie', hatColour: '#d9a33a', scarf: '#b4432f', coatLong: 0.1, carry: 'tote', carryColour: '#e6dcc4' },
-  girl: { coat: '#e8b93a', trousers: '#c96a8a', shoes: '#c4523a', skin: SKIN.warm, hair: '#6a3a1e', hairStyle: 'pigtails', hat: 'none', scarf: null, coatLong: 0.15, carry: 'backpack', carryColour: '#6b3f6e' },
-  boy: { coat: '#c4523a', trousers: '#2c3a5a', skin: SKIN.light, hair: '#c9a05a', hairStyle: 'short', hat: 'bobble', hatColour: '#2f6b9a', scarf: null, coatLong: 0, carry: 'backpack', carryColour: '#e8b93a' },
-  mum: { coat: '#b98a5a', trousers: '#2b2a2e', skin: SKIN.tan, hair: '#3a2216', hairStyle: 'long', hat: 'none', scarf: '#2f6b62', coatLong: 0.3, carry: 'handbag', carryColour: '#6b3a24' },
-  dad: { coat: '#4f6b4c', trousers: '#3a4a66', skin: SKIN.brown, hair: '#1e1612', hairStyle: 'short', hat: 'none', scarf: null, coatLong: 0.12, beard: true, carry: 'backpack', carryColour: '#2f3236' },
-  grandma: { coat: '#8a7a9a', trousers: '#4a4448', skin: SKIN.light, hair: '#ddd6cc', hairStyle: 'bun', hat: 'beret', hatColour: '#8a2f3a', scarf: '#e6dcc4', coatLong: 0.34, glasses: true, carry: 'handbag', carryColour: '#2f2a2a' },
-  granddad: { coat: '#7a5a3a', trousers: '#5a5650', skin: SKIN.warm, hair: '#e8e2d8', hairStyle: 'none', hat: 'flatcap', hatColour: '#6a6a62', scarf: null, coatLong: 0.22, beard: true, glasses: true, carry: 'stick', carryColour: '#5a3a22' },
-};
+export { LOOKS }; // how each character is dressed: src/assets/people.js
 
 /**
  * @param id a character id (src/data/characters.js)

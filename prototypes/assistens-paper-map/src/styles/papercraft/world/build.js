@@ -3,7 +3,7 @@
  * builds its paper piece(s) when the presenter first needs them. Prints shared by many pieces (tree variants, grave
  * plots, benches, lamps, playground kit) are made once, up front.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 import { TOY, SCALE } from '../../../config.js';
 import { PALETTE as C, scaleOf, WALL_HEIGHT, HEDGE_HEIGHT, GATE_POST_SCALE } from '../settings.js';
 import { createPlotPrints, notableGrave } from '../pieces/graves.js';

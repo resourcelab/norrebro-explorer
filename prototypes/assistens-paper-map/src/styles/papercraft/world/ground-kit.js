@@ -7,7 +7,7 @@
  *
  *   const k = groundKit(canvas, rect, { ppu, basePpu, sheetArea, seed });
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 
 /** A hash of a point to [0, 1): the same everywhere for the same point. */
 export function hash2(x, z, salt = 0) {

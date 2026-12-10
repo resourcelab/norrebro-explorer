@@ -4,7 +4,7 @@
  * then the gravel and asphalt paths with grit. Works for any site: nothing here knows it is Assistens.
  * See world/ground.js for the drawing context `k`.
  */
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 import { PALETTE as C, LOOK } from '../settings.js';
 import { besideSegment } from '../../../core/map/math.js';
 

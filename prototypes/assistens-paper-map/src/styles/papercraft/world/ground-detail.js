@@ -14,7 +14,7 @@
  *   detail.update()   every frame
  */
 import * as THREE from 'three';
-import * as P2 from 'papercraft/lib/paperkit-2d.js';
+import * as P2 from '../../../engine/print.js';
 import { groundKit, hash2 } from './ground-kit.js';
 import { sideBand, offsetLine, alongEvery } from '../../../core/map/sides.js';
 import { LOOK } from '../settings.js';

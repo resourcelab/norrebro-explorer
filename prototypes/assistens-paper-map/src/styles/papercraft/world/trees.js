@@ -6,8 +6,8 @@
  * and rises again when he walks out.
  */
 import * as THREE from 'three';
-import { crossCard } from 'papercraft/lib/paperkit-3d.js';
-import { windSway } from 'papercraft/lib/paper-motion.js';
+import { crossCard } from '../../../engine/cards.js';
+import { windSway } from '../../../engine/motion.js';
 import { createTreePrints, VARIANTS_PER_KIND } from '../pieces/trees.js';
 import { scaleOf } from '../settings.js';
 
