@@ -105,7 +105,7 @@ export function keepWayClear(t, things, fixed = []) {
             if (KERBSIDE.has(o.kind)) {
               const [kx, kz] = at(offsetLine(st.pts, sign * (st.half + KERB_EDGE + o.solid * 0.5)));
               const was = [o.x, o.z];
-              if (Math.hypot(kx - o.x, kz - o.z) < MAX_SHIFT && !crowds(o, [kx, kz]) && !onRoad(idx, kx, kz)) [o.x, o.z] = [kx, kz];
+              if (Math.hypot(kx - o.x, kz - o.z) < MAX_SHIFT && !crowds(o, [kx, kz]) && !onRoad(idx, kx, kz) && !idx.inWater(kx, kz)) [o.x, o.z] = [kx, kz];
               if (!open() && DROPPABLE.has(o.kind)) { [o.x, o.z] = was; dropped.add(o); }
               // a bus stop or a sign that still closes it slides along the kerb, a little up or down the street
               for (const shift of open() || DROPPABLE.has(o.kind) ? [] : SLIDES) {

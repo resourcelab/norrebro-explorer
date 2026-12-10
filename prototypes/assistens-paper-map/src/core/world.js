@@ -48,6 +48,7 @@
  * style keeps the same proportions.
  */
 import { SOLID } from './solid.js';
+import { treeSolid } from './trees.js';
 import { WALK } from '../config.js';
 import { planParkedBikes } from './rides.js';
 import { benchRun } from './plan/benches.js';
@@ -130,7 +131,7 @@ export function describeTile(tile, inRegion) {
     const levels = use && !b.levels && b.storeys > 2 ? (use.use === 'school' ? 4 : 1) : b.storeys;
     add('block', { x, z, pts: b.pts, levels, low: levels <= 1 && !use, buildingId: b.id, use: use?.use ?? null, useName: use?.name ?? null });
   }
-  for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'street' });
+  for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: treeSolid(s.kind, s.size), area: 'street' });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {
     add('playground', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, mapped: e.mapped, ...(e.signature ? { signature: e.signature } : {}), solid: SOLID.kit[e.kind] || undefined });
   }

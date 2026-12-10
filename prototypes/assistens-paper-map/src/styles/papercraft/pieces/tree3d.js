@@ -17,6 +17,15 @@ import { TREE_LOOK, TREE_SEASONS } from '../../../assets/trees.js';
 import { SPECIES } from '../../../core/trees.js';
 
 const TAU = Math.PI * 2;
+/**
+ * How much of a tree is drawn, by how near it is: near, everything; far, a third of the leaf clusters (bigger, so the
+ * crown is as full) and no twigs; distant, the trunk and limbs and a few big clusters. The tree is the same tree.
+ */
+export const DETAIL = {
+  near: { per: 1, size: 1, maxLevel: 9, cards: null, twigs: true },
+  far: { per: 0.18, size: 1.9, maxLevel: 1, cards: 2, twigs: false, stride: 2, sides: [6, 4, 3] },
+  distant: { per: 0.035, size: 3.6, maxLevel: 1, cards: 2, twigs: false, stride: 3, sides: [4, 3, 3] },
+};
 const GOLDEN = 2.39996; // radians: the next branch turns this far round its parent, as leaves and buds do
 
 function rng(seed) {
@@ -68,7 +77,8 @@ function frameOf(d) {
 }
 
 /** The skeleton: every branch as points and radii along it, the leaf clusters, and the leaves fallen round the foot. */
-export function growTree(species, seed = 1, { twigs = false } = {}) {
+export function growTree(species, seed = 1, { twigs = false, detail = 'near' } = {}) {
+  const D = DETAIL[detail] ?? DETAIL.near;
   const form = TREE_FORMS[species] ?? TREE_FORMS.linden;
   const rnd = rng(seed * 7919 + 13);
   const env = envelope({ width: (SPECIES[species] ?? SPECIES.linden).crown, ...form.crown });
@@ -140,7 +150,7 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
   // the stem: up through the crown as a leader, leaning a little; the limbs spring from it
   const T = form.trunk;
   const lean = new THREE.Vector3((rnd() - 0.5) * T.lean * 2, 1, (rnd() - 0.5) * T.lean * 2).normalize();
-  const trunk = line(new THREE.Vector3(), lean, T.leader, T.radius, 0.12, { wander: T.wander * 0.4, rise: 0, segs: 14, level: 0, keepIn: false });
+  const trunk = line(new THREE.Vector3(), lean, T.leader, (SPECIES[species] ?? SPECIES.linden).trunk ?? T.radius, 0.12, { wander: T.wander * 0.4, rise: 0, segs: 14, level: 0, keepIn: false });
   branchOut(trunk, 0);
 
   // leaf clusters along the outer twigs
@@ -148,7 +158,7 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
   const last = form.levels.length;
   // the fine twigs (when the leaves are thin or gone): short, thin, off the outermost branches, their own randomness
   // so the rest of the tree is the same tree with or without them
-  if (twigs && form.twigs) {
+  if (twigs && D.twigs && form.twigs) {
     const W = form.twigs;
     const tr = rng(seed * 104729 + 1);
     for (const b of branches.filter((x) => x.level === last)) {
@@ -166,6 +176,7 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
     }
   }
   const leaves = [];
+  let carry = 0;
   const clumps = new Map(); // a clump: the leaves on one branch of the last-but-one order, shaded as one mass
   const onFrom = F.from ?? last - 1; // the leaves grow on the branches of this order and finer (not the stem)
   const clumpLevel = F.clump ?? last - 1; // a clump: the leaves on one branch of this order
@@ -175,7 +186,12 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
     while (home.level > clumpLevel && home.parent) home = home.parent;
     if (!clumps.has(home)) clumps.set(home, { centre: new THREE.Vector3(), n: 0, gone: rnd() });
     const clump = clumps.get(home);
-    const n = Math.max(1, Math.round(b.length * F.per * (b.level === last ? 1 : F.inner ?? 0.45)));
+    // how many clusters this branch carries: the fraction carries on to the next branch, so a light tree (far off) has
+    // a few clusters spread over the crown rather than at least one on every twig
+    carry += b.length * F.per * D.per * (b.level === last ? 1 : F.inner ?? 0.45);
+    const n = D.per < 1 ? Math.floor(carry) : Math.max(1, Math.round(carry));
+    carry -= n;
+    if (!n) continue;
     for (let i = 0; i < n; i++) {
       const t = lerp(b.level === last ? F.along : F.alongInner ?? F.along, 1, (i + rnd()) / n);
       const { p } = at(b, t);
@@ -184,10 +200,10 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
       p.z += (rnd() - 0.5) * F.size * 0.8;
       clump.centre.add(p);
       clump.n++;
-      leaves.push({ p, clump, size: F.size * (0.75 + rnd() * 0.5), r: rnd(), tone: rnd(), turn: rnd() });
+      leaves.push({ p, clump, size: F.size * D.size * (0.75 + rnd() * 0.5), r: rnd(), tone: rnd(), turn: rnd() });
     }
   }
-  for (const c of clumps.values()) c.centre.divideScalar(c.n);
+  for (const c of clumps.values()) if (c.n) c.centre.divideScalar(c.n);
   // leaves on the ground round the foot, thicker under the crown
   const litter = [];
   for (let i = 0; i < (form.evergreen ? 0 : F.litter); i++) {
@@ -195,7 +211,7 @@ export function growTree(species, seed = 1, { twigs = false } = {}) {
     const d = env.R * 1.15 * Math.sqrt(rnd());
     litter.push({ x: Math.cos(a) * d, z: Math.sin(a) * d, turn: rnd() * TAU, size: F.size * (0.3 + rnd() * 0.2), tone: rnd() });
   }
-  return { form, env, branches, leaves, litter };
+  return { form, env, branches, leaves, litter, detail: D };
 }
 
 // --- textures, drawn once -------------------------------------------------------------------------------------------
@@ -478,16 +494,20 @@ function barkGeometry(tree, barkHex) {
   const index = [];
   const base = new THREE.Color(barkHex);
   const { flare } = tree.form.trunk;
+  const D = tree.detail ?? DETAIL.near;
   for (const b of tree.branches) {
-    const sides = b.level === 0 ? 10 : b.level === 1 ? 7 : b.level === 2 ? 5 : b.level === 3 ? 4 : 3;
+    if (b.level > D.maxLevel) continue;
+    const sides = D.sides ? D.sides[Math.min(2, b.level)] : b.level === 0 ? 10 : b.level === 1 ? 7 : b.level === 2 ? 5 : 3;
     const first = pos.length / 3;
     let [u, w] = frameOf(b.dirs[0]);
     let along = 0;
-    for (let i = 0; i < b.pts.length; i++) {
+    const keep = b.pts.map((_, i) => i).filter((i) => i % (D.stride ?? 1) === 0 || i === b.pts.length - 1); // fewer rings further off
+    for (let ki = 0; ki < keep.length; ki++) {
+      const i = keep[ki];
       const p = b.pts[i];
       const d = b.dirs[i];
-      if (i > 0) { // carry the frame along the bend without twisting
-        along += p.distanceTo(b.pts[i - 1]);
+      if (ki > 0) { // carry the frame along the bend without twisting
+        along += p.distanceTo(b.pts[keep[ki - 1]]);
         u = u.clone().addScaledVector(d, -u.dot(d)).normalize();
         w = new THREE.Vector3().crossVectors(d, u).normalize();
       }
@@ -504,7 +524,7 @@ function barkGeometry(tree, barkHex) {
         colours.push(col.r, col.g, col.b);
       }
     }
-    for (let i = 0; i < b.pts.length - 1; i++) {
+    for (let i = 0; i < keep.length - 1; i++) {
       for (let j = 0; j < sides; j++) {
         const a = first + i * (sides + 1) + j;
         const c = a + sides + 1;
@@ -568,7 +588,7 @@ function leafGeometry(tree, look, season) {
       const up = Math.min(1, Math.max(0, (L.p.y - env.base) / (1 - env.base)));
       const ao = 0.48 + 0.3 * edge + 0.2 * up + 0.12 * Math.max(-1, Math.min(1, (L.p.y - L.clump.centre.y) / form.leaves.size));
       const colour = leafColour(look, season, L.tone * 0.6 + L.clump.gone * 0.4, form.leaves.hue, form.evergreen).clone().multiplyScalar(ao);
-      for (let k = 0; k < form.leaves.cards; k++) {
+      for (let k = 0; k < (tree.detail?.cards ?? form.leaves.cards); k++) {
         const facing = new THREE.Vector3(rnd() - 0.5, rnd() - 0.3, rnd() - 0.5).normalize().lerp(n, 0.45).normalize();
         const [u, w] = frameOf(facing);
         const turn = L.turn * TAU + k * 1.1;
@@ -580,7 +600,8 @@ function leafGeometry(tree, look, season) {
   }
   if (season === 'autumn' && !form.evergreen) {
     const up = new THREE.Vector3(0, 1, 0);
-    for (const f of tree.litter) {
+    for (const [i, f] of tree.litter.entries()) {
+      if (i % Math.round(1 / (tree.detail?.per ?? 1)) !== 0) continue;
       const a = new THREE.Vector3(Math.cos(f.turn), 0, Math.sin(f.turn)).multiplyScalar(f.size);
       const b = new THREE.Vector3(-Math.sin(f.turn), 0, Math.cos(f.turn)).multiplyScalar(f.size);
       quad(new THREE.Vector3(f.x, 0.002 + f.tone * 0.001, f.z), a, b, up, leafColour({ leaf: look.leaf }, season, f.tone, 0.1).clone().multiplyScalar(0.92));
@@ -613,13 +634,17 @@ function windy(material, { sway, flutter, speed }, phase, leaves, key) {
 uniform float uWind;
 uniform float uPhase;`).replace('#include <begin_vertex>', `#include <begin_vertex>
 {
-  float t = uWind * ${speed.toFixed(3)} + uPhase;
+  float ph = uPhase;
+#ifdef USE_INSTANCING
+  ph += instanceMatrix[3][0] * 0.37 + instanceMatrix[3][2] * 0.53; // each tree on its own rhythm
+#endif
+  float t = uWind * ${speed.toFixed(3)} + ph;
   float h = max(0.0, position.y - 0.12);
   float bend = h * h;
   float gust = 0.6 + 0.4 * sin(t * 0.37);
   transformed.x += (sin(t) + 0.35 * sin(t * 2.3 + 1.7)) * ${sway.toFixed(4)} * bend * gust;
   transformed.z += (sin(t * 0.83 + 2.1) + 0.3 * sin(t * 1.9)) * ${(sway * 0.6).toFixed(4)} * bend * gust;
-  ${leaves ? `float f = sin(uWind * 5.3 + uPhase + dot(position, vec3(41.0, 23.0, 37.0)));
+  ${leaves ? `float f = sin(uWind * 5.3 + ph + dot(position, vec3(41.0, 23.0, 37.0)));
   transformed += vec3(f, 0.6 * f, -f) * ${flutter.toFixed(4)} * gust;` : ''}
 }`);
   };
@@ -637,29 +662,47 @@ function leafMaterial(map) {
   return m;
 }
 
-/** A tree to stand in the scene: its foot at the origin, `height` units tall. */
-export function buildTree3d({ species = 'linden', seed = 1, height = 3.6, season = 'autumn' } = {}) {
-  const tree = growTree(species, seed, { twigs: (season === 'autumn' || season === 'winter') && !TREE_FORMS[species]?.evergreen });
+/**
+ * A tree's meshes, one unit tall, for instancing: { bark: { geometry, material, depth }, leaves: same or null }. The
+ * game's tree layer (world/trees.js) draws every tree of a template as an instance of it, placed, turned and sized.
+ */
+export function treeTemplate({ species = 'linden', seed = 1, season = 'autumn', detail = 'near' } = {}) {
+  const evergreen = TREE_FORMS[species]?.evergreen;
+  const tree = growTree(species, seed, { twigs: (season === 'autumn' || season === 'winter') && !evergreen, detail });
   const look = { ...TREE_LOOK[species], ...(TREE_SEASONS[season]?.[species] ?? {}) };
-  const barkHex = look.trunk ?? tree.form.bark.colour;
-  const group = new THREE.Group();
   const W = tree.form.wind;
   const phase = (seed * 2.399) % TAU;
-  const bark = new THREE.Mesh(barkGeometry(tree, barkHex), windy(new THREE.MeshLambertMaterial({ map: barkTexture(tree.form.bark), vertexColors: true }), W, phase, false, 'tree3d-bark'));
-  bark.castShadow = bark.receiveShadow = true;
-  bark.customDepthMaterial = windy(new THREE.MeshDepthMaterial(), W, phase, false, 'tree3d-bark-depth');
-  bark.onBeforeRender = tick;
-  group.add(bark);
-  const leafGeom = leafGeometry(tree, look, season);
-  if (leafGeom.index.count) {
+  const bark = {
+    geometry: barkGeometry(tree, look.trunk ?? tree.form.bark.colour),
+    material: windy(new THREE.MeshLambertMaterial({ map: barkTexture(tree.form.bark), vertexColors: true }), W, phase, false, 'tree3d-bark'),
+    depth: windy(new THREE.MeshDepthMaterial(), W, phase, false, 'tree3d-bark-depth'),
+  };
+  const geometry = leafGeometry(tree, look, season);
+  let leaves = null;
+  if (geometry.index.count) {
     const map = leafTexture(tree.form.leaves.shape);
-    const leaves = new THREE.Mesh(leafGeom, windy(leafMaterial(map), W, phase, true, 'tree3d-leaves'));
-    leaves.castShadow = leaves.receiveShadow = true;
-    leaves.customDepthMaterial = windy(new THREE.MeshDepthMaterial({ map, alphaTest: 0.42 }), W, phase, true, 'tree3d-leaves-depth');
-    leaves.onBeforeRender = tick;
-    group.add(leaves);
+    leaves = {
+      geometry,
+      material: windy(leafMaterial(map), W, phase, true, 'tree3d-leaves'),
+      depth: windy(new THREE.MeshDepthMaterial({ map, alphaTest: 0.42 }), W, phase, true, 'tree3d-leaves-depth'),
+    };
+  }
+  return { bark, leaves, crown: tree.env.R, tick };
+}
+
+/** A tree to stand in the scene: its foot at the origin, `height` units tall. */
+export function buildTree3d({ species = 'linden', seed = 1, height = 3.6, season = 'autumn', detail = 'near' } = {}) {
+  const t = treeTemplate({ species, seed, season, detail });
+  const group = new THREE.Group();
+  for (const part of [t.bark, t.leaves]) {
+    if (!part) continue;
+    const m = new THREE.Mesh(part.geometry, part.material);
+    m.castShadow = m.receiveShadow = true;
+    m.customDepthMaterial = part.depth;
+    m.onBeforeRender = tick;
+    group.add(m);
   }
   group.scale.setScalar(height);
-  group.userData = { species, seed, season, height, crown: tree.env.R * height, branches: tree.branches.length, clusters: tree.leaves.length };
+  group.userData = { species, seed, season, height, crown: t.crown * height };
   return group;
 }

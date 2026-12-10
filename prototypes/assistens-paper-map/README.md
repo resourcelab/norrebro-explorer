@@ -407,8 +407,9 @@ may slide a little along the kerb), and a rack, bin or bench that still blocks t
 ## Keeping it smooth
 
 The papercraft style keeps what it draws small, so walking stays smooth on an ordinary laptop:
-- **Trees and parked cars are instances** (`src/styles/papercraft/world/trees.js`, `cars.js`): each tree variant and
-  each car colour is cut once and drawn many times in one go, a few dozen draw calls for a whole park or street.
+- **Trees and parked cars are instances** (`src/styles/papercraft/world/trees.js`, `cars.js`): each species is grown in
+  three variants at three levels of detail (the full tree near the walker, lighter ones further off) and each car colour
+  is cut once, and drawn many times in one go.
 - **Things stand only within reach** (`REACH` in `world/presenter.js`, wider at the higher zooms): a bench 150 m off
   isn't built; the printed ground shows the streets and cars beyond.
 - **Far pieces are taken apart** after a few seconds out of reach and built again if you come back, so a long walk

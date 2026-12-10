@@ -60,6 +60,25 @@ test('solid things block the walker; open ground does not', () => {
   assert.equal(game.colliders.blocked(...START), false);
 });
 
+test('no tree is thinner to the walker than it is drawn: the trunk, or a crown down to the ground', async () => {
+  const { SPECIES } = await import('../src/core/trees.js');
+  const { SCALE } = await import('../src/config.js');
+  const trees = game.things.filter((t) => t.kind === 'tree');
+  assert.ok(trees.length > 50);
+  for (const t of trees) {
+    const S = SPECIES[t.species];
+    const trunk = S.trunk * S.height * SCALE * t.size; // the drawn trunk's radius (pieces/tree3d.js grows it from this)
+    assert.ok(t.solid >= trunk, `${t.id} (${t.species}): solid ${t.solid.toFixed(3)} < trunk ${trunk.toFixed(3)}`);
+  }
+  // walking straight at the biggest trunk, he stops outside it
+  const big = trees.reduce((a, b) => (b.solid > a.solid ? b : a));
+  const S = SPECIES[big.species];
+  const m = createMover(WALK, [big.x - 1.5, big.z]);
+  for (let i = 0; i < 240; i++) m.step(1 / 60, { x: 1, z: 0 }, (x, z) => game.colliders.blocked(x, z));
+  const gap = Math.hypot(m.state.x - big.x, m.state.z - big.z);
+  assert.ok(gap > S.trunk * S.height * SCALE * big.size, `stopped ${gap.toFixed(3)} from the middle of ${big.species}`);
+});
+
 test('walking: 1.25 units a second on open ground, faster running, and he slides along walls', () => {
   const m = createMover(WALK, [0, 0]);
   const open = () => false;

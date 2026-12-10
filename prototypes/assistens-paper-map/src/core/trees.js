@@ -4,36 +4,40 @@
  * school: its shape group, a grown height, and how big this one is.
  *
  *   SPECIES[species]  { height (m, grown), crown (crown width / height), pace (years to grow most of the way: a
- *                     poplar shoots up, a yew takes a lifetime), shape, label (da · en) }
+ *                     poplar shoots up, a yew takes a lifetime), trunk (the stem's radius / height), low (the crown
+ *                     reaches the ground: spruce, thuja, yew), shape, label (da · en) }
+ *   treeSolid(species, size)               how close the walker may come (units): the trunk, or a low crown
  *     shape: 'round' (linden, maple...), 'broad' (chestnut, oak, plane), 'column' (poplar), 'slender' (birch),
  *            'small' (fruit, cherry, rowan: low and round), 'cone' (pine, spruce), 'narrow-cone' (thuja, yew)
  *   treeSize(species, crown, planted, r)  this tree's size against the grown height (1 = SPECIES height)
  *   guessSpecies(where, r)                 for trees the register has without a species
  */
 
+import { SCALE } from '../config.js';
+
 export const SPECIES = {
-  linden: { height: 18, crown: 0.62, pace: 22, shape: 'round', label: 'Lind · Linden' },
-  maple: { height: 15, crown: 0.7, pace: 18, shape: 'round', label: 'Løn · Maple' },
-  chestnut: { height: 18, crown: 0.78, pace: 22, shape: 'broad', label: 'Hestekastanje · Horse chestnut' },
-  oak: { height: 18, crown: 0.8, pace: 35, shape: 'broad', label: 'Eg · Oak' },
-  plane: { height: 22, crown: 0.75, pace: 25, shape: 'broad', label: 'Platan · Plane' },
-  beech: { height: 20, crown: 0.75, pace: 35, shape: 'broad', label: 'Bøg · Beech' },
-  elm: { height: 18, crown: 0.72, pace: 22, shape: 'round', label: 'Elm · Elm' },
-  ash: { height: 20, crown: 0.62, pace: 20, shape: 'round', label: 'Ask · Ash' },
-  hornbeam: { height: 12, crown: 0.66, pace: 25, shape: 'round', label: 'Avnbøg · Hornbeam' },
-  robinia: { height: 15, crown: 0.6, pace: 15, shape: 'round', label: 'Robinie · Robinia' },
-  walnut: { height: 15, crown: 0.8, pace: 25, shape: 'broad', label: 'Valnød · Walnut' },
-  willow: { height: 12, crown: 0.9, pace: 10, shape: 'broad', label: 'Pil · Willow' },
-  ginkgo: { height: 14, crown: 0.45, pace: 30, shape: 'slender', label: 'Ginkgo · Ginkgo' },
-  poplar: { height: 25, crown: 0.28, pace: 12, shape: 'column', label: 'Poppel · Poplar' },
-  birch: { height: 15, crown: 0.45, pace: 12, shape: 'slender', label: 'Birk · Birch' },
-  fruit: { height: 6, crown: 0.95, pace: 12, shape: 'small', label: 'Frugttræ · Fruit tree' },
-  cherry: { height: 7, crown: 0.95, pace: 12, shape: 'small', label: 'Kirsebær · Cherry' },
-  rowan: { height: 8, crown: 0.75, pace: 12, shape: 'small', label: 'Røn · Rowan' },
-  pine: { height: 14, crown: 0.5, pace: 22, shape: 'cone', label: 'Fyr · Pine' },
-  spruce: { height: 16, crown: 0.42, pace: 20, shape: 'cone', label: 'Gran · Spruce' },
-  thuja: { height: 8, crown: 0.34, pace: 18, shape: 'narrow-cone', label: 'Thuja · Thuja' },
-  yew: { height: 7, crown: 0.6, pace: 40, shape: 'narrow-cone', label: 'Taks · Yew' },
+  linden: { height: 18, crown: 0.62, pace: 22, trunk: 0.03, shape: 'round', label: 'Lind · Linden' },
+  maple: { height: 15, crown: 0.7, pace: 18, trunk: 0.032, shape: 'round', label: 'Løn · Maple' },
+  chestnut: { height: 18, crown: 0.78, pace: 22, trunk: 0.036, shape: 'broad', label: 'Hestekastanje · Horse chestnut' },
+  oak: { height: 18, crown: 0.8, pace: 35, trunk: 0.042, shape: 'broad', label: 'Eg · Oak' },
+  plane: { height: 22, crown: 0.75, pace: 25, trunk: 0.03, shape: 'broad', label: 'Platan · Plane' },
+  beech: { height: 20, crown: 0.75, pace: 35, trunk: 0.03, shape: 'broad', label: 'Bøg · Beech' },
+  elm: { height: 18, crown: 0.72, pace: 22, trunk: 0.03, shape: 'round', label: 'Elm · Elm' },
+  ash: { height: 20, crown: 0.62, pace: 20, trunk: 0.028, shape: 'round', label: 'Ask · Ash' },
+  hornbeam: { height: 12, crown: 0.66, pace: 25, trunk: 0.03, shape: 'round', label: 'Avnbøg · Hornbeam' },
+  robinia: { height: 15, crown: 0.6, pace: 15, trunk: 0.03, shape: 'round', label: 'Robinie · Robinia' },
+  walnut: { height: 15, crown: 0.8, pace: 25, trunk: 0.035, shape: 'broad', label: 'Valnød · Walnut' },
+  willow: { height: 12, crown: 0.9, pace: 10, trunk: 0.04, shape: 'broad', label: 'Pil · Willow' },
+  ginkgo: { height: 14, crown: 0.45, pace: 30, trunk: 0.026, shape: 'slender', label: 'Ginkgo · Ginkgo' },
+  poplar: { height: 25, crown: 0.28, pace: 12, trunk: 0.022, shape: 'column', label: 'Poppel · Poplar' },
+  birch: { height: 15, crown: 0.45, pace: 12, trunk: 0.02, shape: 'slender', label: 'Birk · Birch' },
+  fruit: { height: 6, crown: 0.95, pace: 12, trunk: 0.05, shape: 'small', label: 'Frugttræ · Fruit tree' },
+  cherry: { height: 7, crown: 0.95, pace: 12, trunk: 0.045, shape: 'small', label: 'Kirsebær · Cherry' },
+  rowan: { height: 8, crown: 0.75, pace: 12, trunk: 0.035, shape: 'small', label: 'Røn · Rowan' },
+  pine: { height: 14, crown: 0.5, pace: 22, trunk: 0.025, shape: 'cone', label: 'Fyr · Pine' },
+  spruce: { height: 16, crown: 0.42, pace: 20, trunk: 0.022, low: true, shape: 'cone', label: 'Gran · Spruce' },
+  thuja: { height: 8, crown: 0.34, pace: 18, trunk: 0.03, low: true, shape: 'narrow-cone', label: 'Thuja · Thuja' },
+  yew: { height: 7, crown: 0.6, pace: 40, trunk: 0.05, low: true, shape: 'narrow-cone', label: 'Taks · Yew' },
 };
 
 /** What the trees the register leaves unnamed most likely are, by where they stand (its own counts round here). */
@@ -43,6 +47,19 @@ const LIKELY = {
   cemetery: ['linden', 'linden', 'linden', 'maple', 'chestnut', 'elm', 'ash', 'beech', 'yew', 'thuja'],
 };
 export const guessSpecies = (where, r) => { const list = LIKELY[where] ?? LIKELY.park; return list[Math.floor(r() * list.length)]; };
+
+/**
+ * How solid a tree is (core/solid.js: units from its centre the walker's own radius is added to): the trunk as thick as
+ * it is drawn (trunk × height, a little more for the bark and the spreading foot), never thinner than a sapling's; a
+ * tree whose crown reaches the ground (spruce, thuja, yew) keeps him out of its lowest branches.
+ */
+export function treeSolid(species, size) {
+  const S = SPECIES[species] ?? SPECIES.linden;
+  const height = S.height * size * SCALE;
+  const trunk = S.trunk * height * 1.25;
+  const skirt = S.low ? (S.crown * height) / 2 * 0.55 : 0;
+  return Math.max(0.08, trunk, skirt);
+}
 
 /** Now (the register's planting years count from it). */
 const THIS_YEAR = 2026;

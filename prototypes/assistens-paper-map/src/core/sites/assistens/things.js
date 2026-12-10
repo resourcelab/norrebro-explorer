@@ -6,6 +6,7 @@ import { ASSISTENS as OSM } from '../../../data/sites/assistens.js';
 import { toUnits } from '../../geo.js';
 import { segmentDistance, splitRuns } from '../../map/math.js';
 import { SOLID } from '../../solid.js';
+import { treeSolid } from '../../trees.js';
 import { rng } from '../../random.js';
 import { placedShape, shapeNear } from '../../map/shapes.js';
 import { benchRun } from '../../plan/benches.js';
@@ -39,8 +40,8 @@ export function describeAssistens(plan, rnd, add) {
     for (const [a, b] of splitRuns(h, { maxLen: HEDGE_RUN })) add('wall', { wall: 'hedge', a, b, x: (a[0] + b[0]) / 2, z: (a[1] + b[1]) / 2 });
   }
   for (const t of plan.trees) {
-    if (posts.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < (SOLID.gatePost + SOLID.tree) * 0.9)) continue; // not in a gateway
-    add('tree', { x: t.x, z: t.z, species: t.kind, size: t.size, named: t.named, seed: Math.floor(rnd() * 1e6), solid: SOLID.tree, area: 'cemetery' });
+    if (posts.some(([x, z]) => Math.hypot(x - t.x, z - t.z) < (SOLID.gatePost + treeSolid(t.kind, t.size)) * 0.9)) continue; // not in a gateway
+    add('tree', { x: t.x, z: t.z, species: t.kind, size: t.size, named: t.named, seed: Math.floor(rnd() * 1e6), solid: treeSolid(t.kind, t.size), area: 'cemetery' });
   }
   for (const p of plan.plots) {
     const size = 1 + (p.variant % 7) * 0.045;
@@ -49,8 +50,8 @@ export function describeAssistens(plan, rnd, add) {
   plan.notable.forEach((n, index) => add('notable-grave', { x: n.x, z: n.z, name: n.name, index, tall: TALL_GRAVES.test(n.name), solid: SOLID.notable }));
   for (const [x, z, kind] of plan.benches) {
     if (pathDistance(x, z) <= 0.1) continue; // not on the widened paths
-    const crowded = (list, r) => list.some((q) => Math.hypot(q.x - x, q.z - z) < r);
-    if (crowded(plan.trees, (SOLID.tree + SOLID.bench) * 0.85) || crowded(plan.plots, (SOLID.grave + SOLID.bench) * 0.85)) continue; // never on a trunk or a grave
+    const crowded = (list, r) => list.some((q) => Math.hypot(q.x - x, q.z - z) < r(q));
+    if (crowded(plan.trees, (q) => (treeSolid(q.kind, q.size) + SOLID.bench) * 0.85) || crowded(plan.plots, () => (SOLID.grave + SOLID.bench) * 0.85)) continue; // never on a trunk or a grave
     if (kind === 'picnic') add('picnic-table', { x, z, yaw: pathYaw(x, z), solid: SOLID.picnic });
     else { const facing = pathFacing(x, z); add('bench', { x, z, yaw: pathYaw(x, z), facing, solid: SOLID.bench, run: benchRun(x, z, facing) }); }
   }
@@ -66,7 +67,7 @@ export function describeAssistens(plan, rnd, add) {
       const [ux, uz] = d > 0.01 ? [(x - b.x) / d, (z - b.z) / d] : [1, 0];
       [x, z] = [b.x + ux * (b.r + SOLID.bin) * 0.95, b.z + uz * (b.r + SOLID.bin) * 0.95];
     }
-    if (plan.trees.some((q) => Math.hypot(q.x - x, q.z - z) < (SOLID.tree + SOLID.bin) * 0.85)) continue;
+    if (plan.trees.some((q) => Math.hypot(q.x - x, q.z - z) < (treeSolid(q.kind, q.size) + SOLID.bin) * 0.85)) continue;
     if (placedBins.some((q) => Math.hypot(q.x - x, q.z - z) < SOLID.bin * 2)) continue; // the same bin twice
     if (placedBenches.some((q) => Math.hypot(q.x - x, q.z - z) < (q.r + SOLID.bin) * 0.85)) continue;
     placedBins.push({ x, z });
