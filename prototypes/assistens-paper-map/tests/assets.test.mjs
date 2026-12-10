@@ -83,3 +83,28 @@ test('assets are plain data: no three.js, no engine, no style', () => {
     for (const [, from] of src.matchAll(/from '([^']+)'/g)) assert.match(from, /^\.\/[a-z-]+\.js$/, `${file} imports only other assets (${from})`);
   }
 });
+
+test('every tree form has a crown, a trunk, levels of branches, leaves, twigs, wind and bark the grower can use', async () => {
+  const { TREE_FORMS } = await import('../src/assets/tree-forms.js');
+  for (const [kind, F] of Object.entries(TREE_FORMS)) {
+    assert.ok(SPECIES[kind], `${kind} is a species`);
+    assert.ok(F.crown.base > 0 && F.crown.base < 1 && F.crown.width > 0, `${kind}: crown`);
+    assert.ok(F.trunk.radius > 0 && F.trunk.leader > F.crown.base, `${kind}: the stem reaches the crown`);
+    assert.ok(F.levels.length >= 2 && F.levels.every((L) => L.count[0] <= L.count[1] && L.from < L.to), `${kind}: levels`);
+    assert.ok(F.leaves.size > 0 && F.leaves.per > 0 && F.twigs && F.wind, `${kind}: leaves, twigs, wind`);
+    assert.ok(isColour(F.bark.colour), `${kind}: bark`);
+  }
+});
+
+test('a tree planted longer ago stands taller, and the register\'s planting year reaches the game', async () => {
+  const { treeSize } = await import('../src/core/trees.js');
+  const r = () => 0.5;
+  const sizes = [2024, 2016, 2001, 1980, 1950].map((y) => treeSize('linden', null, y, r));
+  for (let i = 1; i < sizes.length; i++) assert.ok(sizes[i] > sizes[i - 1], `older is taller: ${sizes}`);
+  assert.ok(sizes[2] > 0.55 && sizes[2] < 0.8, `a 25-year-old linden is about two thirds grown (${sizes[2]})`);
+  assert.ok(treeSize('poplar', null, 2001, r) > treeSize('oak', null, 2001, r), 'a poplar grows faster than an oak');
+  const { readdirSync: ls } = await import('node:fs');
+  const dir = new URL('../world/tiles/', import.meta.url);
+  const planted = ls(dir).flatMap((f) => JSON.parse(readFileSync(new URL(f, dir), 'utf8')).trees).filter((t) => t[5]).length;
+  assert.ok(planted > 1000, `tiles carry planting years (${planted} trees)`);
+});

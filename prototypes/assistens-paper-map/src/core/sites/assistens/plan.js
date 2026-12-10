@@ -51,16 +51,16 @@ export function planTrees(keep, rnd) {
   const grown = OUTLINE.map(([px, pz]) => [cx + (px - cx) * 1.04, cz + (pz - cz) * 1.04]);
   const kkSpots = KK.trees.map(([x, z]) => toUnits([x, z]));
   const fromOsm = OSM.trees.filter((m) => { const [x, z] = toUnits(m); return !kkSpots.some(([kx, kz]) => Math.hypot(kx - x, kz - z) < 0.6); });
-  const all = [...KK.trees.map(([x, z, species, crown, guessed]) => ({ at: [x, z], species, crown, guessed })), ...fromOsm.map((at) => ({ at, species: null, crown: null, guessed: false }))];
+  const all = [...KK.trees.map(([x, z, species, crown, guessed, planted]) => ({ at: [x, z], species, crown, guessed, planted })), ...fromOsm.map((at) => ({ at, species: null, crown: null, guessed: false, planted: null }))];
   const poplarAvenue = AVENUES[1].pts;
 
-  for (const { at, species, crown, guessed } of all) {
+  for (const { at, species, crown, guessed, planted } of all) {
     const [x, z] = toVerge(...toUnits(at), 0.35);
     if (!insideCemetery(x, z) && !inPolygon(x, z, grown)) continue;
     if (tooClose(x, z, TREE_GAP) || pathDistance(x, z) < 0.2 || !keep.clear(x, z, 0.35)) continue;
     // Poppelalléen is poplars (the register agrees where it names them)
     const kind = species ?? (polylineDistance(x, z, poplarAvenue) < 2.2 ? 'poplar' : guessSpecies('cemetery', rnd));
-    trees.push({ x, z, kind, size: treeSize(kind, crown, null, rnd), named: Boolean(species) && !guessed });
+    trees.push({ x, z, kind, size: treeSize(kind, crown, planted, rnd), named: Boolean(species) && !guessed });
   }
   for (const t of trees) keep.add(t.x, t.z, 0.3); // graves may stand under the crowns, not on the trunk
   return trees;

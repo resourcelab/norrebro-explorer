@@ -157,10 +157,11 @@ if (kk) {
   const nearIn = (m, x, z, r, cell = 10) => { for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) for (const p of m.get(`${Math.floor(x / cell) + a},${Math.floor(z / cell) + b}`) ?? []) if (Math.hypot(p[0] - x, p[1] - z) < r) return true; return false; };
   const kkTrees = grid(kk.trees);
   for (const [k, [x, z]] of all.trees) if (nearIn(kkTrees, x, z, 3)) all.trees.delete(k);
-  // [x, z, species, crown, guessed]: guessed = 1 when the species is the nearest named neighbour's (tools/import-kk.mjs)
-  for (const [x, z, species, crown, , guess] of kk.trees) {
+  // [x, z, species, crown, guessed, planted]: guessed = 1 when the species is the nearest named neighbour's
+  // (tools/import-kk.mjs); planted: the year, where the register has it
+  for (const [x, z, species, crown, planted, guess] of kk.trees) {
     const sp = species ?? guess ?? null;
-    all.trees.set(`kk${x},${z}`, sp || crown ? [half(x), half(z), sp, crown, species ? 0 : 1] : [half(x), half(z)]);
+    all.trees.set(`kk${x},${z}`, sp || crown || planted ? [half(x), half(z), sp, crown, species ? 0 : 1, planted ?? null] : [half(x), half(z)]);
   }
   // street furniture: the register's kind replaces OpenStreetMap's of the same kind nearby
   const reg = { bench: [], picnic: [], bin: [], bikes: [], play: [] };
@@ -193,13 +194,13 @@ if (kk) {
   };
   const r = (v) => Math.round(v * 10) / 10;
   const site = {
-    trees: kk.trees.filter(([x, z]) => inside(x, z)).map(([x, z, species, crown, , guess]) => [r(x), r(z), species ?? guess ?? null, crown ?? null, species ? 0 : 1]),
+    trees: kk.trees.filter(([x, z]) => inside(x, z)).map(([x, z, species, crown, planted, guess]) => [r(x), r(z), species ?? guess ?? null, crown ?? null, species ? 0 : 1, planted ?? null]),
     benches: kk.benches.filter(([x, z]) => inside(x, z)).map(([x, z, kind]) => [r(x), r(z), kind]),
     bins: kk.bins.filter(([x, z]) => inside(x, z)).map(([x, z]) => [r(x), r(z)]),
     hedges: kk.hedges.filter((h) => h.pts.some(([x, z]) => inside(x, z))).map((h) => [h.h, h.pts.map(([x, z]) => [r(x), r(z)])]),
   };
   const js = `// Assistens Kirkegård from Copenhagen Municipality's street register (Københavns Kommune, KBH Kort, wfs-kbhkort.kk.dk):
-// the real trees ([x, z, species, crown m, guessed]: guessed 1 = the nearest named neighbour's species), benches and
+// the real trees ([x, z, species, crown m, guessed, planted]: guessed 1 = the nearest named neighbour's species), benches and
 // tables, and the clipped hedges round the grave plots
 // ([height m, pts]). The world frame, metres, like assistens.js. Written by scripts/pack-world.mjs from
 // data/world/kk.json (tools/import-kk.mjs): don't edit by hand.

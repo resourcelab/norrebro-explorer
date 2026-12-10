@@ -9,12 +9,14 @@ import { createPopup, printOnce } from '../styles/papercraft/world/popup.js';
 import { createMakers } from '../styles/papercraft/world/build.js';
 import { createCamera } from '../styles/papercraft/world/camera.js';
 import { createTreePrints } from '../styles/papercraft/pieces/trees.js';
+import { buildTree3d } from '../styles/papercraft/pieces/tree3d.js';
+import { SPECIES, treeSize } from '../core/trees.js';
 import { createCarTemplates } from '../styles/papercraft/pieces/cars.js';
 import { createWalker } from '../styles/papercraft/pieces/walker.js';
 import { cyclist } from '../styles/papercraft/pieces/street.js';
 import { createBikes3d } from '../styles/papercraft/pieces/bikes3d.js';
 import { attachRide } from './ride.js';
-import { WALK, ZOOM_ORDER } from '../config.js';
+import { WALK, ZOOM_ORDER, SCALE } from '../config.js';
 
 const LABEL_FONT = 'Georgia, serif';
 const CAR_TURN = 0.35; // radians: parked cars stand a little turned, so their side and top both show
@@ -25,7 +27,7 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   // one piece alone: a close look, nearer and lower than the game's street zoom (further back for a building)
   const single = spots.length === 1;
   const big = (first.e.gap ?? 0) >= 3;
-  if (single) LENS.close = { dist: big ? 16 : first.e.group === 'trees' ? 11 : 6, pitch: big ? 32 : 24, pitchMin: 8, pitchMax: 60, haze: [60, 160], blur: { focusBand: 1.5, ramp: 1, maxBlur: 1.5 } };
+  if (single) LENS.close = { dist: big ? 16 : (first.e.group === 'trees' || first.e.group === 'tree-lab') ? 11 : 6, pitch: big ? 32 : 24, pitchMin: 8, pitchMax: 60, haze: [60, 160], blur: { focusBand: 1.5, ramp: 1, maxBlur: 1.5 } };
   const zoom0 = single ? 'close' : whole ? 'neighbourhood' : 'street';
   const start = [first.x - 0.9 - (first.e.gap ?? 0) / 2, first.z + 1.3]; // the walker: just in front of the first piece
 
@@ -116,6 +118,14 @@ function makeContext(H) {
     tree(species, x, z) { // world/trees.js instances these same crosses
       const v = treeVariant(species, 0);
       return popup(v.pts, null, { x, z, materials: v.mat, cross: true, scale: scaleOf('tree') });
+    },
+    tree3d(species, season, seed, x, z, planted = null) { // the new 3D tree (pieces/tree3d.js): grown, or at its age
+      const size = planted ? treeSize(species, null, planted, Math.random) : 1;
+      const tree = buildTree3d({ species, seed, season, height: SPECIES[species].height * size * SCALE });
+      tree.position.set(x, 0, z);
+      tree.rotation.y = seed;
+      H.scene.add(tree);
+      return null;
     },
     car(shape, ci, x, z) { // as world/cars.js places its templates
       const car = cars.get(cars.looks.findIndex((l) => l.shape === shape && l.ci === ci)).clone();

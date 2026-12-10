@@ -14,7 +14,7 @@ import { showBench } from './bench3d.js';
 import { showPrints } from './prints.js';
 
 const params = new URLSearchParams(location.search);
-const only = params.get('only');
+const only = params.get('only') ?? window.__WORKBENCH_ONLY ?? null; // dist/tree-lab.html opens on the tree lab
 const prints = params.has('prints');
 const view = layout(only);
 

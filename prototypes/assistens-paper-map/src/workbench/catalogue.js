@@ -5,7 +5,7 @@
  *
  * Each entry: { group, name, src, make(ctx, x, z) -> hinge | hinge[] | null, print?() -> [pts, paint] }; print, for a
  * piece drawn as one card, gives its artwork for the flat print sheet (?prints). ctx = { H, popup, piece(thing), tree,
- * car, cyclist, bike }: piece(thing) runs the game's own maker (world/build.js) for a made-up thing at (x, z).
+ * tree3d, car, cyclist, bike }: piece(thing) runs the game's own maker (world/build.js) for a made-up thing at (x, z).
  */
 import { SPECIES } from '../core/trees.js';
 import { placedShape } from '../core/map/shapes.js';
@@ -24,6 +24,7 @@ const P = 'src/styles/papercraft/pieces/';
 const footprint = (x, z, w, d) => [[x - w / 2, z], [x + w / 2, z], [x + w / 2, z - d], [x - w / 2, z - d]];
 
 export const GROUPS = [
+  { id: 'tree-lab', title: 'Tree lab: the new 3D linden through the year, beside today\'s paper one' },
   { id: 'people', title: 'Who you walk as' },
   { id: 'walker', title: 'The cyclists' },
   { id: 'bikes', title: 'Bikes to ride: walk up to one and press E' },
@@ -47,6 +48,11 @@ export const CATALOGUE = [
   { group: 'bikes', name: 'bicycle', src: `${P}bikes3d.js (MODELS.bike) + workbench/ride.js`, gap: 1.6, make: (c, x, z) => c.bike('bike', x, z) },
   { group: 'bikes', name: 'Christiania bike', src: `${P}bikes3d.js (MODELS.christiania) + workbench/ride.js`, gap: 2.4, make: (c, x, z) => c.bike('christiania', x, z) },
 
+  ...['autumn', 'summer', 'spring', 'winter'].map((season) => ({ group: 'tree-lab', name: `linden 3D · ${season}`, src: `${P}tree3d.js + src/assets/tree-forms.js`, gap: 2.6, make: (c, x, z) => c.tree3d('linden', season, 3, x, z) })),
+  ...[2016, 2001, 1980].map((planted, i) => ({ group: 'tree-lab', name: `linden 3D · planted ${planted}`, src: 'core/trees.js (treeSize: its age)', gap: 2.2 + i * 0.6, make: (c, x, z) => c.tree3d('linden', 'autumn', 20 + i, x, z, planted) })),
+  { group: 'tree-lab', name: 'linden 3D · another seed', src: `${P}tree3d.js`, gap: 2.6, make: (c, x, z) => c.tree3d('linden', 'autumn', 11, x, z) },
+  { group: 'tree-lab', name: 'linden (paper, today)', src: `${P}trees.js`, gap: 1.6, make: (c, x, z) => c.tree('linden', x, z) },
+  { group: 'tree-lab', name: 'lamp (5.5 m)', src: `${P}props.js`, make: (c, x, z) => c.piece({ kind: 'lamp', x, z }) },
   ...Object.keys(SPECIES).map((s) => ({ group: 'trees', name: s, src: `${P}trees.js (LOOK, SHAPE) + core/trees.js`, gap: 1.6, make: (c, x, z) => c.tree(s, x, z) })),
 
   { group: 'street', name: 'Copenhagen bench (Københavnerbænk)', src: `${P}bench3d.js`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'bench', x, z, yaw: 0, facing: 0.35 }) },

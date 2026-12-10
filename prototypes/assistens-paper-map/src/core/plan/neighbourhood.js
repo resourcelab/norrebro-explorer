@@ -46,13 +46,13 @@ const TREE_GAP = 0.75; // units (3.75 m): never two trunks closer than this
 const CROWN_SHARE = 0.62; // of the two crowns' radii added: closer than this, one crown would swallow the other
 export function planStreetTrees(t) {
   const found = [];
-  for (const [mx, mz, species, crown, guessed] of t.tile.trees) {
+  for (const [mx, mz, species, crown, guessed, planted] of t.tile.trees) {
     const spot = toPavement(t, mx, mz, 0.35);
     if (!spot) continue;
     const [x, z] = spot;
     const where = t.tile.areas.some((a) => (a.kind === 'park' || a.kind === 'grass') && inBox(a.box, x, z) && inPolygon(x, z, a.pts)) ? 'park' : 'street';
     const kind = species ?? guessSpecies(where, t.rnd);
-    const size = treeSize(kind, crown, null, t.rnd);
+    const size = treeSize(kind, crown, planted, t.rnd);
     found.push({ x, z, kind, size, named: Boolean(species) && !guessed, r: crownRadius(kind, size) });
   }
   // biggest first (ties: as listed), so the old chestnut stays and the sapling under it goes
