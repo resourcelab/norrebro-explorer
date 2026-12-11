@@ -2,6 +2,10 @@
  * Ground layer: a site (core/sites/), from its plain ground layers. Each area a torn sheet (a lawn gets watercolour
  * washes, and inside it plot beds under every grave and fallen leaves under the trees, when the site's plan has them);
  * then the gravel and asphalt paths with grit. Works for any site: nothing here knows it is Assistens.
+ *
+ * Printed for a square of the world (ground-detail.js, k.rect), only what reaches the square is drawn: the graves, trees
+ * and path stretches round it. Each tree's leaves and each stretch's grit come from their own seeded stream, so a
+ * square draws exactly what the next square (and the whole sheet) draws where they meet.
  * See world/ground.js for the drawing context `k`.
  */
 import * as P2 from '../../../engine/print.js';
@@ -26,6 +30,11 @@ const LAWN_DRIFT_MARKS = 26000;
 const AREA_FILL = { cemetery: C.lawn, park: C.lawn, forecourt: '#ddd2b8' };
 const LAWNS = new Set(['cemetery', 'park']);
 
+/** Whether a point (with a margin, units) reaches the square being printed: always, for the whole sheet. */
+const reaches = (k, x, z, m) => !k.rect || (x > k.rect.x0 - m && x < k.rect.x1 + m && z > k.rect.z0 - m && z < k.rect.z1 + m);
+/** A seeded stream of its own for something at (x, z). */
+const streamAt = (x, z, salt = 0) => P2.rng((Math.round(x * 97) * 73856093) ^ (Math.round(z * 97) * 19349663) ^ (salt * 83492791));
+
 /** @param site a site from game.map.sites (its ground layers); @param plan its plan (plots and trees, if it has them) */
 export function printSiteGround(k, site, plan = {}) {
   const { areas, paths } = site.ground;
@@ -41,8 +50,8 @@ export function printSiteGround(k, site, plan = {}) {
     g.closePath();
     g.clip();
     washes([C.wash, C.wash, C.washB, C.washB, LOOK.snow ? '#e4e9ee' : '#a9a77d']);
-    if (plan.plots) printPlotBeds(k, plan.plots);
-    if (plan.trees) printLeaves(k, plan.trees, leaf);
+    if (plan.plots) printPlotBeds(k, plan.plots.filter((p) => reaches(k, p.x, p.z + 0.55, 1.6)));
+    if (plan.trees) printLeaves(k, plan.trees.filter((t) => reaches(k, t.x, t.z, 3.6)), leaf);
     g.restore();
   }
 
@@ -53,8 +62,8 @@ export function printSiteGround(k, site, plan = {}) {
 }
 
 /** leaf(px, py, size): a leaf, petal or snow hollow of the season (a tilted ellipse) at canvas pixels. */
-function leafStamp({ g, rnd }) {
-  return (x, y, s) => {
+function leafStamp({ g, rnd: own }) {
+  return (x, y, s, rnd = own) => {
     g.fillStyle = P2.rgba(LEAF_COLOURS[Math.floor(rnd() * LEAF_COLOURS.length)], 0.85);
     g.beginPath();
     g.ellipse(x, y, s, s * 0.5, rnd() * Math.PI, 0, 2 * Math.PI);
@@ -88,10 +97,11 @@ function printPlotBeds({ g, ppu, X, Z }, plots) {
 function printLeaves({ g, ppu, X, Z, rnd, drifts }, trees, leaf) {
   for (const t of trees) {
     if (t.kind === 'yew') continue; // evergreen
+    const r = streamAt(t.x, t.z);
     for (let n = 0; n < LEAVES_PER_TREE; n++) {
-      const a = rnd() * 2 * Math.PI;
-      const d = Math.pow(rnd(), 0.7) * 3.4;
-      leaf(X(t.x + Math.cos(a) * d), Z(t.z + Math.sin(a) * d * 0.8), (0.1 + rnd() * 0.08) * ppu);
+      const a = r() * 2 * Math.PI;
+      const d = Math.pow(r(), 0.7) * 3.4;
+      leaf(X(t.x + Math.cos(a) * d), Z(t.z + Math.sin(a) * d * 0.8), (0.1 + r() * 0.08) * ppu, r);
     }
   }
   drifts((x, y) => {
@@ -115,7 +125,7 @@ function printLeaves({ g, ppu, X, Z, rnd, drifts }, trees, leaf) {
 
 /** Paths: a darker verge, the torn gravel or asphalt strip, a worn pale centre, then grit and a few leaves. */
 function printPaths(k, PATHS, leaf) {
-  const { g, ppu, X, Z, rnd, torn, bandOf, line } = k;
+  const { g, ppu, X, Z, torn, bandOf, line } = k;
   for (const p of PATHS) torn(bandOf(p.pts, p.half + 0.12), P2.rgba(P2.shade(C.lawn, -0.12), 0.5), 'rgba(0,0,0,0)');
   for (const p of PATHS) torn(bandOf(p.pts, p.half), p.surface === 'asphalt' ? C.asphalt : C.path);
   for (const p of PATHS) line(p.pts, p.half * 0.7, P2.rgba('#fbf3df', 0.35));
@@ -124,14 +134,17 @@ function printPaths(k, PATHS, leaf) {
       const a = p.pts[i];
       const b = p.pts[i + 1];
       const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      // a stretch that cannot reach the square is skipped; its grit is its own stream, so skipping changes nothing else
+      if (!reaches(k, (a[0] + b[0]) / 2, (a[1] + b[1]) / 2, L / 2 + p.half + 0.5)) continue;
+      const r = streamAt(a[0], a[1], i + 1);
       for (let n = 0; n < L * 9; n++) {
-        const [x, z] = besideSegment(a, b, rnd(), (rnd() - 0.5) * 2 * p.half * 0.9);
-        if (rnd() < (LEAVES_PER_TREE ? 0.12 : 0)) {
-          leaf(X(x), Z(z), (0.09 + rnd() * 0.05) * ppu);
+        const [x, z] = besideSegment(a, b, r(), (r() - 0.5) * 2 * p.half * 0.9);
+        if (r() < (LEAVES_PER_TREE ? 0.12 : 0)) {
+          leaf(X(x), Z(z), (0.09 + r() * 0.05) * ppu, r);
         } else {
-          g.fillStyle = rnd() < 0.6 ? P2.rgba(P2.shade(C.path, -0.3), 0.5) : P2.rgba('#fff6e2', 0.7);
+          g.fillStyle = r() < 0.6 ? P2.rgba(P2.shade(C.path, -0.3), 0.5) : P2.rgba('#fff6e2', 0.7);
           g.beginPath();
-          g.arc(X(x), Z(z), (0.04 + rnd() * 0.05) * ppu, 0, 2 * Math.PI);
+          g.arc(X(x), Z(z), (0.04 + r() * 0.05) * ppu, 0, 2 * Math.PI);
           g.fill();
         }
       }

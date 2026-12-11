@@ -624,15 +624,23 @@ const tick = () => { wind.value = performance.now() / 1000; };
  * Sway in the wind, in the vertex shader (the tree's own space, foot at 0, top at 1): the crown leans and comes back,
  * more the higher up (the stem barely moves), each tree on its own phase; leaves flutter on top of that.
  */
-function windy(material, { sway, flutter, speed }, phase, leaves, key) {
+function windy(material, { sway, flutter, speed }, phase, leaves, key, fade = false) {
   const before = material.onBeforeCompile;
   material.onBeforeCompile = (shader, r) => {
     before?.call(material, shader, r);
     shader.uniforms.uWind = wind;
     shader.uniforms.uPhase = { value: phase };
+    if (fade) { // the game's trees fade in and out (and one detail into another) by a fine dither, not all at once
+      shader.fragmentShader = shader.fragmentShader.replace('#include <common>', `#include <common>
+varying vec2 vFade;`).replace('void main() {', `void main() {
+  float dth = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
+  if (vFade.y > 0.5) dth = 1.0 - dth; // the one going out keeps the pixels the one coming in leaves
+  if (dth >= vFade.x) discard;`);
+    }
     shader.vertexShader = shader.vertexShader.replace('#include <common>', `#include <common>
 uniform float uWind;
-uniform float uPhase;`).replace('#include <begin_vertex>', `#include <begin_vertex>
+uniform float uPhase;${fade ? '\nattribute vec2 aFade;\nvarying vec2 vFade;' : ''}`).replace('#include <begin_vertex>', `#include <begin_vertex>
+${fade ? 'vFade = aFade;' : ''}
 {
   float ph = uPhase;
 #ifdef USE_INSTANCING
@@ -648,7 +656,7 @@ uniform float uPhase;`).replace('#include <begin_vertex>', `#include <begin_vert
   transformed += vec3(f, 0.6 * f, -f) * ${flutter.toFixed(4)} * gust;` : ''}
 }`);
   };
-  material.customProgramCacheKey = () => key; // one program for every tree: the phase is a uniform
+  material.customProgramCacheKey = () => `${key}${fade ? '-fade' : ''}`; // one program for every tree: the phase is a uniform
   return material;
 }
 
@@ -666,7 +674,7 @@ function leafMaterial(map) {
  * A tree's meshes, one unit tall, for instancing: { bark: { geometry, material, depth }, leaves: same or null }. The
  * game's tree layer (world/trees.js) draws every tree of a template as an instance of it, placed, turned and sized.
  */
-export function treeTemplate({ species = 'linden', seed = 1, season = 'autumn', detail = 'near' } = {}) {
+export function treeTemplate({ species = 'linden', seed = 1, season = 'autumn', detail = 'near', fade = false } = {}) {
   const evergreen = TREE_FORMS[species]?.evergreen;
   const tree = growTree(species, seed, { twigs: (season === 'autumn' || season === 'winter') && !evergreen, detail });
   const look = { ...TREE_LOOK[species], ...(TREE_SEASONS[season]?.[species] ?? {}) };
@@ -674,8 +682,8 @@ export function treeTemplate({ species = 'linden', seed = 1, season = 'autumn', 
   const phase = (seed * 2.399) % TAU;
   const bark = {
     geometry: barkGeometry(tree, look.trunk ?? tree.form.bark.colour),
-    material: windy(new THREE.MeshLambertMaterial({ map: barkTexture(tree.form.bark), vertexColors: true }), W, phase, false, 'tree3d-bark'),
-    depth: windy(new THREE.MeshDepthMaterial(), W, phase, false, 'tree3d-bark-depth'),
+    material: windy(new THREE.MeshLambertMaterial({ map: barkTexture(tree.form.bark), vertexColors: true }), W, phase, false, 'tree3d-bark', fade),
+    depth: windy(new THREE.MeshDepthMaterial(), W, phase, false, 'tree3d-bark-depth', fade),
   };
   const geometry = leafGeometry(tree, look, season);
   let leaves = null;
@@ -683,8 +691,8 @@ export function treeTemplate({ species = 'linden', seed = 1, season = 'autumn', 
     const map = leafTexture(tree.form.leaves.shape);
     leaves = {
       geometry,
-      material: windy(leafMaterial(map), W, phase, true, 'tree3d-leaves'),
-      depth: windy(new THREE.MeshDepthMaterial({ map, alphaTest: 0.42 }), W, phase, true, 'tree3d-leaves-depth'),
+      material: windy(leafMaterial(map), W, phase, true, 'tree3d-leaves', fade),
+      depth: windy(new THREE.MeshDepthMaterial({ map, alphaTest: 0.42 }), W, phase, true, 'tree3d-leaves-depth', fade),
     };
   }
   return { bark, leaves, crown: tree.env.R, tick };

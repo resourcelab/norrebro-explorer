@@ -419,10 +419,13 @@ export function createEngine({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, gr
     // camera window (as the source game frames its player): a STILL zone round the hero where the camera does not move
     // at all (short moves and stops leave the frame dead still: no glide after the keys are let go), a soft zone where
     // it picks up his speed gradually (0 at the still edge, all of it at the hard edge he can never cross), and after
-    // ~0.35-1.1 s of steady walking one way the window slides ahead so he has room in front. The camera chases the
+    // ~0.2-0.7 s of steady walking one way the window slides ahead so he has room in front. The camera chases the
     // window on a critically damped spring (0.28 s) evaluated at the middle of each step, so the path does not depend
     // on the frame rate. Sizes: the source game's, in its units at its distance, scaled with view.dist.
-    const ZN = { stillR: 1.0, stillUp: 0.4, stillDown: 0.6, hardR: 2.2, hardUp: 1.1, hardDown: 1.4, leadAfter: [0.35, 1.1], leadTau: 0.7, leadRate: 1.2, smoothTime: 0.28, lookAhead: 1.0, lookAheadSouth: 2.4 };
+    // ours: more room ahead (most walking toward the lens, where the tilted view shows least), and quick to swing
+    // round when he turns back: the window may slide at twice his speed, so he crosses to the trailing side in a second
+    // or so, not twenty (the kit's 1.2x gained on him at a fifth of his speed)
+    const ZN = { stillR: 1.0, stillUp: 0.4, stillDown: 0.6, hardR: 2.6, hardUp: 2.0, hardDown: 1.4, leadAfter: [0.2, 0.7], leadTau: 0.45, leadRate: 2.0, smoothTime: 0.28, lookAhead: 1.9, lookAheadSouth: 3.1 };
     const zc = new THREE.Vector3(), zPrev = new THREE.Vector3(), zDir = new THREE.Vector2(), goal = new THREE.Vector3(), prevGoal = new THREE.Vector3(), tVel = new THREE.Vector3();
     let walkT = 0, zoneLive = false;
     const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
