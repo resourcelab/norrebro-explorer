@@ -474,3 +474,45 @@ export function createPerson3d(id = 'local') {
   g.userData.real3d = true;
   return g;
 }
+
+/**
+ * A portrait for the menus: the model's head and shoulders, rendered once with the game's renderer into a canvas
+ * (px square), lit like the street, on a transparent background.
+ */
+export function personPortrait(renderer, id, px = 160) {
+  const person = createPerson3d(id);
+  person.userData.rest?.();
+  const c = { ...(LOOKS[id] ?? LOOKS.local) };
+  const F = FIGURES[c.figure ?? 'adult'];
+  const y = F.head.y * (c.figure ? 1 : characterById(id).size);
+  const scene = new THREE.Scene();
+  scene.add(person);
+  scene.add(new THREE.HemisphereLight('#fff6e6', '#b9a382', 1.6));
+  const key = new THREE.DirectionalLight('#fff1dc', 1.8);
+  key.position.set(1.5, 3, 2.5);
+  scene.add(key);
+  const camera = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
+  camera.position.set(0.3, y + 0.04, 1.65);
+  camera.lookAt(0, y - 0.14, 0);
+  const target = new THREE.WebGLRenderTarget(px, px, { samples: 4 });
+  target.texture.colorSpace = THREE.SRGBColorSpace;
+  const before = { target: renderer.getRenderTarget(), alpha: renderer.getClearAlpha(), color: renderer.getClearColor(new THREE.Color()), shadows: renderer.shadowMap.enabled };
+  renderer.setRenderTarget(target);
+  renderer.setClearColor(0x000000, 0);
+  renderer.shadowMap.enabled = false;
+  renderer.clear();
+  renderer.render(scene, camera);
+  const pixels = new Uint8Array(px * px * 4);
+  renderer.readRenderTargetPixels(target, 0, 0, px, px, pixels);
+  renderer.setRenderTarget(before.target);
+  renderer.setClearColor(before.color, before.alpha);
+  renderer.shadowMap.enabled = before.shadows;
+  target.dispose();
+  person.traverse((o) => o.geometry?.dispose());
+  const canvas = document.createElement('canvas');
+  canvas.width = canvas.height = px;
+  const image = new ImageData(px, px);
+  for (let row = 0; row < px; row++) image.data.set(pixels.subarray((px - 1 - row) * px * 4, (px - row) * px * 4), row * px * 4); // flipped: GL rows run up
+  canvas.getContext('2d').putImageData(image, 0, 0);
+  return canvas;
+}

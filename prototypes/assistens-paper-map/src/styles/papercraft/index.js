@@ -26,6 +26,8 @@ import { createCamera } from './world/camera.js';
 import { startLife } from './world/life.js';
 import * as P2 from '../../engine/print.js';
 import { createWalker, portrait } from './pieces/walker.js';
+import { personPortrait } from './pieces/person3d.js';
+import { LOOKS } from '../../assets/people.js';
 import { cyclist } from './pieces/street.js';
 
 const RIDER_LOOKS = 5;
@@ -89,6 +91,7 @@ export function createPapercraftStyle(game) {
     setCharacter: (id) => setCharacter(id),
     /** A character's paper portrait for the menus (a canvas), drawn like the walker: ui/round/characters.js. */
     portrait(id) {
+      if (LOOKS[id]?.figure) return personPortrait(H.renderer, id); // the 3D kid: rendered from the model
       const [pts, paint] = portrait(id);
       return P2.printCard(pts, { paint, pxPerUnit: 70, maxPx: 160 }).canvas;
     },

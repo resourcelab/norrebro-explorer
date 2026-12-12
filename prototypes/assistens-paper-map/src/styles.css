@@ -164,7 +164,7 @@ body.intro-open .grave-label, body.intro-open .place-label, body.intro-open .str
 body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hint, body.intro-open .route-chip { opacity: 0 !important; pointer-events: none; }
 
 /* who you walk as (characters.js): paper portraits in a row */
-.round-characters .row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
+.round-characters .row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
 .round-card .round-characters button { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 2px 7px; }
 .round-characters .face { display: block; width: 100%; max-width: 64px; height: auto; font-size: 34px; line-height: 1.2; }
 .round-characters .name { font-size: 12px; }

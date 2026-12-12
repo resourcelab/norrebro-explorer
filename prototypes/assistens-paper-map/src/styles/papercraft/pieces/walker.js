@@ -16,6 +16,7 @@ import * as P2 from '../../../engine/print.js';
 import { makeCard } from '../../../engine/cards.js';
 import { characterById } from '../../../data/characters.js';
 import { LOOKS } from '../../../assets/people.js';
+import { createPerson3d } from './person3d.js';
 
 const D = P2.draw2;
 const PROFILE = -Math.PI / 2; // a profile card: its +x points forward (+z)
@@ -28,6 +29,7 @@ export { LOOKS }; // how each character is dressed: src/assets/people.js
  */
 export function createWalker(H, id = 'local') {
   const who = characterById(id);
+  if (LOOKS[who.id]?.figure) return createPerson3d(who.id); // drawn on its own body: the real 3D model (the kid)
   const c = { shoes: '#1e1a18', ...LOOKS[who.id] ?? LOOKS.local };
   c.coatSide = P2.shade(c.coat, -0.1);
   const g = new H.THREE.Group();
