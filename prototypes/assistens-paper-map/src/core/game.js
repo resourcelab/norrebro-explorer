@@ -105,7 +105,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
   const nearby = createNearby(NEARBY);
   const traffic = createTraffic(wayfinding.planCycleRoutes(), rng(5));
   const places = createPlaces(notable, landmarks.named, store.index);
-  const state = { hero: mover.state, riders: traffic.riders, zoom: START_ZOOM, view: { yaw: 0 }, place: null, playPlace: null, canPlay: null, activity: null, riding: null, street: null, time: 0, round: null, others: [] };
+  const state = { hero: mover.state, riders: traffic.riders, zoom: START_ZOOM, view: { yaw: 0 }, place: null, playPlace: null, canPlay: null, activity: null, riding: null, street: null, time: 0, round: null, route: null, others: [] };
   const taken = new Set(); // parked bikes he rode away on: not put back when their tile loads again
   let leftBikes = 0; // bikes he got off and left, numbered
   const others = createOthers();

@@ -7,7 +7,8 @@
  *                 near/far, places
  *   ../world/     the packed world tiles the game loads as you walk (npm run pack-world)
  *   styles/       how the game looks: one folder per style, each implementing styles/README.md (?style=<name>)
- *   ui/           overlays that work with every style: place label, street sign, minimap and compass, zoom button,
+ *   ui/           overlays that work with every style: place label, street sign, minimap and compass (a button: it opens
+ *                 the big map, to pick a spot and be shown the way there: core/route.js), zoom button,
  *                 the play places to find (a card for each new find, a badge and list of finds), the have-a-go button
  *
  * Flow: the game opens the world in the chosen neighbourhood (?area=) → the chosen style is attached (the first tiles load, the style builds and runs the
@@ -31,6 +32,8 @@ import { attachLangButton } from './ui/lang-button.js';
 import { attachTouchPad } from './ui/touch-pad.js';
 import { attachPlayPlaces } from './ui/play-places.js';
 import { attachHaveAGo } from './ui/have-a-go.js';
+import { createGuide } from './core/route.js';
+import { attachBigMap } from './ui/big-map.js';
 
 // the world: baked into the page (the offline file), or fetched tile by tile from beside it (the hosted game, dev)
 const worldUrl = new URL(document.querySelector('meta[name=world]')?.content ?? './world/', location.href);
@@ -79,7 +82,11 @@ window.__capture = {
 
 attachPlaceLabels(game);
 attachStreetSign(game);
-attachMinimap(game);
+// the round map in the corner is a button: it opens the big map, where a tap picks a spot and the way there is shown
+const guide = createGuide(game);
+let bigMap = null;
+let roundUi = null;
+const minimap = attachMinimap(game, { onOpen: () => bigMap?.open() });
 attachPlayPlaces(game);
 attachHaveAGo(game);
 if (!isCaptureMode()) attachZoomButton(game);
@@ -89,11 +96,12 @@ attachTouchPad(game);
 
 // find your way home: the first screen offers it (or explore); the corner button starts a round any time
 const round = createRound(game);
-attachRound(game, round, loader, { style });
+roundUi = attachRound(game, round, loader, { style });
+if (!isCaptureMode()) bigMap = attachBigMap(game, guide, { from: () => minimap.element, onFindHome: () => roundUi.setup?.() });
 if (new URLSearchParams(location.search).get('zoom') === 'map') game.toggleZoom('map', { instant: true }); // ?zoom=map
 
 // for reviews and the browser console, only when asked for (?debug, or a capture): the round holds where home is, so
 // it isn't left on the page for any script to read
-if (isDebug()) Object.assign(window, { __game: game, __style: style, __round: round });
+if (isDebug()) Object.assign(window, { __game: game, __style: style, __round: round, __guide: guide, __bigMap: bigMap });
 
 window.__started = true; // from here on an error is the game's, not a failed start

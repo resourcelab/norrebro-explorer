@@ -13,10 +13,12 @@ Elmegade and Sankt Hans Torv, and south down to the lakes (Peblinge Sø and Sort
   (save it, then double-click it: the whole area baked in, no server needed). It is built, not committed: `npm run
   build` makes it in `dist/`, and GitHub Pages builds it with the site.
 - **Controls:** arrows / WASD walk · Shift run · E or Space (or the button) has a go on a swing or slide · Z (or the button) steps through the zooms: street, blocks, map ·
-  click the minimap to switch too · drag to look around · click the scene to fold the world flat and back up.
+  drag to look around · click the scene to fold the world flat and back up · press the round map in the corner to open
+  the whole neighbourhood: tap a spot, say yes, and a dotted route leads there along the streets (a flag at the end, a
+  chip at the top with how far is left; ✕ stops it). *Find vej hjem* starts from that map too.
 - **URL options:** `?style=flat` for the flat map style · `?mood=dusk` or `?mood=night` (papercraft) · `?zoom=map` opens
   on the map view · `?season=spring|summer|autumn|winter` draws that season · `?area=<id>` plays another neighbourhood (`src/data/neighbourhoods.js`; one so far) · `?capture`
-  hides the overlays (for screenshots; `?capture&hud` keeps them) · `?debug` puts `__game`, `__style` and `__round` on
+  hides the overlays (for screenshots; `?capture&hud` keeps them) · `?debug` puts `__game`, `__style`, `__round`, `__guide` and `__bigMap` on
   `window` for the console (they are not there otherwise).
 - **Seasons:** *Forår · Sommer · Efterår · Vinter* on the first screen (`src/season.js`; kept on this device, else
   the season it is now in Copenhagen). Only the look changes, and the world reloads in it. Spring: fresh greens, pink
@@ -358,7 +360,8 @@ src/
 │   │                        builds the 3D models in src/assets/ out of paper
 │   └── flat/                the flat top-down map (2D canvas): index (the style), painter (canvas and projection),
 │                            ground, things, labels, walker, colours
-├── ui/                      overlays for every style: minimap + compass + home, place label, street sign, zoom
+├── ui/                      overlays for every style: minimap + compass + home (a button: it opens big-map, the
+│   │                        whole neighbourhood to pick a spot and see the way there), place label, street sign, zoom
 │   │                        button, sound button, language button, walking pad, play places (the find card, the
 │   │                        badge and list), the have-a-go button; each attach returns detach()
 │   └── round/               Find vej hjem's screens: intro, setup, hud, finish, rules, saved choice

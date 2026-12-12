@@ -27,9 +27,79 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 
 .minimap {
   position: fixed; right: 18px; bottom: 18px; width: 210px; height: 210px; border-radius: 50%; cursor: pointer;
-  box-shadow: 0 4px 14px rgba(40,25,10,.35); opacity: 1;
+  box-shadow: 0 0 0 5px #f3ead6, 0 5px 0 4px #b99f74, 0 10px 22px rgba(40,25,10,.38); opacity: 1;
+  transition: transform .15s ease, box-shadow .15s ease, opacity .25s; outline: none; transform: scale(var(--s, 1));
 }
 .minimap canvas { display: block; border-radius: 50%; }
+/* it is a button: it lifts under the finger, presses in, and has a folded-map sign on its rim */
+.minimap:hover, .minimap:focus-visible { transform: translateY(-2px) scale(calc(var(--s, 1) * 1.03)); }
+.minimap:active { transform: translateY(1px) scale(calc(var(--s, 1) * .97)); box-shadow: 0 0 0 5px #f3ead6, 0 2px 0 4px #b99f74, 0 5px 12px rgba(40,25,10,.35); }
+.minimap-badge {
+  position: absolute; left: 2px; bottom: 2px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center;
+  background: var(--red, #c4523a); box-shadow: 0 0 0 3px #f3ead6, 0 3px 0 3px #8a3324, 0 6px 12px rgba(40,25,10,.3);
+  transition: transform .15s ease; pointer-events: none;
+}
+.minimap-badge svg path:first-child { fill: #fbf6ea; }
+.minimap:hover .minimap-badge { transform: scale(1.08) rotate(-6deg); }
+body.bigmap-open .minimap { opacity: 0; pointer-events: none; transition-delay: 0s; }
+.minimap { transition-delay: 0s, 0s, .2s; } /* back into the corner: the round map shows as the big one shrinks onto it */
+
+/* the big map (ui/big-map.js): the whole neighbourhood, grown out of the round map; tap a spot, say yes, go */
+.bigmap-backdrop {
+  position: fixed; inset: 0; z-index: 25; display: grid; place-items: center; background: rgba(46, 36, 28, 0); pointer-events: none;
+  transition: background .35s ease;
+}
+.bigmap-backdrop.visible { background: rgba(46, 36, 28, .35); pointer-events: auto; }
+.bigmap {
+  position: relative; width: min(94vw, 1100px); height: min(86vh, 760px); border-radius: 18px; overflow: hidden;
+  background: #e6dcc6; box-shadow: 0 0 0 6px #f3ead6, 0 7px 0 5px #b99f74, 0 18px 40px rgba(40,25,10,.45);
+  clip-path: var(--from, circle(0 at 50% 50%)); transition: clip-path .45s cubic-bezier(.3, .7, .2, 1);
+}
+.bigmap.opened { clip-path: var(--to, circle(150% at 50% 50%)); }
+.bigmap-backdrop:not(.visible) .bigmap { visibility: hidden; transition: clip-path .3s cubic-bezier(.3, .7, .2, 1), visibility 0s .3s; }
+.bigmap canvas { position: absolute; inset: 0; width: 100%; height: 100%; cursor: crosshair; }
+.bigmap-title {
+  position: absolute; left: 50%; top: 14px; transform: translateX(-50%); padding: 8px 16px; border-radius: 999px; white-space: nowrap;
+  background: var(--paper); box-shadow: var(--shadow); font: 600 16px/1.2 var(--serif); color: var(--ink); pointer-events: none;
+}
+.bigmap button {
+  font: 600 15px/1.2 var(--serif); color: var(--ink); background: var(--paper); cursor: pointer; border: 0; border-radius: 3px;
+  padding: 8px 14px; box-shadow: var(--shadow); transition: transform .12s;
+}
+.bigmap button:hover { transform: translateY(-1px); background: var(--paper-hi); }
+.bigmap .bigmap-close { position: absolute; right: 14px; top: 14px; width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 18px; }
+.bigmap .bigmap-game { position: absolute; left: 14px; bottom: 14px; }
+.bigmap-zoom { position: absolute; right: 14px; bottom: 14px; display: flex; flex-direction: column; gap: 8px; }
+.bigmap .bigmap-zoom button { width: 40px; height: 40px; padding: 0; border-radius: 50%; font-size: 22px; line-height: 1; }
+.bigmap canvas { touch-action: none; }
+.bigmap .go { background: var(--red); color: #fff; box-shadow: 0 2px 0 var(--red-lip), 0 6px 14px rgba(60, 30, 10, .25); }
+.bigmap .go:hover { background: #d05f46; }
+.bigmap .quiet { background: transparent; box-shadow: none; color: var(--ink-soft); }
+.bigmap-ask {
+  position: absolute; min-width: 220px; max-width: 300px; padding: 12px 14px 12px; border-radius: 6px; background: var(--paper) var(--kraft-texture);
+  box-shadow: var(--shadow); font: 14px/1.35 var(--serif); color: var(--ink); opacity: 0; transform: translateY(6px) scale(.96);
+  transition: opacity .18s, transform .18s; pointer-events: none;
+}
+.bigmap-ask.visible { opacity: 1; transform: none; pointer-events: auto; }
+.bigmap-ask b { display: block; font-size: 17px; margin-bottom: 3px; }
+.bigmap-ask .info { color: var(--ink-soft); margin-bottom: 10px; }
+.bigmap-ask .row { display: flex; justify-content: flex-end; gap: 8px; }
+
+/* in the street, while the way is shown: where to and how far is left; ✕ stops it */
+.route-chip {
+  position: fixed; left: 50%; top: 18px; transform: translate(-50%, -8px); z-index: 11; display: flex; align-items: center; gap: 10px;
+  padding: 7px 8px 7px 16px; border-radius: 999px; background: var(--paper); box-shadow: var(--shadow); font: 600 16px/1.2 var(--serif);
+  color: var(--ink); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s; white-space: nowrap;
+}
+.route-chip.visible { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.route-chip.arrived { background: #f6e3a8; }
+.route-chip button { width: 30px; height: 30px; border: 0; border-radius: 50%; background: var(--paper-hi); cursor: pointer; font-size: 14px; box-shadow: 0 1px 0 var(--lip); }
+.route-chip.arrived button { display: none; }
+@media (max-width: 640px) {
+  .bigmap { width: 96vw; height: 80vh; }
+  .bigmap-title { font-size: 14px; top: 64px; }
+  .route-chip { top: auto; bottom: 186px; font-size: 14px; } /* above the touch pad, clear of the street sign and the map */
+}
 /* Paper UI: every card and button looks like the grave labels, cut from the same paper as the game: cream stock, a
    kraft lip under it, a soft shadow, Georgia. Shared by the in-game buttons and Find vej hjem's screens (ui/round/). */
 :root {
@@ -40,19 +110,19 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
   --shadow: 0 2px 0 var(--lip), 0 6px 14px rgba(60, 30, 10, .25);
   --serif: Georgia, 'Times New Roman', serif;
 }
-.zoom-button, .sound-button, .lang-button, .round-open, .round-card button, .round-hud button {
+.zoom-button, .sound-button, .lang-button, .round-card button, .round-hud button {
   font: 600 14px/1.2 var(--serif); color: var(--ink); background: var(--paper); cursor: pointer; user-select: none;
   border: 0; border-radius: 3px; padding: 7px 12px; box-shadow: var(--shadow); transition: transform .12s, box-shadow .12s;
 }
-.zoom-button:hover, .sound-button:hover, .lang-button:hover, .round-open:hover, .round-card button:hover:not(:disabled), .round-hud button:hover:not(:disabled) {
+.zoom-button:hover, .sound-button:hover, .lang-button:hover, .round-card button:hover:not(:disabled), .round-hud button:hover:not(:disabled) {
   transform: translateY(-1px); background: var(--paper-hi);
 }
 .zoom-button:active, .round-card button:active, .round-hud button:active { transform: translateY(1px); box-shadow: 0 1px 0 var(--lip), 0 2px 6px rgba(60, 30, 10, .25); }
 .round-card button:disabled, .round-hud button:disabled { opacity: .45; cursor: default; }
-.round-card button.go, .round-open, .round-hud button.stop, .round-card button.choice.play {
+.round-card button.go, .round-hud button.stop, .round-card button.choice.play {
   background: var(--red); color: #fff8ec; box-shadow: 0 2px 0 var(--red-lip), 0 6px 14px rgba(60, 30, 10, .3);
 }
-.round-card button.go:hover:not(:disabled), .round-open:hover, .round-card button.choice.play:hover { background: #d05f46; }
+.round-card button.go:hover:not(:disabled), .round-card button.choice.play:hover { background: #d05f46; }
 .round-card button.quiet, .round-hud button.quiet { background: none; box-shadow: none; padding: 7px 6px; font-weight: 400; text-decoration: underline; color: var(--ink-soft); }
 .round-card button.chosen { background: var(--paper-hi); box-shadow: 0 0 0 2px var(--red), var(--shadow); }
 
@@ -91,7 +161,7 @@ canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: 
 .round-card button.choice b { font-size: 18px; }
 .round-card button.choice small { font: italic 400 13px var(--serif); opacity: .85; }
 body.intro-open .grave-label, body.intro-open .place-label, body.intro-open .street-sign, body.intro-open .minimap,
-body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hint { opacity: 0 !important; pointer-events: none; }
+body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hint, body.intro-open .route-chip { opacity: 0 !important; pointer-events: none; }
 
 /* who you walk as (characters.js): paper portraits in a row */
 .round-characters .row { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8px; }
@@ -142,9 +212,6 @@ body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hi
 .round-card canvas.route { display: block; margin: 10px auto 2px; border-radius: 3px; box-shadow: var(--shadow); }
 
 /* during a walk */
-.round-open { position: fixed; left: 18px; top: 18px; padding: 9px 14px; font-size: 16px; z-index: 10; opacity: 0; pointer-events: none; transition: opacity .3s; }
-.round-open.visible { opacity: 1; pointer-events: auto; }
-body.round-card-open .round-open { opacity: 0; pointer-events: none; }
 .round-hud {
   position: fixed; left: 18px; top: 18px; padding: 10px 12px; border-radius: 3px; z-index: 10;
   background: var(--paper); color: var(--ink); font: 15px/1.35 var(--serif); box-shadow: var(--shadow);
@@ -195,7 +262,7 @@ body.intro-open .touch-pad, body.round-card-open .touch-pad { opacity: 0; pointe
 /* narrow screens: the pad has the bottom centre, so the minimap goes small to the top right, the street sign top left
    and the zoom / sound buttons bottom right */
 @media (max-width: 760px) {
-  .minimap { top: 116px; bottom: auto; right: 12px; transform: scale(.6); transform-origin: top right; }
+  .minimap { top: 116px; bottom: auto; right: 12px; --s: .6; transform-origin: top right; }
   .street-sign { top: 70px; bottom: auto; left: 12px; font-size: 15px; }
   .zoom-button { right: 14px; bottom: 26px; }
   .sound-button { right: 14px; bottom: 70px; }

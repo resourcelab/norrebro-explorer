@@ -7,6 +7,7 @@
  */
 import { createTreeLayer } from './world/trees.js';
 import { createCarLayer } from './world/cars.js';
+import { createRouteLayer } from './world/route.js';
 import { createFootsteps } from './world/footsteps.js';
 import { createBikeSounds } from './world/bike-sounds.js';
 import { createRiding, createSeat } from './world/riding.js';
@@ -138,6 +139,7 @@ export function createPapercraftStyle(game) {
       const trees = createTreeLayer(H, game);
       createCutaway(H, [presenter, trees], blocks, tall);
       createCarLayer(H, game);
+      createRouteLayer(H, game); // the way to the spot picked on the big map
 
       // cyclists: a few printed riders shared by all, moved to where the game says each frame
       const looks = Array.from({ length: RIDER_LOOKS }, (_, k) => printOnce(H, cyclist(k + 3)));

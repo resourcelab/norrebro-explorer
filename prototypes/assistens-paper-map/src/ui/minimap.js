@@ -7,7 +7,9 @@
  *   - other players, in a shared game: blue dots
  *   - the edge of the walkable area as a dashed line
  *   - a compass rose (N Ø S V, Danish first) turned the way the 3D view is turned, so north on screen is easy to find
- * Click it to switch between the walking view and the map view.
+ *   - the way to the spot picked on the big map (core/route.js), dotted, with a pin at its end
+ * It is a button: press it and it opens into the big map of the whole neighbourhood (ui/big-map.js). During a walk
+ * home it spends a peek instead (the map view for a few seconds), as Z does.
  *
  * It reads only game.map and game.state, so it works with every style.
  * The streets, parks and roofs come from the world's overview (the whole imported area, so no tile has to be loaded),
@@ -28,7 +30,7 @@ const PATH = '#efe4c8';
 const AREA_FILL = { water: '#9cc3d5', park: '#b9cf95', grass: '#c3d5a2', garden: '#b5cd96', pitch: '#a7c98f', playground: '#e6cf92', cemetery: '#aac58e', square: '#e4ddcb', wood: '#9dbb83', scrub: '#acc290', schoolyard: '#e6dcc4', parking: '#d9d4c8', flowerbed: '#d9b3c0', forecourt: '#ddd2b8' };
 
 /** The static map: the overview and the sites, in a canvas covering the whole imported area. */
-function drawBase(map) {
+export function drawBase(map) {
   const b = map.bounds;
   const { overview } = map;
   const W = Math.ceil((b.x1 - b.x0) * BASE_PPU);
@@ -62,7 +64,8 @@ function drawBase(map) {
   return { cv, X, Z };
 }
 
-export function attachMinimap(game) {
+/** @param opts { onOpen: () open the big map } @returns detach(), with .element: the round map (the big map grows out of it) */
+export function attachMinimap(game, { onOpen = null } = {}) {
   if (isCaptureMode()) return NOTHING_TO_DETACH;
   const wrap = createOverlay('minimap visible');
   const canvas = document.createElement('canvas');
@@ -72,11 +75,20 @@ export function attachMinimap(game) {
   canvas.style.width = `${SIZE}px`;
   canvas.style.height = `${SIZE}px`;
   wrap.appendChild(canvas);
-  const title = () => { wrap.title = t('Kort: klik for at skifte visning (Z)', 'Map: click to switch views (Z)'); };
+  wrap.setAttribute('role', 'button');
+  wrap.tabIndex = 0;
+  const badge = document.createElement('span'); // the button's sign: a folded map, bottom left on the rim
+  badge.className = 'minimap-badge';
+  badge.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22"><path d="M3 6.5 8.5 4l7 2.5L21 4v13.5L15.5 20l-7-2.5L3 20Z" fill="#fbf6ea" stroke="#2e241c" stroke-width="1.6" stroke-linejoin="round"/><path d="M8.5 4v13.5M15.5 6.5V20" stroke="#2e241c" stroke-width="1.6"/><circle cx="15.5" cy="11" r="2.6" fill="#c4523a"/></svg>';
+  wrap.appendChild(badge);
+  const walkingHome = () => game.state.round?.status === 'walking';
+  const title = () => { wrap.title = t('Tryk for at se hele kvarteret og vælge hvor du vil hen', 'Press to see the whole neighbourhood and pick where to go'); };
   title();
   const offLang = onLang(title);
   wrap.addEventListener('pointerdown', (e) => e.stopPropagation());
-  wrap.addEventListener('click', (e) => { e.stopPropagation(); game.toggleZoom(); });
+  const press = () => { if (walkingHome() || !onOpen) game.toggleZoom(); else onOpen(); }; // walking home: a peek
+  wrap.addEventListener('click', (e) => { e.stopPropagation(); press(); });
+  wrap.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); e.stopPropagation(); press(); } });
 
   const base = drawBase(game.map);
   const REGION = game.map.region;
@@ -204,6 +216,30 @@ export function attachMinimap(game) {
       if (o.name) label(o.name, ox, oy - 7);
     }
 
+    // the way to the picked spot: dotted, a pin at its end (on the rim with the distance when beyond the map)
+    const route = game.state.route;
+    if (route && !route.arrived && route.pts.length > 1) {
+      g.save();
+      g.lineCap = 'round';
+      g.lineJoin = 'round';
+      const trace = () => { g.beginPath(); route.pts.forEach(([x, z], i) => { const [a, b] = toScreen(x, z); if (i) g.lineTo(a, b); else g.moveTo(a, b); }); };
+      g.strokeStyle = 'rgba(251,246,234,0.95)';
+      g.lineWidth = 6;
+      trace(); g.stroke();
+      g.strokeStyle = '#d6452f';
+      g.lineWidth = 4;
+      g.setLineDash([0.5, 6]);
+      trace(); g.stroke();
+      g.restore();
+      const [ex, ey] = toScreen(...route.to);
+      if (inView(ex, ey)) flag(ex, ey);
+      else {
+        const [fx, fy] = rimPoint(ex - SIZE / 2, ey - SIZE / 2, SIZE / 2 - 16);
+        flag(fx, fy + 6);
+        label(metres(route.left), fx, fy + 18);
+      }
+    }
+
     // you are here: an arrow along the walker's heading (he faces +z at heading 0; north is up, so +z is down)
     const h = game.state.hero.heading;
     g.save();
@@ -240,6 +276,24 @@ export function attachMinimap(game) {
     g.strokeText(text, x, y);
     g.fillStyle = '#2e241c';
     g.fillText(text, x, y);
+  }
+
+  function flag(x, y) { // a small map pin, its point at (x, y)
+    g.save();
+    g.translate(x, y);
+    g.fillStyle = '#d6452f';
+    g.strokeStyle = '#fbf6ea';
+    g.lineWidth = 1.5;
+    g.beginPath();
+    g.moveTo(0, 0);
+    g.bezierCurveTo(-3, -5, -6, -8, -6, -12);
+    g.arc(0, -12, 6, Math.PI, 0);
+    g.bezierCurveTo(6, -8, 3, -5, 0, 0);
+    g.closePath();
+    g.fill(); g.stroke();
+    g.fillStyle = '#fbf6ea';
+    g.beginPath(); g.arc(0, -12, 2.4, 0, 7); g.fill();
+    g.restore();
   }
 
   function house(x, y) {
@@ -306,7 +360,9 @@ export function attachMinimap(game) {
     since = 0;
     draw();
   });
-  return detacher([wrap], [off, offLang]);
+  const detach = detacher([wrap], [off, offLang]);
+  detach.element = wrap;
+  return detach;
 }
 
 /** "350 m" / "1,2 km" (Danish decimal comma). */

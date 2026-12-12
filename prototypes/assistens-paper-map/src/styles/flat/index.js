@@ -109,6 +109,22 @@ export function createFlatStyle(game) {
 
     for (const t of game.things) if (near.has(t.id) || t.always) drawThing(p, t);
     drawStreetNames(p, labels);
+    // the way to the spot picked on the big map (core/route.js): red dots, a ring at the end
+    const route = game.state.route;
+    if (route && !route.arrived && route.pts.length > 1) {
+      g.save();
+      g.strokeStyle = '#d6452f';
+      g.lineWidth = Math.max(3, 0.14 * ppu);
+      g.setLineDash([0.5, Math.max(6, 0.32 * ppu)]);
+      trace(route.pts, false);
+      g.stroke();
+      g.setLineDash([]);
+      g.lineWidth = Math.max(2, 0.08 * ppu);
+      g.beginPath();
+      g.arc(sx(route.to[0]), sz(route.to[1]), Math.max(6, 0.26 * ppu), 0, 7);
+      g.stroke();
+      g.restore();
+    }
     for (const r of game.state.riders) drawRider(p, r);
     for (const o of game.state.others) drawHero(p, o, characterById(o.character).colour); // other players (core/players.js)
     drawHero(p, game.state.hero, characterById(game.character).colour);
