@@ -88,7 +88,12 @@ export function createEngine({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, gr
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.BasicShadowMap;     // the PCSS patch reads raw depth
   document.body.appendChild(renderer.domElement);
+  const SHADOW_LAYER = 5; // ours: shadow stand-ins live on this layer, seen by the key light's shadow camera only
+  const SHADOW_STAND_IN = new THREE.MeshBasicMaterial({ colorWrite: false, side: THREE.DoubleSide });
+  SHADOW_STAND_IN.shadowSide = THREE.DoubleSide;
   const scene = new THREE.Scene();
+  scene.matrixAutoUpdate = false; // ours: the scene never moves; otherwise its own update forces every object below it to
+  // work out its world matrix again each frame, frozen or not (see freeze() below)
   scene.background = new THREE.Color(ground);
   const view = { yaw: 0, pitch: 47, dist: 66, fov: 26, ...view0 };
   view.tyaw = view.yaw; view.tpitch = view.pitch;
@@ -351,6 +356,7 @@ export function createEngine({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, gr
     // key from the side, ~55 deg off the camera axis and ~45 deg up: faces stay lit, shadows fall sideways where the
     // camera sees them (a key from behind the camera hides every shadow)
     const lights = paperLights(scene, L);
+    lights.key.shadow.camera.layers.enable(SHADOW_LAYER); // ours: the shadow stand-ins (freeze() below) cast from here only
     PAPER_LIGHT.leak.value.set(L.leak);      // the world's shadow colour (light.leak), more saturated than the ground, never grey (default: a warm ground's day amber; other light: assets/lights.json)
     enableSoftShadows(lights.key, { softness: L.softness, maxPenumbra: L.maxPenumbra });
     const post = H.post = new PaperPost(renderer, scene, camera, {   // H.post: local change (zoom levels retune the lens)
@@ -594,14 +600,78 @@ export function createEngine({ bounds = { x0: -64, x1: 64, z0: -62, z1: 38 }, gr
       camFollow(dt); updateAssist(dt);
       if (target.distanceTo(shadowAt) > 2) { shadowAt.copy(target); fitShadow(lights, shadowAt); } // keep the shadow map on the view
     }
+    // ours: a piece standing still (nothing pending, its spring at rest, no wind sway) is frozen: its matrices and its
+    // cards' are worked out once and not again every frame (three.js otherwise recomposes every object's matrix each
+    // frame: thousands of cards). The first set() thaws it. A piece the game moves as a whole (a rider: h.moves) keeps
+    // its outer group live; its cards still freeze, and are carried along with it.
+    const springAtRest = (s) => (s.settled ?? s.atRest ?? false) || Math.abs((s.v ?? 0)) < 1e-4 && Math.abs((s.p ?? s.x) - (s.target ?? s.p ?? s.x)) < 1e-4;
+    function freeze(h) {
+      if (h === H.hero || h.live) return; // the walker moves every frame (and anything that says it is live)
+      h.group.traverse((o) => {
+        if ((o === h.group && h.moves) || o.userData.live) return;
+        o.updateMatrix();
+        o.matrixAutoUpdate = false;
+      });
+      h.frozen = true;
+      if (!h.shadowProxy && (h.p ?? 1) > 0.98) shadowStandIn(h);
+    }
+    // ours: a piece's shadow from one stand-in. The shadow pass needs only the cards' shape, not their prints, so once a
+    // piece first stands (upright, settled) its shadow-casting cards are merged into one plain mesh on the shadow layer
+    // (the lens never draws it): one shadow draw for the piece instead of one per card. It sits on the fold, so it folds
+    // and sinks with the piece. Cards cut out by their outline (no see-through prints), so the shape is exact.
+    function shadowStandIn(h) {
+      const pivot = h.pivot ?? h.group;
+      pivot.updateMatrixWorld(true);
+      const inv = new THREE.Matrix4().copy(pivot.matrixWorld).invert();
+      const m = new THREE.Matrix4();
+      const v = new THREE.Vector3();
+      const casters = [];
+      const parts = [];
+      let total = 0;
+      pivot.traverse((o) => {
+        if (!o.isMesh || o.isInstancedMesh || !o.castShadow || o.userData.live || !o.geometry.attributes.position) return;
+        const pos = o.geometry.attributes.position;
+        const idx = o.geometry.index;
+        const n = idx ? idx.count : pos.count;
+        const a = new Float32Array(n * 3);
+        m.multiplyMatrices(inv, o.matrixWorld);
+        for (let i = 0; i < n; i++) { v.fromBufferAttribute(pos, idx ? idx.getX(i) : i).applyMatrix4(m); a[i * 3] = v.x; a[i * 3 + 1] = v.y; a[i * 3 + 2] = v.z; }
+        casters.push(o);
+        parts.push(a);
+        total += a.length;
+      });
+      h.shadowProxy = true;
+      if (casters.length < 3) return; // a card or two: not worth a stand-in
+      const all = new Float32Array(total);
+      let at = 0;
+      for (const a of parts) { all.set(a, at); at += a.length; }
+      const g = new THREE.BufferGeometry();
+      g.setAttribute('position', new THREE.BufferAttribute(all, 3));
+      g.computeBoundingSphere();
+      const proxy = new THREE.Mesh(g, SHADOW_STAND_IN);
+      proxy.castShadow = true;
+      proxy.layers.set(SHADOW_LAYER);
+      proxy.matrixAutoUpdate = false;
+      proxy.userData.shadowStandIn = true;
+      pivot.add(proxy);
+      for (const c of casters) c.castShadow = false;
+      h.shadowProxy = proxy;
+    }
+    function thaw(h) {
+      h.group.traverse((o) => { if (!o.userData.fixed) o.matrixAutoUpdate = true; });
+      h.frozen = false;
+    }
     let time = 0;
     function step(dt) {
       time += dt;
       for (const fn of H.beforeStepHooks) fn(time, dt);   // local change: the game's own step runs first
       for (const h of hinges) {
         if (!h.group.visible && !h.pending) continue; // local change: a hidden piece costs nothing per frame
+        if (h.frozen && !h.pending) continue; // ours: a settled piece costs nothing per frame either
+        if (h.frozen) thaw(h);
         h.update(dt);
         h.sway = h.swayAmp ? windSway(time, h.x, h.z, { amp: 1.6 * h.swayAmp, heroHeight }) : 0; // about the fold line
+        if (!h.pending && !h.swayAmp && !h.squash && springAtRest(h.spring)) freeze(h);
       }
       hero.pivot.rotation.y = Math.sin(time * 0.7) * 0.05;
       // until he first moves the hero rides whatever is under him (a quay, a terrace) as the world rises: a hero who

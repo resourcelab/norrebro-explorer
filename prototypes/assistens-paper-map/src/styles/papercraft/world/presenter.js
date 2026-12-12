@@ -33,6 +33,10 @@ const REACH = {
 };
 /** The higher zooms see further, so things stand from further away. */
 const ZOOM_REACH = { close: 0.85, street: 1, neighbourhood: 1.35, map: 2.2 };
+/** ...but small street furniture is a speck from up there: it stands little further than at the street, or the map view
+ *  draws thousands of benches' and racks' cards nobody can make out (benches alone were 2,000 draws at the map). */
+const SMALL = new Set(['bench', 'bin', 'bike-rack', 'picnic-table', 'tap', 'critter', 'traffic-light', 'corner-sign', 'bus-stop', 'grave', 'lamp', 'bike']);
+const SMALL_ZOOM_REACH = { close: 0.85, street: 1, neighbourhood: 1.1, map: 0.8 };
 const FREE_AFTER = 6; // seconds out of reach before a piece is taken apart
 const FREE_MARGIN = 12; // ...and only once it is this much further than its reach
 
@@ -42,7 +46,7 @@ const FREE_MARGIN = 12; // ...and only once it is this much further than its rea
 export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, budgetMs = BUILD.budgetMs, zoom = () => 'street', radius = 60 } = {}) {
   const items = new Map(); // id -> { ...maker, hinges, state, wanted (the game says near), inReach (near enough to stand) }
   const take = (list) => { for (const [id, m] of list) if (!items.has(id)) items.set(id, { ...m, id, maker: m.make, hinges: null, state: DOWN, wanted: false, inReach: true, away: 0 }); };
-  const reachOf = (it) => Math.min(radius, (REACH[it.kind] ?? radius) * (ZOOM_REACH[zoom()] ?? 1));
+  const reachOf = (it) => Math.min(radius, (REACH[it.kind] ?? radius) * ((SMALL.has(it.kind) ? SMALL_ZOOM_REACH : ZOOM_REACH)[zoom()] ?? 1));
   take(makers);
   const queue = [];
   let started = false;
@@ -68,6 +72,7 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
     const made = it.make();
     it.make = null;
     it.hinges = made ? [].concat(made) : [];
+    for (const h of it.hinges) h.group.userData.thing = it.id; // which thing a piece is (the console, the profiler)
   }
 
   function buildSome() {

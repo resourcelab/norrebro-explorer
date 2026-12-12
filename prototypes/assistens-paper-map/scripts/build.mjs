@@ -29,7 +29,7 @@ const bundle = (entry) => esbuild.build({
   bundle: true,
   format: 'esm',
   target: 'es2022',
-  minify: true,
+  minify: !process.env.NO_MINIFY, // NO_MINIFY=1 for a build to profile (readable names)
   write: false,
   logLevel: 'warning',
 });

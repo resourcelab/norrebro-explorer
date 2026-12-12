@@ -71,6 +71,7 @@ export function createTreeLayer(H, game) {
       m.frustumCulled = false;
       m.onBeforeRender = tpl.tick;
       m.userData = { part: name, detail, fade };
+      m.matrixAutoUpdate = false; // the instances are placed; the mesh itself never moves
       H.scene.add(m);
       meshes.push(m);
     }

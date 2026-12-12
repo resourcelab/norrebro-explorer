@@ -22,6 +22,7 @@ export function createCarLayer(H, game) {
     mesh.castShadow = false; // the shadow is printed on the street under each car
     mesh.receiveShadow = true;
     mesh.frustumCulled = false; // instances spread far beyond the card's own bounds
+    mesh.matrixAutoUpdate = false; // the instances move, the mesh never does
     H.scene.add(mesh);
     return { mesh, local: card.matrix.clone() };
   }));

@@ -14,6 +14,7 @@ import { crow, squirrel } from '../pieces/critters.js';
 import { apartmentBlock } from '../pieces/buildings.js';
 import { createKit3d } from '../pieces/playground3d.js';
 import { createBikes3d } from '../pieces/bikes3d.js';
+import { mergeByMaterial } from '../pieces/merge.js';
 import { createBench3d, BENCH_SCALE } from '../pieces/bench3d.js';
 import { DRAWS } from '../kinds.js';
 import { bikeRack } from '../pieces/street.js';
@@ -77,6 +78,7 @@ export function createMakers(H, popup, { onCritter }) {
     critter: (t) => {
       const squirrelling = t.species === 'squirrel';
       const h = popup(...(squirrelling ? squirrel() : crow()), { x: t.x, z: t.z, scale: S.critter * (squirrelling ? 1.1 : 1) });
+      h.live = true; // it roams and pecks (paper life): never frozen
       onCritter(h, squirrelling ? 'shy' : 'peck');
       return h;
     },
@@ -97,7 +99,8 @@ export function createMakers(H, popup, { onCritter }) {
     // a parked car: a little paper car copied from its colour's template (from afar it is printed on the street too)
     car: () => null, // all the cars are drawn together, as instances (world/cars.js)
     // a bike to ride (core/rides.js): the 3D paper model the walker rides (pieces/bikes3d.js), parked on its stand
-    bike: (t) => popup(null, null, { node: bikes3d(t.bike), height: 3.1, x: t.x, z: t.z, yaw: t.heading, scale: scaleOf('walker') }),
+    // parked, it stands still: its cards merged by material (the one he rides is its own model, with moving parts)
+    bike: (t) => popup(null, null, { node: mergeByMaterial(bikes3d(t.bike)), height: 3.1, x: t.x, z: t.z, yaw: t.heading, scale: scaleOf('walker') }),
     'bike-rack': (t) => popup(rack.pts, null, { x: t.x, z: t.z, materials: rack.mat, scale: S.bikeRack, yaw: t.yaw ?? 0, solid: 0.6 }),
     // a church from its shape (nave, transepts, chancel, tower and spire fitted to its footprint), taller than life
     church: (t) => (t.shape ? shapedBuilding(H, popup, t.shape, { k: TOY.landmark })

@@ -143,7 +143,9 @@ export function createPapercraftStyle(game) {
       const looks = Array.from({ length: RIDER_LOOKS }, (_, k) => printOnce(H, cyclist(k + 3)));
       riders = game.state.riders.map((r) => {
         const { pts, mat } = looks[r.look % RIDER_LOOKS];
-        return { r, hinge: popup(pts, null, { x: r.x, z: r.z, materials: mat, scale: scaleOf('cyclist') }) };
+        const hinge = popup(pts, null, { x: r.x, z: r.z, materials: mat, scale: scaleOf('cyclist') });
+        hinge.moves = true; // moved every frame (below): its outer group stays live when it settles
+        return { r, hinge };
       });
 
       // other players (a shared game: game.state.others, core/players.js): a paper walker each, of their character,
@@ -166,6 +168,7 @@ export function createPapercraftStyle(game) {
             inner.add(doll);
             const seat = createSeat((kind) => (othersBikes ??= createBikes3d(H))(kind), { inner, doll: () => doll });
             w = { hinge: popup(null, null, { node: holder, height: 3.1, x: o.x, z: o.z, scale: scaleOf('walker') }), holder, doll, seat, character: o.character, walked: 0, last: [o.x, o.z], heading: o.heading };
+            w.hinge.live = true; // walks and turns every frame: never frozen
             w.hinge.set?.(1);
             othersShown.set(o.id, w);
           }

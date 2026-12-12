@@ -98,6 +98,8 @@ export function createGroundDetail(H, game, { sheet, mesh, basePpu, print, paper
     m.rotation.x = -Math.PI / 2;
     m.position.set(rect.x0 + SIZE / 2, LIFT, rect.z0 + SIZE / 2);
     m.receiveShadow = true;
+    m.updateMatrix();
+    m.matrixAutoUpdate = false; // laid down once
     group.add(m);
     return { mesh: m, texture };
   }

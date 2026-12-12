@@ -66,7 +66,8 @@ export function keepWayClear(t, things, fixed = []) {
 
   // every sidewalk in the tile, cross-section by cross-section (every half unit along it): where the map leaves a
   // walker's width of it, the things on it must leave him a spot to stand somewhere across it
-  const blockedBy = (x, z) => solids.filter((o) => !dropped.has(o) && Math.abs(o.x - x) < 1 && Math.abs(o.z - z) < 1 && Math.hypot(o.x - x, o.z - z) < o.solid + WALK.radius);
+  let near = solids; // the solid things near the stretch being checked (set per stretch below: most stretches have none)
+  const blockedBy = (x, z) => near.filter((o) => !dropped.has(o) && Math.abs(o.x - x) < 1 && Math.abs(o.z - z) < 1 && Math.hypot(o.x - x, o.z - z) < o.solid + WALK.radius);
   const mapStops = (x, z) => idx.buildingAt(x, z, BUILDING_CLEARANCE) !== null || idx.inWater(x, z) || siteBlocks(x, z) || !t.inRegion(x, z); // as the walk rules
   for (const st of idx.streetsIn(rect.x0 - 1.2, rect.z0 - 1.2, rect.x1 + 1.2, rect.z1 + 1.2)) {
     if (!st.sides) continue;
@@ -79,6 +80,9 @@ export function keepWayClear(t, things, fixed = []) {
         const [p, q] = [st.pts[k], st.pts[k + 1]]; // a stretch nowhere near this tile: skip it whole
         const m = st.half + side.sidewalk + 1.2;
         if (Math.max(p[0], q[0]) < rect.x0 - m || Math.min(p[0], q[0]) > rect.x1 + m || Math.max(p[1], q[1]) < rect.z0 - m || Math.min(p[1], q[1]) > rect.z1 + m) continue;
+        // the solid things that could touch this stretch's sidewalk at all; none (most stretches): nothing to check
+        near = solids.filter((o) => { const r = o.solid + WALK.radius + m; return o.x > Math.min(p[0], q[0]) - r && o.x < Math.max(p[0], q[0]) + r && o.z > Math.min(p[1], q[1]) - r && o.z < Math.max(p[1], q[1]) + r; });
+        if (!near.length) continue;
         const L = Math.hypot(mid[k + 1][0] - mid[k][0], mid[k + 1][1] - mid[k][1]); // measured along the sidewalk itself
         for (let u = 0.25; u < L; u += 0.25) {
           const f = u / L;
@@ -90,7 +94,7 @@ export function keepWayClear(t, things, fixed = []) {
           const [ex, ez] = spots[spots.length - 1];
           const [x0, x1, z0, z1] = [Math.min(cx, ex), Math.max(cx, ex), Math.min(cz, ez), Math.max(cz, ez)];
           const touches = (o) => { const r = o.solid + WALK.radius; return o.x > x0 - r && o.x < x1 + r && o.z > z0 - r && o.z < z1 + r; };
-          if (!solids.some((o) => !dropped.has(o) && touches(o))) continue;
+          if (!near.some((o) => !dropped.has(o) && touches(o))) continue;
           let run = 0;
           let wide = 0;
           for (const [x, z] of spots) { run = mapStops(x, z) ? 0 : run + 1; wide = Math.max(wide, run); }

@@ -25,6 +25,7 @@ const LITTER = {
 }[LOOK.litter] ?? null;
 const LEAF_COLOURS = LITTER.under.length ? LITTER.under : ['#ffffff'];
 const LEAVES_PER_TREE = LITTER.perTree;
+const COARSE_PPU = 40; // below this many pixels per unit, leaves thin out (the detail squares print at 56)
 const LAWN_DRIFT_MARKS = 26000;
 /** Fill for each kind of site area; lawns (cemetery, park) also get washes, plot beds and leaves. */
 const AREA_FILL = { cemetery: C.lawn, park: C.lawn, forecourt: '#ddd2b8' };
@@ -95,13 +96,18 @@ function printPlotBeds({ g, ppu, X, Z }, plots) {
 
 /** Leaves under every broadleaf tree (thinning outward), then drifts of leaves and grass blades over the lawns. */
 function printLeaves({ g, ppu, X, Z, rnd, drifts }, trees, leaf) {
+  // on the coarse sheet (seen from far, under the detail squares near the walker) a leaf is a pixel or two: fewer,
+  // larger leaves cover the same share of the lawn for a fraction of the drawing
+  const share = Math.min(1, ppu / COARSE_PPU);
+  const count = LEAVES_PER_TREE && Math.max(1, Math.round(LEAVES_PER_TREE * share));
+  const grow = count ? Math.sqrt(LEAVES_PER_TREE / count) : 1;
   for (const t of trees) {
     if (t.kind === 'yew') continue; // evergreen
     const r = streamAt(t.x, t.z);
-    for (let n = 0; n < LEAVES_PER_TREE; n++) {
+    for (let n = 0; n < count; n++) {
       const a = r() * 2 * Math.PI;
       const d = Math.pow(r(), 0.7) * 3.4;
-      leaf(X(t.x + Math.cos(a) * d), Z(t.z + Math.sin(a) * d * 0.8), (0.1 + r() * 0.08) * ppu, r);
+      leaf(X(t.x + Math.cos(a) * d), Z(t.z + Math.sin(a) * d * 0.8), (0.1 + r() * 0.08) * ppu * grow, r);
     }
   }
   drifts((x, y) => {
