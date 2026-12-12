@@ -51,6 +51,9 @@ export const COPENHAGEN_BENCH = {
   // its cards are cut and printed ten times bigger and shrunk back: a print's cut edge is sized for cards a unit or so
   // across, and a plank is a tenth of a metre
   profile: { K: 10, res: 0.8, thickness: 0.01, edge: 0.004, hi: 0.14, lo: -0.06, poleShade: 0, poleLength: 1.2, thinPoles: true, merge: true },
+  // what it is made of, for the realistic builder (styles/papercraft/pieces/real/model.js): cast iron, painted wood
+  surfaces: { [IRON]: 'iron' },
+  real: { thickness: 0.035, poleWiden: 1 },
   parts: [
     ...end(-END), ...end(END),
     bar([-END, 0.33, 0.02], [END, 0.33, 0.02], 0.025), // the tie rod

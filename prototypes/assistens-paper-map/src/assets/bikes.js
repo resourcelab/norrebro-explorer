@@ -18,6 +18,9 @@ const WICKER = '#c4914f';
 const SADDLE = '#5a3a26';
 const GRIP = '#6b4a32';
 
+// what each colour is made of, for the realistic builder (styles/papercraft/pieces/real/model.js)
+const SURFACES = { [TYRE]: 'rubber', [STEEL]: 'chrome', [WOOD]: 'wood', [WICKER]: 'wicker', [SADDLE]: 'leather', [GRIP]: 'leather', '#3a3632': 'plastic' };
+const REAL = { thickness: 0.02, poleWiden: 0.75 };
 const PROFILE = { res: 0.7, edge: 0.012, thickness: 0.02, hi: 0.14, lo: -0.06, poleWiden: 1, poleShade: -0.1, poleLength: 2, merge: false };
 const tube = (a, b, w, c, name) => ({ pole: [a, b], w, c, ...(name ? { name } : {}) });
 const flat = (pts, c, at = [0, 0, 0]) => ({ flat: pts, c, at });
@@ -66,7 +69,7 @@ const BOX = { z0: 0.18, z1: 1.42, xw: 0.52, y0: 0.42, h: 0.5 };
 
 export const BIKES = {
   // a Copenhagen town bike: a low step-through frame, mudguards, a rack behind and a basket in front
-  bike: { profile: PROFILE, info: { saddle: [0, 1.1, -0.44], bars: [0, 1.26, 0.3], pedals: [0, 0.42, -0.06], wheelbase: 1.56, leans: true }, parts: [
+  bike: { profile: PROFILE, surfaces: SURFACES, real: REAL, info: { saddle: [0, 1.1, -0.44], bars: [0, 1.26, 0.3], pedals: [0, 0.42, -0.06], wheelbase: 1.56, leans: true }, parts: [
     wheel(R, [0, R, -0.78]),
     tube([0, 0.42, -0.06], [0, 0.98, -0.38], 0.07, RED), // seat tube
     tube([0, 0.42, -0.06], [0, 0.82, 0.56], 0.07, RED), // the low down tube (step-through)
@@ -101,7 +104,7 @@ export const BIKES = {
   ] },
 
   // a Christiania: a box in front on two wheels, turned on a pivot by a bar on its back wall; the rider behind
-  christiania: { profile: PROFILE, info: { saddle: [0, 1.12, -0.95], bars: [0, 1.24, BOX.z0 - 0.24], pedals: [0, 0.46, -0.62], wheelbase: 2.1, leans: false, stand: null }, parts: [
+  christiania: { profile: PROFILE, surfaces: SURFACES, real: REAL, info: { saddle: [0, 1.12, -0.95], bars: [0, 1.24, BOX.z0 - 0.24], pedals: [0, 0.46, -0.62], wheelbase: 2.1, leans: false, stand: null }, parts: [
     wheel(RR, [0, RR, -1.25]),
     tube([0, 0.46, -0.62], [0, 1.0, -0.9], 0.075, FRAME), // seat tube
     tube([0, 0.46, -0.62], [0, 0.58, 0.0], 0.085, FRAME), // the beam to the pivot

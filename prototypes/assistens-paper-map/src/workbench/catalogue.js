@@ -24,6 +24,8 @@ const P = 'src/styles/papercraft/pieces/';
 const footprint = (x, z, w, d) => [[x - w / 2, z], [x + w / 2, z], [x + w / 2, z - d], [x - w / 2, z - d]];
 
 export const GROUPS = [
+  { id: 'restyle', title: 'Restyle: a car, a bike, the bench and a crow in the look of the 3D trees, beside the paper ones' },
+  { id: 'restyle-ground', title: 'Restyle: a strip of street (verge, pavement, kerbs, cycle track, road) in the new look' },
   { id: 'tree-lab', title: 'Tree lab: the new 3D kid, local and linden, beside today\'s paper ones' },
   { id: 'species-autumn', title: 'Every species in 3D, grown: autumn' },
   { id: 'species-summer', title: 'Every species in 3D: summer' },
@@ -51,6 +53,18 @@ export const CATALOGUE = [
   { group: 'bikes', name: 'bicycle', src: `${P}bikes3d.js (MODELS.bike) + workbench/ride.js`, gap: 1.6, make: (c, x, z) => c.bike('bike', x, z) },
   { group: 'bikes', name: 'Christiania bike', src: `${P}bikes3d.js (MODELS.christiania) + workbench/ride.js`, gap: 2.4, make: (c, x, z) => c.bike('christiania', x, z) },
 
+  // the restyle: one realistic sample of each group beside its paper version, to judge before the rest follow
+  { group: 'restyle', name: 'hatchback 3D', src: `${P}real/car.js`, gap: 1.4, make: (c, x, z) => c.realCar('hatchback', 5, x, z) },
+  { group: 'restyle', name: 'estate 3D', src: `${P}real/car.js`, gap: 1.4, make: (c, x, z) => c.realCar('estate', 1, x, z) },
+  { group: 'restyle', name: 'hatchback (paper, today)', src: `${P}cars.js`, gap: 1.4, make: (c, x, z) => c.car('hatchback', 5, x, z) },
+  { group: 'restyle', name: 'bicycle 3D', src: `${P}real/model.js + src/assets/bikes.js`, gap: 1.6, make: (c, x, z) => c.realBike('bike', x, z) },
+  { group: 'restyle', name: 'bicycle (paper, today)', src: `${P}model.js`, gap: 1.6, make: (c, x, z) => c.bike('bike', x, z) },
+  { group: 'restyle', name: 'Copenhagen bench 3D', src: `${P}real/model.js + src/assets/bench.js`, gap: 1.4, make: (c, x, z) => c.realBench(x, z) },
+  { group: 'restyle', name: 'bench (paper, today)', src: `${P}bench3d.js`, gap: 1.4, make: (c, x, z) => c.piece({ kind: 'bench', x, z, yaw: 0, facing: 0.35 }) },
+  { group: 'restyle', name: 'hooded crow 3D', src: `${P}real/critters.js`, gap: 0.9, make: (c, x, z) => c.realCrow(x, z) },
+  { group: 'restyle', name: 'hooded crow 3D, big', src: `${P}real/critters.js`, gap: 1.6, make: (c, x, z) => c.realCrowBig(x, z) },
+  { group: 'restyle', name: 'crow (paper, today)', src: `${P}critters.js`, gap: 0.9, make: (c, x, z) => c.piece({ kind: 'critter', x, z, species: 'crow' }) },
+  { group: 'restyle-ground', name: 'street swatch 3D', src: `${P}real/ground-swatch.js`, gap: 9, make: (c, x, z) => c.swatch(x, z) },
   { group: 'tree-lab', name: 'the kid 3D', src: `${P}person3d.js + src/assets/people.js (LOOKS.kid, CHILD)`, gap: 1.2, make: (c, x, z) => c.person3d('kid', x, z) },
   { group: 'tree-lab', name: 'the kid 3D · walking', src: `${P}person3d.js`, gap: 1.2, make: (c, x, z) => c.person3d('kid', x, z, 0.3) },
   { group: 'tree-lab', name: 'the boy (paper, today)', src: `${P}walker.js`, gap: 1.2, make: (c, x, z) => c.person('boy', x, z) },

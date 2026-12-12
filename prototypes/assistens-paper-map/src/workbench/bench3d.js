@@ -17,6 +17,13 @@ import { createPerson3d } from '../styles/papercraft/pieces/person3d.js';
 import { cyclist } from '../styles/papercraft/pieces/street.js';
 import { createBikes3d } from '../styles/papercraft/pieces/bikes3d.js';
 import { attachRide } from './ride.js';
+import { createRealBuilder } from '../styles/papercraft/pieces/real/model.js';
+import { createRealCarTemplates } from '../styles/papercraft/pieces/real/car.js';
+import { crow3d } from '../styles/papercraft/pieces/real/critters.js';
+import { groundSwatch } from '../styles/papercraft/pieces/real/ground-swatch.js';
+import { BIKES } from '../assets/bikes.js';
+import { COPENHAGEN_BENCH } from '../assets/bench.js';
+import { BENCH_SCALE } from '../styles/papercraft/pieces/bench3d.js';
 import { WALK, ZOOM_ORDER, SCALE } from '../config.js';
 
 const LABEL_FONT = 'Georgia, serif';
@@ -59,7 +66,7 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   printSheet(H, groups, spots, bounds);
   const ctx = makeContext(H);
   const person = single && first.e.group === 'people' ? first.e.id : null;
-  const lab = first.e.group === 'tree-lab' || first.e.group.startsWith('species-'); // the tree lab: walk as the new 3D person among the 3D trees
+  const lab = ['tree-lab', 'restyle', 'restyle-ground'].includes(first.e.group) || first.e.group?.startsWith('species-'); // the tree lab: walk as the new 3D person among the 3D trees
   const doll = lab ? createPerson3d('kid') : createWalker(H, person ?? 'local');
   const at = person ? [first.x, first.z] : start;
   // his popup holds a rig (the harness turns and tips it) with an inner group that leans with a bike he rides
@@ -109,6 +116,8 @@ function makeContext(H) {
   const riders = new Map();
   const bikeModels = createBikes3d(H);
   const bikes = [];
+  const real = createRealBuilder();
+  const realCars = createRealCarTemplates();
   let n = 0;
   return {
     H,
@@ -155,6 +164,25 @@ function makeContext(H) {
       bikes.push({ kind, hinge, model });
       return hinge;
     },
+    // the realistic pieces (pieces/real/), beside their paper versions: the restyle to the look of the 3D trees
+    realCar(shape, ci, x, z) {
+      const car = realCars.get(realCars.looks.findIndex((l) => l.shape === shape && l.ci === ci)).clone();
+      car.position.set(x, 0.02, z);
+      car.rotation.y = CAR_TURN;
+      car.scale.setScalar(0.93);
+      H.scene.add(car);
+      return null;
+    },
+    realBike(kind, x, z) {
+      const model = real(BIKES[kind]);
+      const hinge = popup(null, null, { node: model, height: 3.1, x, z, yaw: 1.1, scale: scaleOf('walker') });
+      bikes.push({ kind, hinge, model });
+      return hinge;
+    },
+    realBench(x, z) { return popup(null, null, { node: real(COPENHAGEN_BENCH), height: 0.9, x, z, yaw: 0.35, level: true, scale: BENCH_SCALE }); },
+    realCrow(x, z) { return popup(null, null, { node: crow3d(), height: 1, x, z, yaw: 0.6, scale: scaleOf('critter') }); },
+    realCrowBig(x, z) { const c = crow3d(); c.scale.setScalar(2.5); c.position.set(x, 0, z); c.rotation.y = -0.9; H.scene.add(c); return null; },
+    swatch(x, z) { const g = groundSwatch(8); g.position.set(x, 0.002, z); H.scene.add(g); return null; },
     cyclist(look, x, z) {
       if (!riders.has(look)) riders.set(look, printOnce(H, cyclist(look)));
       const p = riders.get(look);

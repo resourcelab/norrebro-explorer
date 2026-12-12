@@ -18,7 +18,7 @@ export function mergeByMaterial(root) {
     const mats = Array.isArray(o.material) ? o.material : [o.material];
     const groups = g.groups.length ? g.groups : [{ start: 0, count: g.attributes.position.count, materialIndex: 0 }];
     for (const grp of groups) {
-      const m = mats[grp.materialIndex ?? 0];
+      const m = Array.isArray(o.material) ? mats[grp.materialIndex ?? 0] : o.material; // one material: every group (an extrusion's caps and sides)
       if (!parts.has(m)) parts.set(m, []);
       parts.get(m).push({ geo: g, start: grp.start, count: grp.count });
     }
