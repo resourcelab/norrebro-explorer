@@ -404,6 +404,7 @@ function fitStreets(list, kerbs) {
   }
   const median = (v) => { const s = [...v].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
   let fitted = 0;
+  let mirrored = 0;
   for (const st of list) {
     if (!FIT_KINDS.has(st.kind)) continue;
     const sides = [[], []]; // per side: [road, track] samples
@@ -425,14 +426,30 @@ function fitStreets(list, kerbs) {
         });
       }
     }
-    if (samples < 2 || sides.some((v) => v.length < samples * 0.5)) continue;
-    st.fit = sides.map((v) => {
+    // a side is measured where its kerb was found along at least a quarter of the road, at a plausible distance; a
+    // road measured on at least one side along 40 % of it is fitted, the other side (no kerb in the register there:
+    // the municipal border runs down the middle of some, as Åboulevard) mirrored from the measured one
+    const MEASURED = 0.25;
+    const ENOUGH = 0.4;
+    const ok = sides.map((v) => v.length >= Math.max(2, samples * MEASURED) && median(v.map((x) => x[0])) >= 1.8 && median(v.map((x) => x[0])) <= 12);
+    const best = Math.max(...sides.map((v, i) => (ok[i] ? v.length : 0)));
+    if (samples < 2 || best < samples * ENOUGH) {
+      if (process.env.FIT_DEBUG) {
+        const L = st.pts.slice(1).reduce((t, p, i) => t + Math.hypot(p[0] - st.pts[i][0], p[1] - st.pts[i][1]), 0);
+        console.log(JSON.stringify({ name: st.name, kind: st.kind, w: st.width, len: Math.round(L), samples, sides: sides.map((v) => v.length), at: st.pts[0].map(Math.round), roads: sides.map((v) => (v.length ? median(v.map((x) => x[0])).toFixed(1) : '-')) }));
+      }
+      continue;
+    }
+    const measured = sides.map((v, i) => {
+      if (!ok[i]) return null;
       const road = Math.round(median(v.map((x) => x[0])) * 10) / 10;
       const withTrack = v.filter((x) => x[1] > 0);
       const track = withTrack.length > v.length * 0.5 ? Math.round(median(withTrack.map((x) => x[1])) * 10) / 10 : 0;
       return [road, track];
     });
+    st.fit = measured.map((m, i) => m ?? measured[1 - i]);
+    if (!ok[0] || !ok[1]) mirrored++;
     fitted++;
   }
-  console.log(`fitted ${fitted} of ${list.filter((x) => FIT_KINDS.has(x.kind)).length} roads to their surveyed kerbs`);
+  console.log(`fitted ${fitted} of ${list.filter((x) => FIT_KINDS.has(x.kind)).length} roads to their surveyed kerbs (${mirrored} measured on one side, mirrored)`);
 }

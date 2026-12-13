@@ -29,9 +29,16 @@ pictures for the streets it covers.
    track's outer kerb really are, and stores those widths with the street (`fit`). The game then draws that road at its
    real widths instead of OpenStreetMap's guess, which is what lets the register's furniture stand exactly where the
    city has it.
+   A road whose kerb the register has on one side only (the municipal border runs down Åboulevard's middle) is
+   measured on that side and mirrored; 349 of the 412 roads fit. The rest are Frederiksberg's (outside the city's
+   register: GeoDanmark covers them) and short stubs, drawn at OpenStreetMap's guessed width.
 4. **Play.** The ground prints the kerbstones and every marking where they are; the kerbs stand up as low granite
-   strips; benches, bins and racks from the register keep their spots (stepping at most 1.5 m aside where two drawn
-   larger than life would stand in each other).
+   strips; benches, bins, racks, street trees, lamp posts (`mast`) and road signs (`skilte_total`, the Danish codes
+   drawn as the plates a child knows: bans, orders, warnings, give way, stop, P) keep their spots (stepping at most
+   1.5 m aside where two drawn larger than life would stand in each other); bollards (`pullert`) stand exactly where
+   they are, on the road too, where a row of them closes a street; a rack the city stands in a parking lane stands
+   there, and no car parks on it. Beside a road still at its guessed width, a register spot can fall on the drawn road
+   and the thing moves out onto the pavement.
 
 The layers in the bundle: `vejkant` (kerbs, typed: carriageway, cycle track, path, driveway), `afmaerkning_total`
 (all road markings, typed), `cykelsti` (cycle tracks, with width), `blaa_cykelfelt`, `fodgaengerfelt`, `helle`

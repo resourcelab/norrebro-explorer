@@ -44,3 +44,39 @@ test('cars are parked on the roads, along the register\'s parking stretches, abo
   const nearLine = (c) => lines.some((p) => p.pts.some(([x, z]) => Math.hypot(x * SCALE - c.x, z * SCALE - c.z) < 4));
   assert.ok(cars.filter(nearLine).length / cars.length > 0.95, 'and beside a parking stretch');
 });
+
+const streets = JSON.parse(readFileSync(new URL('../../../data/world/kk-streets.json', import.meta.url), 'utf8'));
+
+test('the street trees stand where the city has them: most exactly, beside the roads drawn at their surveyed width', () => {
+  assert.ok(within(kk.trees, ['tree'], 0.5) > 0.5, 'over half the registered trees have a tree within half a metre');
+  assert.ok(game.things.filter((t) => t.kind === 'tree' && t.fixed).length > 800, 'hundreds stand as registered');
+});
+
+test('the city\'s lamp posts, bollards and road signs stand where its register has them', () => {
+  assert.ok(within(streets.lamps, ['street-lamp'], 1) > 0.7, 'lamp posts');
+  assert.ok(within(streets.bollards, ['bollard'], 0.2) > 0.9, 'bollards, exactly');
+  const signPosts = streets.signs.filter(([, , code]) => code && /^[A-E]/.test(code));
+  assert.ok(within(signPosts, ['road-sign'], 1) > 0.6, 'road signs');
+  for (const t of game.things.filter((x) => x.kind === 'road-sign')) {
+    assert.ok(t.codes.length >= 1 && t.codes.length <= 2, `${t.id}: one or two signs on its post`);
+    assert.ok(Number.isFinite(t.yaw), `${t.id} faces somewhere`);
+  }
+  for (const t of game.things.filter((x) => x.kind === 'street-lamp' || x.kind === 'road-sign')) {
+    assert.equal(onRoad(game.map.store.index, t.x, t.z), false, `${t.id} is off the carriageway`);
+  }
+});
+
+test('racks the city stands in a parking lane stand there, and no car is parked on them', () => {
+  const lane = game.things.filter((t) => t.kind === 'bike-rack' && t.lane);
+  assert.ok(lane.length > 100, `${lane.length} racks in parking lanes`);
+  const cars = game.things.filter((t) => t.kind === 'car');
+  for (const r of lane) {
+    assert.ok(onRoad(game.map.store.index, r.x, r.z), `${r.id} is on the road`);
+    assert.ok(!cars.some((c) => Math.hypot(c.x - r.x, c.z - r.z) < (c.solid + r.solid) * 0.9), `${r.id}: no car on it`);
+  }
+});
+
+test('most roads are drawn at their surveyed width (Frederiksberg\'s, outside the city\'s register, at their guessed one)', () => {
+  const roads = game.map.features('streets').filter((s) => s.fitted);
+  assert.ok(roads.length > 250, `${roads.length} roads at their surveyed width`);
+});

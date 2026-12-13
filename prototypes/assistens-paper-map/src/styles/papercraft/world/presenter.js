@@ -159,7 +159,8 @@ export function createPresenter(H, makers, { buildPerStep = BUILD.buildPerStep, 
         it.wanted = true;
         it.inReach = dist(it, p) <= reachOf(it);
         if (!it.inReach && !it.eager) continue;
-        if (dist(it, p) < radius * BUILD.startShare || it.eager) { build(it); it.state = UP; } else { it.queued = true; queue.push(it); }
+        const share = it.category === 'building' || it.category === 'landmark' ? BUILD.startShare : BUILD.startShareSmall;
+        if (dist(it, p) < radius * share || it.eager) { build(it); it.state = UP; } else { it.queued = true; queue.push(it); }
       }
       // pieces built for other reasons (eager critters) that are far: hidden
       for (const it of items.values()) {

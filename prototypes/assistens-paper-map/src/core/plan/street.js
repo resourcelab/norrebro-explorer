@@ -107,6 +107,8 @@ export function toPavement(t, x, z, room = 0.3) {
  * also its facing (core/plan/benches.js: its back to a wall and set against it, else facing the water or the nearest way).
  * A bike-parking strip mapped as an area gets a rack every 2.5 m along it.
  */
+const LANE = 2.6 * SCALE; // units in from the kerb (or the cycle track's kerb) that a parking lane takes
+
 export function planStreetFurniture(t) {
   const out = { bench: [], bikes: [], bin: [], picnic: [], tap: [], lamp: [], 'bus-stop': [] };
   const place = (kind, x, z, yaw, reg = false) => {
@@ -116,7 +118,16 @@ export function planStreetFurniture(t) {
     // (only beside a road drawn as surveyed, or away from roads: beside one drawn from OpenStreetMap's guessed width,
     // the city's spot can fall on the drawn road, and it goes to the drawn pavement as before)
     const road = roadAt(t, x, z);
-    // (a rack the city stands out in a parking lane: the game has no rack on a road yet, so it goes to the pavement)
+    // a rack the city stands out in a parking lane (a bike corral, where a car would park): on a road drawn as
+    // surveyed it stands there too, off the cycle track, the parked cars making room (core/world.js)
+    if (reg && kind === 'bikes' && road?.s.fitted && onRoad(t.tile.index, x, z)) {
+      const track = trackBeside(road, x, z);
+      const inLane = road.d <= -track - 0.05 && road.d >= -track - LANE;
+      if (inLane && t.tile.index.buildingAt(x, z, 0.05) === null && !t.tile.index.inWater(x, z)) {
+        out.bikes.push({ x, z, yaw: yaw ?? streetYaw(t, x, z), fixed: true, lane: true });
+      }
+      return;
+    }
     const asIs = reg && freeGround(t, x, z, 0.05) && (!road || road.s.fitted) && !onRoad(t.tile.index, x, z);
     const spot = asIs ? [x, z] : toPavement(t, x, z, kind === 'bus-stop' ? 0.5 : 0.3);
     if (!spot || (!asIs && out[kind].some((q) => Math.hypot(q.x - spot[0], q.z - spot[1]) < SPACING[kind]))) return;
@@ -140,6 +151,73 @@ export function planStreetFurniture(t) {
     else place(kind, x, z, angle === undefined ? undefined : Math.atan2(-Math.sin(angle), Math.cos(angle)), reg);
   }
   return { benches: out.bench, racks: out.bikes, bins: out.bin, picnics: out.picnic, taps: out.tap, lamps: out.lamp, busStops: out['bus-stop'] };
+}
+
+/**
+ * The street lamps, bollards and road signs where Copenhagen's register has them (tile.street: lamp masts, pullert,
+ * skilte_total). Each stands where the city has it, on free ground beside a road drawn as surveyed (or away from
+ * roads); beside a road drawn at its guessed, widened width it is moved out onto the drawn pavement. A post the register
+ * lists several signs on is one post: its signs stacked, the most telling first.
+ * Returns { lamps: [{ x, z, toward }], bollards: [{ x, z, type }], signs: [{ x, z, yaw, codes }] }: yaw the way the sign faces,
+ * toward the traffic coming at it (driving on the right); toward: the direction to the nearest road's middle (radians,
+ * atan2(dz, dx)), or null.
+ */
+const SAME_POST = 0.08; // units (40 cm): signs closer than this are on one post
+const SIGN_ORDER = 'BCDAE'; // stop and give way, then bans, orders, warnings, information
+export function planRegisterPoints(t) {
+  const street = t.tile.street;
+  const out = { lamps: [], bollards: [], signs: [] };
+  if (!street) return out;
+  const spotFor = (x, z, room) => {
+    const road = roadAt(t, x, z);
+    // (on a cycle track, the game's track being a little wider than the city's: out onto the pavement, by the kerb)
+    const onTrack = road && road.d < 0 && road.d >= -trackBeside(road, x, z);
+    if (freeGround(t, x, z, 0.03) && (!road || road.s.fitted) && !onTrack && !onRoad(t.tile.index, x, z)) return [x, z];
+    return toPavement(t, x, z, room);
+  };
+  for (const [x, z] of street.lamps) {
+    const spot = spotFor(x, z, 0.2);
+    if (!spot) continue;
+    // its arm reaches out over the nearest road (none near: a park lamp, a lantern on top)
+    const road = roadAt(t, spot[0], spot[1], 2);
+    let toward = null;
+    if (road) {
+      const [a, b] = [road.s.pts[road.i], road.s.pts[road.i + 1]];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1;
+      const s = Math.max(0, Math.min(L, ((spot[0] - a[0]) * (b[0] - a[0]) + (spot[1] - a[1]) * (b[1] - a[1])) / L));
+      const [cx, cz] = [a[0] + ((b[0] - a[0]) / L) * s, a[1] + ((b[1] - a[1]) / L) * s];
+      toward = Math.atan2(cz - spot[1], cx - spot[0]);
+    }
+    out.lamps.push({ x: spot[0], z: spot[1], toward });
+  }
+  // a bollard stands exactly where it is, on the road too: a row of them is what closes a street to cars (he walks past
+  // them: they are not solid)
+  for (const [x, z, type] of street.bollards) {
+    if (!t.inRegion(x, z) || t.tile.index.buildingAt(x, z, 0) !== null || t.tile.index.inWater(x, z)) continue;
+    out.bollards.push({ x, z, type: type ?? null });
+  }
+  const posts = [];
+  for (const [x, z, code] of street.signs) {
+    if (!code || !/^[A-E]/.test(code)) continue; // the plates under a sign (numbers, "SO"): not a sign of their own
+    const post = posts.find((p) => Math.hypot(p.x - x, p.z - z) < SAME_POST);
+    if (post) { if (!post.codes.includes(code)) post.codes.push(code); } else posts.push({ x, z, codes: [code] });
+  }
+  for (const p of posts) {
+    const spot = spotFor(p.x, p.z, 0.15);
+    if (!spot) continue;
+    const codes = p.codes.sort((a, b) => SIGN_ORDER.indexOf(a[0]) - SIGN_ORDER.indexOf(b[0])).slice(0, 2);
+    // facing the traffic on its side of the road: on the right of the way's direction, it comes along it
+    const road = roadAt(t, spot[0], spot[1], 3);
+    let yaw = 0;
+    if (road) {
+      const [a, b] = [road.s.pts[road.i], road.s.pts[road.i + 1]];
+      const left = (spot[0] - a[0]) * (b[1] - a[1]) - (spot[1] - a[1]) * (b[0] - a[0]) >= 0;
+      const heading = Math.atan2(b[1] - a[1], b[0] - a[0]) + (left ? 0 : Math.PI);
+      yaw = heading; // the plate's face looks along this: at the cars coming the other way along its kerb
+    }
+    out.signs.push({ x: spot[0], z: spot[1], yaw, codes });
+  }
+  return out;
 }
 
 /** The direction (radians, in the x-z plane) of the nearest road at (x, z), or 0 when no road is near. */

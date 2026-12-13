@@ -145,14 +145,16 @@ so the kerbs breathe.
 
 ## The ground up close
 
-The printed ground is one sheet for the whole play area, about 2.5 pixels a metre: fine from above, soft at the
-walker's feet. So round him it is printed again, a 50 m square at a time and about five times sharper, and laid just
-over the sheet (`world/ground-detail.js`): the same streets, lawns and paint, drawn by the same layers with a kit that
+The ground streams with the world's tiles, in three layers (`world/ground.js`). A soft base sheet from the overview
+alone, printed at once, so there is never a hole. Over it, the full ground at about 2.5 pixels a metre, a 100 m chunk at
+a time as the tiles round the walker load, dropped when he is far: nothing waits for tiles he is nowhere near, and the
+play area can grow without one huge sheet. And round his feet it is printed once more, a 50 m square at a time and
+about five times sharper (`world/ground-detail.js`, which prints the chunks too): the same streets, lawns and paint, drawn by the same layers with a kit that
 tears and washes by where things are, so the squares meet without a seam (`world/ground-kit.js`), plus what only
 shows up close: granite slabs in rows on the pavements with a strip of cobbles by the kerb and the kerbstone's grey
 edge, grain in the asphalt, manhole covers and drains, pavers on footways and squares, grass in tufts (snow with
-hollows in winter). Squares are printed nearest first, a few a frame, and dropped behind him; `?nodetail` shows the
-sheet alone. The miniature lens blurs less than it did, so more of the street stays sharp.
+hollows in winter). Squares are printed nearest first, a few a frame, and dropped behind him; `?nodetail` leaves the
+close-up out. The miniature lens blurs less than it did, so more of the street stays sharp.
 
 ## Finding your way
 
@@ -236,6 +238,8 @@ npm run build      # pack the world, then dist/index.html + dist/world/ (hosted)
 npm run pack-world # ../../data/world (full detail) -> world/ (what the game loads); dev, test and build run it first
 node ../../tools/import-kk.mjs ../../data/raw/2026-11-28-kk-street-data.json   # the city's register -> data/world/kk.json
 node tools/audit.mjs # placement audit: anything in a building, on a road, in water, or on top of another thing
+npm run build && python3 tools/speed-check.py dist   # speed checks: start-up, memory, draw calls per zoom, a walk and
+                   # a jump, against budgets (exits non-zero over one); run before merging and after the map grows
 npm run capture    # headless overview frames into docs/frames/ (needs Python + Playwright); any style:
                    # python3 tools/capture.py . overview "bakery:stand=104.2,53" --style flat
 ```

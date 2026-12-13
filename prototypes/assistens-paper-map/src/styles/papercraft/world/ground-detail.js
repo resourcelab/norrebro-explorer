@@ -10,8 +10,15 @@
  *   - grass in tufts on the lawns (in winter: snow with blue-grey hollows and stalks poking through)
  * Squares are printed nearest first, a few a frame, and dropped when he walks away; none at the map view.
  *
- *   const detail = createGroundDetail(H, game, { sheet, mesh, basePpu, paper, print: (k, map) => ... });
+ * The same printer lays the ground at the sheet's own sharpness too, a tile-sized chunk at a time (index.js: the
+ * `chunks` options below), so the ground streams with the tiles: a square is printed only once every tile under it
+ * (and a margin round it) is loaded, and printed again if one arrives after it was.
+ *
+ *   const detail = createGroundDetail(H, game, { sheet, mesh, basePpu, paper, print: (k, map) => ..., ...options });
  *   detail.update()   every frame
+ *   options: size (units), ppu, reach ({ zoom: units }, none: nothing at that zoom), keep (units past the reach before
+ *   a square is dropped), lift (units over what lies under it), closeUp (the paving, grit and tufts: false for chunks),
+ *   perFrameMs
  */
 import * as THREE from 'three';
 import * as P2 from '../../../engine/print.js';
@@ -19,12 +26,15 @@ import { groundKit, hash2 } from './ground-kit.js';
 import { sideBand, offsetLine, alongEvery } from '../../../core/map/sides.js';
 import { LOOK } from '../settings.js';
 
-const SIZE = 10; // units: a detail square (50 m)
-const PPU = 56; // pixels per unit in a detail square (the sheet: about 12.5)
-const REACH = { close: 12, street: 17, neighbourhood: 27 }; // units round the walker printed in detail, by zoom (none at the map)
-const KEEP = 8; // units past the reach before a square is dropped
-const PER_FRAME_MS = 10; // printing budget a frame (at least one square)
-const LIFT = 0.004; // units over the sheet
+const DETAIL = {
+  size: 10, // units: a detail square (50 m)
+  ppu: 56, // pixels per unit in a detail square (the sheet: about 12.5)
+  reach: { close: 12, street: 17, neighbourhood: 27 }, // units round the walker printed in detail, by zoom (none at the map)
+  keep: 8, // units past the reach before a square is dropped
+  perFrameMs: 10, // printing budget a frame (at least one square)
+  lift: 0.004, // units over the sheet
+};
+const MARGIN = 3; // units round a square whose tiles must be loaded before it is printed (what crosses into it)
 const ROAD_MIN_WIDTH = 5; // as ground-neighbourhood.js: narrower streets are footways
 const SNOW = Boolean(LOOK.snow);
 
@@ -33,7 +43,7 @@ const SNOW = Boolean(LOOK.snow);
  *   exactly as the sheet), basePpu: the sheet's pixels per unit, print(k, map): the sheet's own layers, paper: the bare
  *   paper's colour }
  */
-export function createGroundDetail(H, game, { sheet, mesh, basePpu, print, paper }) {
+export function createGroundDetail(H, game, { sheet, mesh, basePpu, print, paper, size: SIZE = DETAIL.size, ppu: PPU = DETAIL.ppu, reach: REACH = DETAIL.reach, keep: KEEP = DETAIL.keep, lift: LIFT = DETAIL.lift, closeUp = true, perFrameMs: PER_FRAME_MS = DETAIL.perFrameMs }) {
   const squares = new Map(); // "i,j" -> { mesh, texture }
   const timing = { printed: 0, ms: 0, slowest: 0 }; // for stats: how long a square takes to print
   const sheetArea = (sheet.x1 - sheet.x0) * (sheet.z1 - sheet.z0);
@@ -75,7 +85,7 @@ export function createGroundDetail(H, game, { sheet, mesh, basePpu, print, paper
     k.g.fillRect(0, 0, k.W, k.H);
     const map = mapFor(rect);
     print(k, map);
-    paintDetail(k, map, patterns);
+    if (closeUp) paintDetail(k, map, patterns);
     // the paper, multiplied in as on the sheet: the sheet's own grain, anchored where the sheet's is
     const pat = k.g.createPattern(H.paper.sheet, 'repeat');
     const s = PPU / basePpu;
@@ -92,8 +102,8 @@ export function createGroundDetail(H, game, { sheet, mesh, basePpu, print, paper
     mat.map = texture;
     if (fibres) mat.normalMap = fibres;
     mat.polygonOffset = true;
-    mat.polygonOffsetFactor = -2;
-    mat.polygonOffsetUnits = -2;
+    mat.polygonOffsetFactor = closeUp ? -2 : -1; // the close-up squares over the chunks over the base
+    mat.polygonOffsetUnits = closeUp ? -2 : -1;
     const m = new THREE.Mesh(new THREE.PlaneGeometry(SIZE, SIZE), mat);
     m.rotation.x = -Math.PI / 2;
     m.position.set(rect.x0 + SIZE / 2, LIFT, rect.z0 + SIZE / 2);
@@ -114,7 +124,25 @@ export function createGroundDetail(H, game, { sheet, mesh, basePpu, print, paper
   }
 
   /** Print what is missing round him (nearest first, within the frame's budget) and drop what is far behind. */
-  function update(all = false) {
+  // a tile that arrives after a square over it was printed: the square is printed again, with it
+  game.map.onTiles(({ added }) => {
+    for (const tile of added) {
+      const r = tile.rect;
+      for (const key of [...squares.keys()]) {
+        const [i, j] = key.split(',').map(Number);
+        if (i * SIZE < r.x1 + MARGIN && (i + 1) * SIZE > r.x0 - MARGIN && j * SIZE < r.z1 + MARGIN && (j + 1) * SIZE > r.z0 - MARGIN) drop(key);
+      }
+    }
+  });
+  // its own tiles and those beside it (what crosses its edges); not the ones off its corners, so every tile a square in
+  // reach waits for is within the tiles' load radius (index.js GROUND_CHUNKS). A tile that comes later reprints it (above)
+  const covered = (i, j) => game.map.covered({ x0: i * SIZE - MARGIN, z0: j * SIZE, x1: (i + 1) * SIZE + MARGIN, z1: (j + 1) * SIZE })
+    && game.map.covered({ x0: i * SIZE, z0: j * SIZE - MARGIN, x1: (i + 1) * SIZE, z1: (j + 1) * SIZE + MARGIN });
+
+  let waiting = 0; // squares in reach not printed yet (their tiles still loading, or the frame's budget spent)
+  /** @param all print every square wanted now, not only a frame's worth; @param within ...of those, only the ones this
+   *  near him (units): the rest follow a few a frame */
+  function update(all = false, within = Infinity) {
     const reach = REACH[game.state.zoom];
     const h = game.state.hero;
     const inSheet = (i, j) => i * SIZE < sheet.x1 && (i + 1) * SIZE > sheet.x0 && j * SIZE < sheet.z1 && (j + 1) * SIZE > sheet.z0;
@@ -123,27 +151,33 @@ export function createGroundDetail(H, game, { sheet, mesh, basePpu, print, paper
       const [i, j] = key.split(',').map(Number);
       if (!reach || dist(i, j) > reach + KEEP) drop(key);
     }
-    if (!reach) return;
+    if (!reach) { waiting = 0; return; }
     const want = [];
+    let uncovered = 0;
     for (let i = Math.floor((h.x - reach) / SIZE); i <= Math.floor((h.x + reach) / SIZE); i++) {
       for (let j = Math.floor((h.z - reach) / SIZE); j <= Math.floor((h.z + reach) / SIZE); j++) {
-        if (!squares.has(i + ',' + j) && inSheet(i, j) && dist(i, j) <= reach) want.push([dist(i, j), i, j]);
+        if (squares.has(i + ',' + j) || !inSheet(i, j) || dist(i, j) > reach) continue;
+        if (covered(i, j)) want.push([dist(i, j), i, j]);
+        else uncovered++;
       }
     }
     want.sort((a, b) => a[0] - b[0]);
     const t0 = performance.now();
-    for (const [, i, j] of want) {
+    waiting = want.length + uncovered;
+    for (const [d, i, j] of want) {
+      // past the budget: stop, unless printing all of them now (and this one is near enough for that)
+      if (performance.now() - t0 > PER_FRAME_MS && !(all && d <= within)) break;
       const t = performance.now();
       squares.set(i + ',' + j, printSquare(i, j));
       const ms = performance.now() - t;
       timing.printed++;
       timing.ms += ms;
       timing.slowest = Math.max(timing.slowest, ms);
-      if (!all && performance.now() - t0 > PER_FRAME_MS) break;
+      waiting--;
     }
   }
 
-  return { update, stats: () => ({ squares: squares.size, printed: timing.printed, msPerSquare: Math.round(timing.ms / (timing.printed || 1)), slowestMs: Math.round(timing.slowest) }) };
+  return { update, stats: () => ({ squares: squares.size, waiting, printed: timing.printed, msPerSquare: Math.round(timing.ms / (timing.printed || 1)), slowestMs: Math.round(timing.slowest) }) };
 }
 
 const boxOf = (pts) => {

@@ -142,7 +142,9 @@ export const LENS = {
 };
 
 /** Pieces not built yet are built a few per frame: at most buildPerStep, within budgetMs. */
-export const BUILD = { buildPerStep: 4, budgetMs: 5, startShare: 0.5 };
+// startShare: of the near radius, built before the first frame: buildings as far as a street view shows past its
+// edges (they are seen from afar), the small things nearer; the rest follows nearest first over the first seconds
+export const BUILD = { buildPerStep: 4, budgetMs: 5, startShare: 0.5, startShareSmall: 0.3 };
 
 /**
  * Toy scale in paper. Each piece's card is drawn at some height at scale 1 (BASE, units, measured with

@@ -12,7 +12,7 @@ export const HOME_PLACES = [
   { id: 'hellig-kors', name: 'Ved Hellig Kors Kirke', en: 'by Hellig Kors church', kind: 'church', lonLat: [12.551549, 55.687407] },
   { id: 'simeons', name: 'Ved Simeons Kirke', en: 'by Simeons church', kind: 'church', lonLat: [12.552981, 55.693502] },
   { id: 'brorsons', name: 'Ved Brorsons Kirke', en: 'by Brorsons church', kind: 'church', lonLat: [12.546142, 55.687352] },
-  { id: 'runddel', name: 'Ved Nørrebros Runddel', en: 'by Nørrebros Runddel', kind: 'park', lonLat: [12.549135, 55.69434] },
+  { id: 'runddel', name: 'Ved Nørrebros Runddel', en: 'by Nørrebros Runddel', kind: 'park', lonLat: [12.549073, 55.694349] },
   { id: 'folkets-park', name: 'Ved Folkets Park', en: 'by Folkets Park', kind: 'park', lonLat: [12.554577, 55.687656] },
   { id: 'hans-tavsens', name: 'Ved Hans Tavsens Park', en: 'by Hans Tavsens Park', kind: 'park', lonLat: [12.547167, 55.68923] },
   { id: 'lagkagehuset', name: 'Ved Lagkagehuset', en: 'by the Lagkagehuset bakery', kind: 'bakery', lonLat: [12.549314, 55.694146] },

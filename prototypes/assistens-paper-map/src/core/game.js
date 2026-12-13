@@ -444,6 +444,8 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
      *   features(kind)  every loaded 'buildings' | 'streets' | 'areas' feature, each once (core/world/features.js)
      *   tiles()         the loaded tiles: { key, rect, plan, ... }
      *   onTiles(fn)     fn({ added, removed }) whenever tiles load or unload; returns a function that unsubscribes
+     *   covered(rect)   whether every tile under the rectangle { x0, z0, x1, z1 } is loaded (no tile there: true), so
+     *                   what is drawn of it is complete (styles print the ground a piece at a time as tiles arrive)
      *   sites           [{ id, name, ground: { outline, paths, chapel, chapelCentre } }]
      *   sitePlans       site id -> its plan (positions of plots, trees...: for decorating the ground)
      *   landmarks       { churches, flags, far, named }
@@ -457,6 +459,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       features: (kind) => store.features(kind),
       tiles: () => [...store.tiles.values()],
       onTiles: (fn) => subscribe(tileHooks, fn),
+      covered: (rect) => store.keysIn(rect).every((k) => store.has(k) || !store.available(k)),
       sites: SITES,
       sitePlans,
       landmarks,

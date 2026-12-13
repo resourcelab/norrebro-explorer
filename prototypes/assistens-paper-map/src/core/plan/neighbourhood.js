@@ -17,7 +17,7 @@ import { lonLatToUnits, unitsOf } from '../geo.js';
 import { PLAYGROUND_POINTS } from '../../data/landmarks.js';
 import { siteAt, siteEdgeDistance } from '../sites/index.js';
 import { axisOf } from '../world/features.js';
-import { toPavement } from './street.js';
+import { toPavement, roadAt, onRoad, trackBeside } from './street.js';
 import { guessSpecies, treeSize, SPECIES } from '../trees.js';
 import { SCALE } from '../../config.js';
 
@@ -36,24 +36,30 @@ export const freeGround = (t, x, z, r = 0.6) => inReach(t.tile, x, z) && t.inReg
 /**
  * The street and park trees where they stand, each its own species and size (Copenhagen's register, else
  * OpenStreetMap). A tree on the kerb that falls inside a road's drawn (widened) width is moved out onto the pavement
- * (plan/street.js toPavement). Then the crowd is thinned by crown: the biggest trees are placed first, and a tree whose
+ * (plan/street.js toPavement); beside a road drawn at its surveyed width it stays where the city has it (fixed: the
+ * spreading out in core/world.js moves it a few centimetres at most). Then the crowd is thinned by crown: the biggest trees are placed first, and a tree whose
  * trunk would stand deep inside a crown already placed (closer than CROWN_SHARE of their two crowns' radii, and never
  * closer than TREE_GAP) is left out. A double row stays a double row; a grove of saplings the register lists one by
  * one, or trees the move to the pavement piled together, become a few good trees with room to walk between them.
- * Returns [{ x, z, kind, size, named }] (named: the register gave its species).
+ * Returns [{ x, z, kind, size, named, fixed }] (named: the register gave its species).
  */
 const TREE_GAP = 0.75; // units (3.75 m): never two trunks closer than this
 const CROWN_SHARE = 0.62; // of the two crowns' radii added: closer than this, one crown would swallow the other
 export function planStreetTrees(t) {
   const found = [];
   for (const [mx, mz, species, crown, guessed, planted] of t.tile.trees) {
-    const spot = toPavement(t, mx, mz, 0.35);
+    // where the city has it, beside a road drawn as surveyed (or away from roads); beside one drawn at OpenStreetMap's
+    // guessed, widened width, a kerb tree can fall on the drawn road and is moved out onto the pavement
+    const road = roadAt(t, mx, mz);
+    const onTrack = road && road.d < 0 && road.d >= -trackBeside(road, mx, mz);
+    const asIs = freeGround(t, mx, mz, 0.1) && (!road || road.s.fitted) && !onTrack && !onRoad(t.tile.index, mx, mz);
+    const spot = asIs ? [mx, mz] : toPavement(t, mx, mz, 0.35);
     if (!spot) continue;
     const [x, z] = spot;
     const where = t.tile.areas.some((a) => (a.kind === 'park' || a.kind === 'grass') && inBox(a.box, x, z) && inPolygon(x, z, a.pts)) ? 'park' : 'street';
     const kind = species ?? guessSpecies(where, t.rnd);
     const size = treeSize(kind, crown, planted, t.rnd);
-    found.push({ x, z, kind, size, named: Boolean(species) && !guessed, r: crownRadius(kind, size) });
+    found.push({ x, z, kind, size, named: Boolean(species) && !guessed, r: crownRadius(kind, size), fixed: asIs });
   }
   // biggest first (ties: as listed), so the old chestnut stays and the sapling under it goes
   const order = found.map((f, i) => [f, i]).sort((a, b) => b[0].r - a[0].r || a[1] - b[1]).map(([f]) => f);

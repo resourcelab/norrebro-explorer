@@ -17,8 +17,17 @@ import { SPECIES } from '../../core/trees.js';
 import { createEngine, MOODS } from '../../engine/engine.js';
 import { WALK, SCALE } from '../../config.js';
 import { PALETTE, LENS, scaleOf, LOOK, SEASON_MOODS } from './settings.js';
-import { printGround, printGroundLayers, groundPpu } from './world/ground.js';
+import { printBase, printGroundLayers, groundPpu } from './world/ground.js';
 import { createGroundDetail } from './world/ground-detail.js';
+import { createStreetPostLayer } from './world/street-posts.js';
+
+/**
+ * The full ground, a tile-sized chunk at a time (world/ground-detail.js): printed round the walker as far as the tiles
+ * load, without the close-up paving, just under the close-up squares. A chunk waits for the tiles beside it too, up to
+ * a tile further out: so its reach is the tiles' load radius (config TILES.load: 80 units) less a tile.
+ */
+const START_GROUND = { chunks: 26, detail: 9 }; // units round him printed before the first frame (the street view: ~14 across)
+const GROUND_CHUNKS = { size: 20, reach: { close: 52, street: 56, neighbourhood: 60, map: 60 }, keep: 16, lift: 0.002, closeUp: false, perFrameMs: 8 };
 import { createPopup, printOnce } from './world/popup.js';
 import { createMakers } from './world/build.js';
 import { createPresenter } from './world/presenter.js';
@@ -82,6 +91,8 @@ export function createPapercraftStyle(game) {
   let drawOthers = () => {}; // other players: set once the world is built
   let riding = null; // the walker on a bike (world/riding.js): set once he is built
   let detail = null; // the ground printed sharper round him (world/ground-detail.js)
+  let trees = null; // the trees (world/trees.js): they come and go with the tiles
+  let chunks = null; // the ground at the sheet's sharpness, a tile at a time as the tiles load (world/ground-detail.js)
 
   return {
     name: 'papercraft',
@@ -96,15 +107,19 @@ export function createPapercraftStyle(game) {
       const [pts, paint] = portrait(id);
       return P2.printCard(pts, { paint, pxPerUnit: 70, maxPx: 160 }).canvas;
     },
-    pins: REGION, // the ground sheet is printed once, so every tile of the play area must be loaded first
 
     build(nearIds) {
       H.walk.block(game.map.blocks); // the harness's own walk field: only paper-life's critters use it, to roam
-      const sheetMesh = printGround(H, game.map, SHEET);
-      // the ground at his feet, printed again sharper and with more on it, a square at a time as he goes
-      detail = createGroundDetail(H, game, { sheet: SHEET, mesh: sheetMesh, basePpu: groundPpu(SHEET), paper: PALETTE.ground, print: printGroundLayers });
-      if (!new URLSearchParams(location.search).has('nodetail')) { // ?nodetail: the sheet alone, to compare
-        detail.update(true);
+      // the ground in three layers (world/ground.js): a soft base from the overview, printed at once; the full ground
+      // a tile-sized chunk at a time over it as the tiles round him load; and at his feet, sharper and with more on it
+      const sheetMesh = printBase(H, game.map);
+      const ppu = groundPpu(SHEET);
+      chunks = createGroundDetail(H, game, { sheet: SHEET, mesh: sheetMesh, basePpu: ppu, paper: PALETTE.ground, print: printGroundLayers, ...GROUND_CHUNKS, ppu });
+      chunks.update(true, START_GROUND.chunks); // what the first view shows; the rest follows a few a frame
+      H.onStep(() => chunks.update());
+      detail = createGroundDetail(H, game, { sheet: SHEET, mesh: sheetMesh, basePpu: ppu, paper: PALETTE.ground, print: printGroundLayers });
+      if (!new URLSearchParams(location.search).has('nodetail')) { // ?nodetail: without the close-up print, to compare
+        detail.update(true, START_GROUND.detail);
         H.onStep(() => detail.update());
       }
       const creatures = [];
@@ -140,11 +155,12 @@ export function createPapercraftStyle(game) {
 
       presenter = createPresenter(H, makers, { zoom: () => game.state.zoom, radius: game.settings.nearby.radius });
       presenter.start(nearIds, game.settings.nearby.radius);
-      const trees = createTreeLayer(H, game);
+      trees = createTreeLayer(H, game);
       createCutaway(H, [presenter, trees], blocks, tall);
       createCarLayer(H, game);
       createRouteLayer(H, game); // the way to the spot picked on the big map
       createKerbLayer(H, game); // the surveyed kerbs, standing up
+      createStreetPostLayer(H, game); // the city's lamp posts, bollards and road signs
 
       // cyclists: a few printed riders shared by all, moved to where the game says each frame
       const looks = Array.from({ length: RIDER_LOOKS }, (_, k) => printOnce(H, cyclist(k + 3)));
@@ -233,12 +249,12 @@ export function createPapercraftStyle(game) {
       restart: () => window.__papercraft.restart(),
     },
     near(changes) { presenter?.update(changes); },
-    add(things) { if (presenter) presenter.add(makeFor(things)); },
-    remove(ids) { for (const id of ids) blocks.delete(id); presenter?.remove(ids); },
+    add(things) { if (presenter) presenter.add(makeFor(things)); trees?.add(things); },
+    remove(ids) { for (const id of ids) blocks.delete(id); presenter?.remove(ids); trees?.remove(ids); },
     zoom(mode, opts) { camera.set(mode, opts); },
     // the harness's own place() puts the camera on him at once (it calls game.place again through placeHook: same spot)
     jumped(x, z) { window.__papercraft?.place(x, z); },
-    stats: () => ({ ...presenter?.stats(), ground: detail?.stats() }),
+    stats: () => ({ ...presenter?.stats(), ground: detail?.stats(), chunks: chunks?.stats() }),
     heights: () => presenter?.heights(),
     pieces: () => presenter?.pieces(),
   };

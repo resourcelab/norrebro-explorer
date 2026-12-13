@@ -30,17 +30,24 @@ const BUILD_MS = 6; // ms a frame may spend growing templates
 const ORDER = ['distant', 'far', 'near'];
 
 export function createTreeLayer(H, game) {
-  const all = game.things.filter((t) => t.kind === 'tree');
+  // the trees of the loaded tiles: more arrive and leave as the tiles stream (add, remove below)
+  const all = new Map();
   const variantOf = (t) => t.seed % VARIANTS;
   const countOf = new Map();
-  for (const t of all) {
-    const k = `${t.species}|${variantOf(t)}`;
-    countOf.set(k, (countOf.get(k) ?? 0) + 1);
+  function addTrees(things) {
+    for (const t of things) {
+      if (t.kind !== 'tree' || all.has(t.id)) continue;
+      all.set(t.id, t);
+      const k = `${t.species}|${variantOf(t)}`;
+      countOf.set(k, (countOf.get(k) ?? 0) + 1);
+    }
   }
+  addTrees(game.things);
 
   // a layer per species, variant and detail: an instanced mesh for the bark and one for the leaves, each instance
   // with its matrix and its fade (aFade: how far in, and whether it is the one going out)
   const layers = new Map();
+  const full = new Set(); // layers that ran out of room: grown again, bigger
   const waiting = [];
   const queued = new Set();
   const keyOf = (t, detail) => `${t.species}|${variantOf(t)}|${detail}`;
@@ -53,7 +60,10 @@ export function createTreeLayer(H, game) {
   function grow(key) {
     const [species, v, detail] = key.split('|');
     const tpl = treeTemplate({ species, seed: 101 + Number(v) * 37, season: SEASON, detail, fade: true });
-    const cap = 2 * (countOf.get(`${species}|${v}`) ?? 1) + 4; // room for a tree in this detail and fading out of it
+    // room for every tree of its kind loaded now, in this detail and fading out of it (more arriving: grown again, bigger)
+    const old = layers.get(key);
+    const cap = Math.max(2 * (countOf.get(`${species}|${v}`) ?? 1) + 4, old ? old.cap * 2 : 0);
+    if (old) for (const m of old.meshes) { H.scene.remove(m); m.dispose(); }
     const meshes = [];
     for (const [name, part] of [['bark', tpl.bark], ['leaves', tpl.leaves]]) {
       if (!part) continue;
@@ -76,6 +86,8 @@ export function createTreeLayer(H, game) {
       meshes.push(m);
     }
     layers.set(key, { meshes, n: 0, cap });
+    full.delete(key);
+    dirty = true;
   }
   function growSome() {
     if (!waiting.length) return false;
@@ -106,6 +118,7 @@ export function createTreeLayer(H, game) {
     return s;
   }
 
+  let dirty = true;
   const live = new Set(); // the states that stand or are still fading out
   const hidden = new Set(); // the trees in the way now (cutaway.js)
   function choose() {
@@ -115,7 +128,7 @@ export function createTreeLayer(H, game) {
     const near = NEAR[zoom] ?? 0;
     const far = FAR[zoom] ?? 0;
     for (const s of live) s.stands = false;
-    for (const t of all) {
+    for (const t of all.values()) {
       if (Math.abs(t.x - hero.x) > reach || Math.abs(t.z - hero.z) > reach) continue;
       const d = Math.hypot(t.x - hero.x, t.z - hero.z);
       if (d > reach) continue;
@@ -138,7 +151,6 @@ export function createTreeLayer(H, game) {
     }
   }
 
-  let dirty = true;
   function advance(dt) {
     const k = dt / FADE;
     for (const s of live) {
@@ -150,11 +162,11 @@ export function createTreeLayer(H, game) {
       s.a = a;
       s.crown = crown;
       if (s.a >= 1) s.from = null;
-      if (!s.stands && s.shown <= 0) { live.delete(s); s.detail = null; s.from = null; dirty = true; }
+      if (!s.stands && s.shown <= 0) { live.delete(s); s.detail = null; s.from = null; dirty = true; if (!all.has(s.t.id)) state.delete(s.t.id); }
     }
   }
-  function put(L, s, fade, out) {
-    if (L.n >= L.cap) return;
+  function put(L, s, fade, out, key) {
+    if (L.n >= L.cap) { if (!full.has(key)) { full.add(key); waiting.push(key); } return; }
     for (const m of L.meshes) {
       m.setMatrixAt(L.n, s.matrix);
       const f = m.userData.part === 'leaves' ? fade * s.crown : fade;
@@ -166,11 +178,13 @@ export function createTreeLayer(H, game) {
     for (const L of layers.values()) L.n = 0;
     for (const s of live) {
       if (s.shown <= 0) continue;
-      const L = layers.get(keyOf(s.t, s.detail));
-      if (L) put(L, s, s.shown * s.a, false);
+      const key = keyOf(s.t, s.detail);
+      const L = layers.get(key);
+      if (L) put(L, s, s.shown * s.a, false, key);
       if (s.from && s.a < 1) { // the version it is leaving keeps the pixels the new one has not taken yet
-        const F = layers.get(keyOf(s.t, s.from));
-        if (F) put(F, s, s.shown * (1 - s.a), true);
+        const fromKey = keyOf(s.t, s.from);
+        const F = layers.get(fromKey);
+        if (F) put(F, s, s.shown * (1 - s.a), true, fromKey);
       }
     }
     for (const L of layers.values()) {
@@ -197,6 +211,19 @@ export function createTreeLayer(H, game) {
     cutAway(ids) {
       hidden.clear();
       for (const id of ids) hidden.add(id);
+    },
+    /** Tiles loaded or dropped (index.js add/remove): their trees come and go. A tree still fading out finishes. */
+    add: addTrees,
+    remove(ids) {
+      for (const id of ids) {
+        const t = all.get(id);
+        if (!t) continue;
+        all.delete(id);
+        const k = `${t.species}|${variantOf(t)}`;
+        countOf.set(k, countOf.get(k) - 1);
+        const s = state.get(id);
+        if (s && !live.has(s)) state.delete(id);
+      }
     },
     /** What stands now, by detail (for the console). */
     stats() {

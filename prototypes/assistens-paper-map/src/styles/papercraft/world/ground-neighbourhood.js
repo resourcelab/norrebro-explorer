@@ -59,6 +59,19 @@ export function printNeighbourhoodGround(k, map) {
 const inside = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
 
 /**
+ * The ground from the overview alone, inside the play area too: the soft base under the tiles' own print, so the ground
+ * never shows a hole where their tiles are not loaded yet (far off, or the first moment after a jump).
+ */
+export function printOverviewGround(k, map) {
+  const context = map.overview;
+  const byWidth = (a, b) => a.width - b.width;
+  printAreas(k, context.areas);
+  printStreets(k, context.streets.filter((s) => s.width >= ROAD_MIN_WIDTH).sort(byWidth), context.streets.filter((s) => s.width < ROAD_MIN_WIDTH));
+  printBuildings(k, context.buildings);
+  veilOutside(k, map.region);
+}
+
+/**
  * Paint on the ground: zebra crossings (from the tiles' plans), white lines on the pitches (their axis, core/world/
  * features.js), and chalk hopscotch courts in the school yards.
  */

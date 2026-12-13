@@ -98,6 +98,10 @@ export function createMakers(H, popup, { onCritter }) {
     fence: (t) => { const y = YARD[t.style] ?? YARD.fence; return placeRun(H, popup, [t.a, t.b], { h: y.h, t: y.t, wall: t.style === 'hedge' ? hedgePaint : fencePaint(t.style), lid: t.style === 'hedge' ? hedgePaint : fencePaint(t.style) }); },
     // a parked car: a little paper car copied from its colour's template (from afar it is printed on the street too)
     car: () => null, // all the cars are drawn together, as instances (world/cars.js)
+    // the city's lamp posts, bollards and road signs: drawn together, as instances (world/street-posts.js)
+    'street-lamp': () => null,
+    bollard: () => null,
+    'road-sign': () => null,
     // a bike to ride (core/rides.js): the 3D paper model the walker rides (pieces/bikes3d.js), parked on its stand
     // parked, it stands still: its cards merged by material (the one he rides is its own model, with moving parts)
     bike: (t) => popup(null, null, { node: mergeByMaterial(bikes3d(t.bike)), height: 3.1, x: t.x, z: t.z, yaw: t.heading, scale: scaleOf('walker') }),
@@ -129,7 +133,7 @@ export function createMakers(H, popup, { onCritter }) {
     const makers = new Map();
     for (const t of things) {
       const make = piece[t.kind] ?? byCategory;
-      makers.set(t.id, { kind: t.kind, x: t.x, z: t.z, node: CONSTRUCTIONS.has(t.kind), eager: t.kind === 'critter', make: () => make(t) });
+      makers.set(t.id, { kind: t.kind, category: t.category, x: t.x, z: t.z, node: CONSTRUCTIONS.has(t.kind), eager: t.kind === 'critter', make: () => make(t) });
     }
     return makers;
   };

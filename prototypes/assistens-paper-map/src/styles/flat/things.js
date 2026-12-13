@@ -66,6 +66,9 @@ export function drawThing(p, t) {
       turnedRect(t.x, t.z, Math.atan2(-Math.sin(t.facing), Math.cos(t.facing)), 0.72, 0.24);
       break;
     case 'lamp': dot(t.x, t.z, 0.18, COLOURS.lamp); break;
+    case 'street-lamp': dot(t.x, t.z, 0.12, COLOURS.lamp); break;
+    case 'bollard': dot(t.x, t.z, 0.05, '#55524c'); break;
+    case 'road-sign': dot(t.x, t.z, 0.08, /^E|^D/.test(t.codes[0]) ? '#2f63b0' : '#c4373a'); break;
     case 'tap': dot(t.x, t.z, 0.25, COLOURS.tap); break;
     case 'critter': dot(t.x, t.z, 0.18, '#2f2d2e'); break;
     case 'gate-post': dot(t.x, t.z, 0.35, COLOURS.wall); break;

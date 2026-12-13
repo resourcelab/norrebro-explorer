@@ -27,7 +27,10 @@
  *   bin, picnic-table (yaw), bus-stop (yaw), traffic-light (yaw)
  *   crossing      a zebra crossing: angle (across the road), along (the road's direction), length (its width),
  *                 signals
- *   bike-rack     -                                      corner-sign  names
+ *   bike-rack     lane (true: in a parking lane, as the city has it) corner-sign  names
+ *   street-lamp   toward (its arm's way, radians, or null)  bollard   type (the register's material: Varmgalvaniseret,
+ *                                                                     Træ, Granit)
+ *   road-sign     codes (the Danish sign codes on its post, most telling first: 'C61', 'E33'...), yaw (the way it faces)
  *   fingerpost    arms: [{ name, dx, metres }]          flag         name, color
  *   church        name, pts, tower: [x, z], shape (core/map/shapes.js: its volumes, or null)
  *   shopfront     name, place (OSM type: bakery, cafe...), group (food | shop | everyday | culture), label (the type
@@ -57,7 +60,7 @@ import { rng, seedOf } from './random.js';
 import { planStreetTrees, planPlaygrounds, planCornerSigns, freeGround } from './plan/neighbourhood.js';
 import { planPlaygroundKit, planSchoolyards, planPitchKit } from './plan/play.js';
 import { planBarriers } from './plan/barriers.js';
-import { planStreetFurniture, planCrossings, onRoad } from './plan/street.js';
+import { planStreetFurniture, planRegisterPoints, planCrossings, onRoad } from './plan/street.js';
 import { planParking } from './plan/parking.js';
 import { keepWayClear } from './plan/walkway.js';
 import { planShopfronts } from './plan/shops.js';
@@ -113,6 +116,7 @@ export function describeTile(tile, inRegion) {
   const pitchKit = planPitchKit(t);
   const fences = planBarriers(t);
   const furniture = planStreetFurniture(t);
+  const registered = planRegisterPoints(t);
   const crossings = planCrossings(t);
   const parking = planParking({ ...t, crossings });
   const cornerSigns = planCornerSigns(t);
@@ -131,7 +135,7 @@ export function describeTile(tile, inRegion) {
     const levels = use && !b.levels && b.storeys > 2 ? (use.use === 'school' ? 4 : 1) : b.storeys;
     add('block', { x, z, pts: b.pts, levels, low: levels <= 1 && !use, buildingId: b.id, use: use?.use ?? null, useName: use?.name ?? null });
   }
-  for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: treeSolid(s.kind, s.size), area: 'street' });
+  for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: treeSolid(s.kind, s.size), area: 'street', ...(s.fixed ? { fixed: true } : {}) });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {
     add('playground', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, mapped: e.mapped, ...(e.signature ? { signature: e.signature } : {}), solid: SOLID.kit[e.kind] || undefined, run: kitRun(e.kind, e.x, e.z, e.yaw) ?? undefined });
   }
@@ -139,12 +143,16 @@ export function describeTile(tile, inRegion) {
   for (const e of [...pitchKit, ...schoolyards.kit.filter((k) => k.sport)]) add('sport-kit', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, solid: KIT[e.kind] });
   for (const f of schoolyards.flagpoles) add('flagpole', { x: f.x, z: f.z, name: f.name, solid: SOLID.flagpole });
   for (const f of fences) add('fence', { x: f.x, z: f.z, a: f.a, b: f.b, style: f.style, run: { a: f.a, b: f.b, half: f.half } }); // stops him: open where a way passes
-  for (const r of furniture.racks) add('bike-rack', { x: r.x, z: r.z, yaw: r.yaw, solid: SOLID.rack, ...(r.fixed ? { fixed: true } : {}) });
+  for (const r of furniture.racks) add('bike-rack', { x: r.x, z: r.z, yaw: r.yaw, solid: SOLID.rack, ...(r.fixed ? { fixed: true } : {}), ...(r.lane ? { lane: true } : {}) });
   for (const b of furniture.benches) add('bench', { x: b.x, z: b.z, yaw: b.yaw, facing: b.facing, solid: SOLID.bench, ...(b.fixed ? { fixed: true } : {}) });
   for (const b of furniture.bins) add('bin', { x: b.x, z: b.z, solid: SOLID.bin, ...(b.fixed ? { fixed: true } : {}) });
   for (const p of furniture.picnics) add('picnic-table', { x: p.x, z: p.z, yaw: p.yaw, solid: SOLID.picnic });
   for (const p of furniture.taps) add('tap', { x: p.x, z: p.z, solid: SOLID.tap });
   for (const p of furniture.lamps) add('lamp', { x: p.x, z: p.z, solid: SOLID.lamp });
+  // the city's own lamp posts, bollards and road signs, where its register has them (plan/street.js)
+  for (const p of registered.lamps) add('street-lamp', { x: p.x, z: p.z, toward: p.toward, solid: SOLID.streetLamp, fixed: true });
+  for (const b of registered.bollards) add('bollard', { x: b.x, z: b.z, type: b.type, fixed: true }); // (low: walked past, not round)
+  for (const s of registered.signs) add('road-sign', { x: s.x, z: s.z, yaw: s.yaw, codes: s.codes, solid: SOLID.roadSign, fixed: true });
   for (const p of furniture.busStops) add('bus-stop', { x: p.x, z: p.z, yaw: p.yaw, solid: SOLID.busStop });
   for (const c of crossings) {
     add('crossing', { x: c.x, z: c.z, angle: c.angle, along: c.along, length: c.length, signals: c.signals });
@@ -152,7 +160,7 @@ export function describeTile(tile, inRegion) {
   }
   for (const s of cornerSigns) add('corner-sign', { x: s.x, z: s.z, names: s.names, solid: SOLID.sign });
   for (const f of shopfronts) add('shopfront', f); // on the block's wall: the block is the solid part
-  const spread = keepWayClear(t, spreadOut(made, (x, z) => freeGround(t, x, z, 0.2) && !onRoad(tile.index, x, z)));
+  const spread = keepWayClear(t, spreadOut(made, (x, z, th) => (th.lane ? onRoad(tile.index, x, z) : freeGround(t, x, z, 0.2) && !onRoad(tile.index, x, z))));
   // parked cars last: one that would stand against a rack, a tree or a sign at the kerb, or on another car, is left out
   const solids = spread.filter((s) => s.solid);
   const parked = [];
@@ -183,7 +191,7 @@ function carRun(c) {
 }
 
 /** Which solid things give way to which when two crowd each other: earlier in the list stays put. */
-const STAYS = ['playground', 'sport-kit', 'corner-sign', 'traffic-light', 'bus-stop', 'flagpole', 'tree', 'bench', 'picnic-table', 'bike-rack', 'bin', 'tap', 'lamp'];
+const STAYS = ['playground', 'sport-kit', 'corner-sign', 'traffic-light', 'bus-stop', 'flagpole', 'tree', 'street-lamp', 'road-sign', 'bench', 'picnic-table', 'bike-rack', 'bin', 'tap', 'lamp'];
 
 /**
  * Solid things that crowd each other (a bench against a tree trunk, a bin in a bike rack) are nudged apart: the one
@@ -209,7 +217,7 @@ function spreadOut(things, free) {
     for (let r = 0.15; r <= (t.fixed ? FIXED_SHIFT : 0.7) + 1e-9 && !spot; r += t.fixed ? 0.05 : 0.15) {
       for (let k = 0; k < 12 && !spot; k++) {
         const [x, z] = [t.x + Math.cos((k / 12) * 2 * Math.PI) * r, t.z + Math.sin((k / 12) * 2 * Math.PI) * r];
-        if (clear(t, x, z) && free(x, z)) spot = [x, z];
+        if (clear(t, x, z) && free(x, z, t)) spot = [x, z];
       }
     }
     if (spot) { [t.x, t.z] = spot; kept.push(t); } else if (apart(t, t.x, t.z)) kept.push(t); else dropped.add(t); // no roomier spot: as it was, or left out if it would stand in another

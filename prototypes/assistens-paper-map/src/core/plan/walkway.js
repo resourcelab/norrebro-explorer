@@ -17,14 +17,14 @@ import { BUILDING_CLEARANCE } from '../map/walk.js';
 import { siteBlocks } from '../sites/index.js';
 
 const GAP = WALK.radius * 2 + 0.06; // units: the narrowest gap he walks through
-const MOVABLE = new Set(['corner-sign', 'traffic-light', 'bus-stop', 'bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap', 'playground', 'sport-kit']);
+const MOVABLE = new Set(['corner-sign', 'traffic-light', 'bus-stop', 'bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap', 'playground', 'sport-kit', 'street-lamp', 'road-sign']);
 // signs, lights and bus stops are how a child finds the way: they are moved, and left out only when nowhere along the
 // kerb leaves the way open; playground and sports kit that a mapped playground puts on the pavement is left out
-const DROPPABLE = new Set(['bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap', 'playground', 'sport-kit']);
+const DROPPABLE = new Set(['bench', 'picnic-table', 'bin', 'bike-rack', 'lamp', 'tap', 'playground', 'sport-kit', 'street-lamp', 'road-sign']);
 // small things give way first; what is how a child finds the way, last
-const ORDER = ['bin', 'bike-rack', 'tap', 'lamp', 'picnic-table', 'bench', 'bus-stop', 'corner-sign', 'traffic-light', 'tree'];
+const ORDER = ['bin', 'bike-rack', 'road-sign', 'tap', 'lamp', 'street-lamp', 'picnic-table', 'bench', 'bus-stop', 'corner-sign', 'traffic-light', 'tree'];
 /** What moves to the kerb's edge of the sidewalk when it closes the sidewalk. */
-const KERBSIDE = new Set(['bike-rack', 'bus-stop', 'corner-sign', 'traffic-light', 'tree']);
+const KERBSIDE = new Set(['bike-rack', 'bus-stop', 'corner-sign', 'traffic-light', 'tree', 'street-lamp', 'road-sign']);
 const KERB_EDGE = 0.02; // units in from the kerb that a kerbside thing's near side stands
 const MAX_SHIFT = 0.6; // units a thing may move to reach the kerb (further, and it would be somewhere else)
 const SLIDES = [0.6, -0.6, 1.2, -1.2]; // units up or down the kerb a bus stop or a sign may slide to leave the way open

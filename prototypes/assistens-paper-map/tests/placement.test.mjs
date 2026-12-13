@@ -22,7 +22,9 @@ test('nothing stands in a building, on a road or in water', () => {
   for (const t of things) {
     if (BUILT.has(t.kind)) continue;
     if (idx.buildingAt(t.x, t.z, 0)) bad.push(`${t.id} in a building`);
-    if (onRoad(idx, t.x, t.z) !== (t.kind === 'car')) bad.push(t.kind === 'car' ? `${t.id} parked off the road` : `${t.id} on a road`);
+    // (cars, and the racks the city stands in a parking lane, on the road; bollards anywhere; nothing else)
+    if (t.kind === 'bollard') continue; // (where the city has it: a row across a street closes it to cars)
+    if (onRoad(idx, t.x, t.z) !== (t.kind === 'car' || Boolean(t.lane))) bad.push(t.kind === 'car' ? `${t.id} parked off the road` : t.lane ? `${t.id} (a rack in a parking lane) off the road` : `${t.id} on a road`);
     if (idx.inWater(t.x, t.z)) bad.push(`${t.id} in water`);
   }
   assert.deepEqual(bad, []);

@@ -34,8 +34,8 @@ export function createMyStyle(game) {
     name: 'my-style',
 
     // Optional: tiles to load before build() and never drop, as { x0, z0, x1, z1 } in units. Pin only if you must
-    // draw a fixed area at once (papercraft pins the play area: its ground is printed as one sheet). Without pins,
-    // tiles stream round the walker.
+    // draw a fixed area at once. Without pins, tiles stream round the walker (papercraft prints its ground a tile at a
+    // time as they load; game.map.covered(rect) says when everything under a rectangle is in).
     pins: null,
 
     // Draw the world. game.things is every thing present now (see below); nearIds is a Set of the ids that are near
