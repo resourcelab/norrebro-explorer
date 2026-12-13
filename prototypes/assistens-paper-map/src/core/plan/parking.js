@@ -21,6 +21,7 @@ const FILLED = 0.41; // share of spaces with a car in: about half what the stree
 const PAINTS = 9; // how many car colours a style offers; paint picks one
 const ROAD_REACH = 2.5; // units: a stretch further than this from any road is a car park off the street
 const DRIVE = 3.2 * TOY.streetWiden * SCALE; // units: the lane left free down the middle for traffic (3.2 m, widened)
+const DRIVE_FITTED = 3.0 * SCALE; // on a road drawn as surveyed (its real width): the real lane, 3 m
 const KERB_GAP = 0.06; // units between a parked car and the kerb (or the cycle track's kerb)
 const MIDDLE = 0.3; // a register line nearer the middle than this share of the half-width is a row down the middle
 const MIN_FIT = 0.75; // an angled row on a tight street: its cars drawn down to this share of their size, to fit
@@ -69,13 +70,16 @@ export function planParking(t) {
         // room for a row on each side and a free lane between. An angled row keeps its real angle: where it doesn't
         // fit, its cars are drawn a little smaller (down to MIN_FIT), and where even that doesn't fit they stand as
         // marked and the lane between is narrower. A car along the kerb that doesn't fit isn't drawn.
-        const room = (edgeOf(sides[0]) + edgeOf(sides[1] ?? sides[0]) - DRIVE) / 2;
-        if (angled && depth > room) {
+        const drive = road.s.fitted ? DRIVE_FITTED : DRIVE;
+        const room = (edgeOf(sides[0]) + edgeOf(sides[1] ?? sides[0]) - drive) / 2;
+        // (on a road drawn at its real width, a car along the kerb is drawn smaller where it doesn't fit, as an angled one)
+        if ((angled || road.s.fitted) && depth > room) {
           const f = Math.max(MIN_FIT, room / depth);
+          if (!angled && depth * f > room + 0.02) continue; // still too big along the kerb: the space stays empty
           [len, wid, depth] = [len * f, wid * f, depth * f];
         } else if (depth > room + 0.02) continue;
-        const middle = Math.abs(off * TOY.streetWiden) < road.s.half * MIDDLE && road.s.half > 2 * depth + DRIVE;
-        let out_ = middle ? depth / 2 + DRIVE / 2 : edge - depth / 2; // against the kerb, or a row down the middle
+        const middle = Math.abs(off * (road.s.fitted ? 1 : TOY.streetWiden)) < road.s.half * MIDDLE && road.s.half > 2 * depth + drive;
+        let out_ = middle ? depth / 2 + drive / 2 : edge - depth / 2; // against the kerb, or a row down the middle
         if (!middle) {
           // where the house fronts stand close to a widened street, the car moves out from the kerb until the walker
           // fits between it and the houses; if the road has no room for that, the space is left empty

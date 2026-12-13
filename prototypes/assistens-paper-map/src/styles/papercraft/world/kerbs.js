@@ -8,8 +8,8 @@
  */
 import * as THREE from 'three';
 
-const HEIGHT = { road: 0.03, track: 0.022, path: 0.016, drive: 0.016 }; // units (a 12 cm kerb is 0.024: a hair more, to read)
-const WIDTH = { road: 0.034, track: 0.03, path: 0.026, drive: 0.026 }; // units (15 cm granite)
+const HEIGHT = { road: 0.045, track: 0.032, path: 0.02, drive: 0.02 }; // units (a 12 cm kerb is 0.024: raised to read at the toy scale)
+const WIDTH = { road: 0.05, track: 0.042, path: 0.03, drive: 0.03 }; // units (15 cm granite, widened like the height)
 const CHECK_EVERY = 0.5; // seconds between looks at which tiles are loaded
 
 function graniteTexture() {

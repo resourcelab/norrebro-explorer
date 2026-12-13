@@ -102,12 +102,6 @@ export function toPavement(t, x, z, room = 0.3) {
   return freeGround(t, px, pz, room) ? [px, pz] : null;
 }
 
-/** Whether (x, z) is on the carriageway of a road drawn as surveyed (core/world/features.js fittedStreet). */
-function onFittedRoad(t, x, z) {
-  const road = roadAt(t, x, z);
-  return Boolean(road?.s.fitted) && road.d < -trackBeside(road, x, z) - 0.02;
-}
-
 /**
  * Mapped street furniture: { benches, racks, bins, picnics, taps, lamps, busStops }, each [{ x, z, yaw? }]; a bench
  * also its facing (core/plan/benches.js: its back to a wall and set against it, else facing the water or the nearest way).
@@ -117,11 +111,13 @@ export function planStreetFurniture(t) {
   const out = { bench: [], bikes: [], bin: [], picnic: [], tap: [], lamp: [], 'bus-stop': [] };
   const place = (kind, x, z, yaw, reg = false) => {
     if (!out[kind]) return; // (a tile's props are its own: each is mapped in one tile only)
-    // from Copenhagen's register: where the city has it, unless that is in a building or out on a road drawn as built
+    // from Copenhagen's register: where the city has it, on free ground (not in a building or water, clear of the
+    // cemetery's walls and gates) beside a road drawn as built
     // (only beside a road drawn as surveyed, or away from roads: beside one drawn from OpenStreetMap's guessed width,
     // the city's spot can fall on the drawn road, and it goes to the drawn pavement as before)
     const road = roadAt(t, x, z);
-    const asIs = reg && !t.tile.index.buildingAt(x, z, 0.05) && (!road || road.s.fitted) && !onFittedRoad(t, x, z);
+    // (a rack the city stands out in a parking lane: the game has no rack on a road yet, so it goes to the pavement)
+    const asIs = reg && freeGround(t, x, z, 0.05) && (!road || road.s.fitted) && !onRoad(t.tile.index, x, z);
     const spot = asIs ? [x, z] : toPavement(t, x, z, kind === 'bus-stop' ? 0.5 : 0.3);
     if (!spot || (!asIs && out[kind].some((q) => Math.hypot(q.x - spot[0], q.z - spot[1]) < SPACING[kind]))) return;
     if (kind === 'bench') {

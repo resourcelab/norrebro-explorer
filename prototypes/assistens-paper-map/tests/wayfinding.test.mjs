@@ -64,9 +64,13 @@ test('fingerposts point to every far place with a sensible distance', () => {
   for (const p of posts) for (const a of p.arms) assert.ok(a.metres >= 100 && a.metres <= 3000, `${a.name} ${a.metres} m`);
 });
 
-test('streets are drawn wider than mapped; the overview reaches the lakes', () => {
-  const s = game.map.features('streets').find((x) => x.width >= 8);
+test('streets are drawn wider than mapped, or at their surveyed width; the overview reaches the lakes', () => {
+  const streets = game.map.features('streets');
+  const s = streets.find((x) => x.width >= 8 && !x.fitted);
   assert.ok(Math.abs(s.half - (s.width * SCALE * TOY.streetWiden) / 2) < 1e-9);
+  // a road fitted to its surveyed kerbs (scripts/pack-world.mjs) is drawn at its real width: half of it either side
+  for (const f of streets.filter((x) => x.fitted)) assert.ok(Math.abs(f.half - (f.width * SCALE) / 2) < 1e-9, `${f.name}: ${f.half} for ${f.width} m`);
+  assert.ok(streets.some((x) => x.fitted), 'the surveyed roads are fitted');
   assert.ok(game.map.overview.areas.some((a) => a.kind === 'water'));
   const b = game.map.bounds;
   assert.ok(b.x0 < REGION.x0 && b.z0 < REGION.z0 && b.x1 > REGION.x1 && b.z1 > REGION.z1, 'the overview surrounds the play area');

@@ -14,7 +14,7 @@ export const LANDMARKS = [
   { id: 'folkets-park', kind: 'flag', name: 'Folkets Park', lonLat: [12.554577, 55.687656], color: '#5f9a48' },
   { id: 'hans-tavsens', kind: 'flag', name: 'Hans Tavsens Park', lonLat: [12.547167, 55.68923], color: '#5f9a48' },
   // the play area reaches the lakes: a flag on Dronning Louises Bro, between Peblinge Sø and Sortedams Sø
-  { id: 'lakes', kind: 'flag', name: 'Dronning Louises Bro', lonLat: [12.564067, 55.686525], color: '#3f7ab8' }, // on its pavement
+  { id: 'lakes', kind: 'flag', name: 'Dronning Louises Bro', lonLat: [12.56407, 55.686512], color: '#3f7ab8' }, // on its pavement (its south side, clear of the kerb)
   { id: 'blaagaards-plads', kind: 'flag', name: 'Blågårds Plads', lonLat: [12.557257, 55.686555], color: '#c4523a' },
   { id: 'sankt-hans-torv', kind: 'flag', name: 'Sankt Hans Torv', lonLat: [12.560688, 55.690795], color: '#c4523a' },
   // beyond the walkable area

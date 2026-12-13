@@ -100,8 +100,8 @@ const MARK_PAINT = {
   parking: 'rgba(240,238,230,0.8)', service: 'rgba(240,238,230,0.85)', bump: 'rgba(246,244,236,0.9)', ramp: 'rgba(246,244,236,0.9)',
   yellow: 'rgba(236,196,72,0.95)', blue: 'rgba(52,112,186,0.92)', red: 'rgba(170,74,56,0.9)',
 };
-const KERBSTONE = LOOK.snow ? '#f2f2ef' : '#cfcabe'; // granite, pale
-const KERB_PRINT = { road: 0.032, track: 0.028, path: 0.022, drive: 0.022 }; // units wide (15 cm and so on, a little more to read)
+const KERBSTONE = LOOK.snow ? '#f2f2ef' : '#dcd8ce'; // granite, pale
+const KERB_PRINT = { road: 0.055, track: 0.045, path: 0.03, drive: 0.03 }; // units wide: the kerbstone and its shadow, as the standing kerb (world/kerbs.js)
 
 /**
  * The streets as surveyed (Copenhagen's register): every kerbstone line printed where it runs, then every painted

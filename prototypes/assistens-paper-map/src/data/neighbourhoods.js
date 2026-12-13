@@ -18,7 +18,7 @@ export const NEIGHBOURHOODS = {
     // it, and `without` cuts back what that brings in beyond the park (streets there only reached from outside)
     playArea: { x0: 40, z0: 160, x1: 1530, z1: 1265, without: [{ x0: 600, z0: 0, x1: 1600, z1: 213 }, { x0: 0, z0: 300, x1: 138, z1: 1300 }] },
     // the pavement on Kapelvej by the cemetery's chapel gate: a street, not inside the cemetery
-    start: [759.2, 788.3],
+    start: [758.0, 788.0],
     startName: { da: 'Kapelvej', en: 'Kapelvej' },
   },
 };
