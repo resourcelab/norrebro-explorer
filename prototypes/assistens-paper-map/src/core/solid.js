@@ -18,3 +18,32 @@ export const SOLID = {
     // the neighbourhood's own (data/signature-playgrounds.js); the rubber hills you walk over
     'plane-nose': 0.9, 'plane-wing': 0.6, 'plane-tail': 0.7, galleon: 1.4, hill: 0, tent: 0.25 },
 };
+
+/**
+ * Play equipment's own footprint, for collision: [x0, x1, z0, z1] in the piece's frame (x along its yaw, units), measured
+ * from the drawn models. Collision is a capsule along the long side (kitRun), a little inside the frame, so he walks
+ * right up to the legs and round the ends; a circle (SOLID.kit) is only the room planning keeps round it.
+ */
+export const KIT_BOX = {
+  swings: [-0.86, 0.86, -0.47, 0.47], basketswing: [-0.82, 0.82, -0.5, 0.5], slide: [-0.43, 0.47, -0.88, 1.02],
+  climber: [-0.5, 0.5, -0.5, 0.5], springy: [-0.22, 0.39, -0.07, 0.07], seesaw: [-0.33, 0.33, -0.75, 0.74],
+  playhouse: [-0.45, 0.45, -0.44, 0.45], roundabout: [-0.45, 0.45, -0.45, 0.45], tent: [-0.97, 0.97, -0.84, 0.84],
+  'plane-nose': [-0.29, 1.94, -1.41, 0.31], 'plane-wing': [0.2, 0.87, -1.2, -0.41], 'plane-tail': [-1.55, 0.05, -0.92, 0.59],
+  galleon: [-1.09, 0.92, -2.01, 2.04],
+};
+const KIT_INSET = 0.88; // of the drawn frame: legs splay, a roof overhangs; he may brush them
+
+/** The collision run of a piece of play equipment at (x, z) turned yaw: { a, b, half } or null (sand, hills). */
+export function kitRun(kind, x, z, yaw = 0) {
+  const box = KIT_BOX[kind];
+  if (!box || SOLID.kit[kind] === 0) return null;
+  const [x0, x1, z0, z1] = box;
+  const [cx, cz] = [(x0 + x1) / 2, (z0 + z1) / 2];
+  const [w, d] = [(x1 - x0) * KIT_INSET, (z1 - z0) * KIT_INSET];
+  const half = Math.min(w, d) / 2;
+  const reach = Math.max(w, d) / 2 - half; // the capsule's spine, either side of the middle
+  const [ux, uz] = w >= d ? [1, 0] : [0, 1];
+  const [c, s] = [Math.cos(yaw), Math.sin(yaw)];
+  const world = (lx, lz) => [x + lx * c - lz * s, z + lx * s + lz * c]; // the piece's frame to the map
+  return { a: world(cx - ux * reach, cz - uz * reach), b: world(cx + ux * reach, cz + uz * reach), half };
+}

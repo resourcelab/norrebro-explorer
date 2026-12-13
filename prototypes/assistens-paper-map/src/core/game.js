@@ -254,6 +254,26 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     return true;
   }
 
+  /**
+   * Never inside a solid thing: one can appear round him (its tile loads as he walks onto the spot, a car parks), and
+   * inside one every step is blocked. He is moved the shortest way out, or failing that (wedged between several) to the
+   * nearest free spot round him. The map's own walls and edges are left to the mover: while tiles load, the edge of
+   * what is loaded can stand where he is for a moment.
+   */
+  function unstick() {
+    const h = state.hero;
+    if (colliders.solidAt(h.x, h.z) === null || colliders.mapBlocks(h.x, h.z)) return;
+    let at = colliders.pushOut(h.x, h.z);
+    for (let r = 0.1; colliders.blocked(...at) && r <= 3; r += 0.1) {
+      const n = Math.ceil((2 * Math.PI * r) / 0.1);
+      for (let k = 0; k < n; k++) {
+        const spot = [h.x + Math.cos((k / n) * 2 * Math.PI) * r, h.z + Math.sin((k / n) * 2 * Math.PI) * r];
+        if (!colliders.blocked(...spot)) { at = spot; break; }
+      }
+    }
+    if (!colliders.blocked(...at)) mover.place(at[0], at[1], h.heading);
+  }
+
   /** The loaded tile under (x, z), or undefined. */
   const tileAt = (x, z) => [...store.tiles.values()].find((tl) => x >= tl.rect.x0 && x < tl.rect.x1 && z >= tl.rect.z0 && z < tl.rect.z1);
 
@@ -291,7 +311,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       state.time += dt;
       const intent = game.input.read();
       if (doing) stepActivity(dt, intent);
-      else mover.step(dt, intent, colliders.blocked, colliders);
+      else { unstick(); mover.step(dt, intent, colliders.blocked, colliders); }
       traffic.step(dt);
       sinceTiles += dt;
       if (sinceTiles >= TILES.checkEvery) { sinceTiles = 0; stream(state.hero.x, state.hero.z); }

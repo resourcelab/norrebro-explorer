@@ -47,7 +47,7 @@
  * Sizes: a style draws each kind at its TOY.heights (config.js), times a thing's own `size` where it has one, so every
  * style keeps the same proportions.
  */
-import { SOLID } from './solid.js';
+import { SOLID, kitRun } from './solid.js';
 import { treeSolid } from './trees.js';
 import { WALK } from '../config.js';
 import { planParkedBikes } from './rides.js';
@@ -133,7 +133,7 @@ export function describeTile(tile, inRegion) {
   }
   for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: treeSolid(s.kind, s.size), area: 'street' });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {
-    add('playground', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, mapped: e.mapped, ...(e.signature ? { signature: e.signature } : {}), solid: SOLID.kit[e.kind] || undefined });
+    add('playground', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, mapped: e.mapped, ...(e.signature ? { signature: e.signature } : {}), solid: SOLID.kit[e.kind] || undefined, run: kitRun(e.kind, e.x, e.z, e.yaw) ?? undefined });
   }
   const KIT = { goal: SOLID.goal, hoop: SOLID.hoop, table: SOLID.table, ramp: SOLID.ramp };
   for (const e of [...pitchKit, ...schoolyards.kit.filter((k) => k.sport)]) add('sport-kit', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, solid: KIT[e.kind] });
