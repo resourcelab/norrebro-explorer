@@ -22,6 +22,7 @@
 import { SCALE, TOY } from '../../config.js';
 import { toUnits } from '../geo.js';
 import { signedArea, boundsOf, segmentDistance } from '../map/math.js';
+import { offsetLine } from '../map/sides.js';
 
 /** Roofs without walls (a carport, a canopy): printed from above, and the walker goes under them. */
 const OPEN = new Set(['roof', 'carport']);
@@ -153,6 +154,7 @@ export function prepareTile(raw, { landmarkIds, insideSite }) {
     buildings.push({ type: 'building', id: b.id, kind: b.kind, levels: b.levels ?? null, storeys: storeysOf(b, area), name: b.name, pts, box: box(pts), area, raised, open, landmark });
   }
   const streets = raw.streets.map((s) => {
+    if (s.fit) return fittedStreet(s);
     const pts = s.pts.map(toUnits);
     const half = drawnHalf(s.width);
     return { type: 'street', id: s.id, name: s.name, kind: s.kind, width: s.width, pts, box: box(pts), half, sides: sidesOf(s) };
@@ -168,12 +170,54 @@ export function prepareTile(raw, { landmarkIds, insideSite }) {
     // [x, z, species?, crown m?, guessed, planted?]: species, crown and planting year from Copenhagen's register
     // (core/trees.js), where it has them
     trees: raw.trees.map(([x, z, species, crown, guessed, planted]) => [...toUnits([x, z]), species ?? null, crown ?? null, Boolean(guessed), planted ?? null]),
-    // [x, z, kind, angle?, length?]: angle in radians (null: along the kerb), length in units, for props with a length
-    props: raw.props.map(([x, z, kind, angle, length]) => (length === undefined ? [...toUnits([x, z]), kind] : [...toUnits([x, z]), kind, angle, length * SCALE])),
+    // [x, z, kind, angle?, length?, reg?]: angle in radians (null: along the kerb), length in units, for props with a length
+    // a sixth field 1: from Copenhagen's register, standing where the city has it (core/plan/street.js leaves it there)
+    props: raw.props.map(([x, z, kind, angle, length, reg]) => (length === undefined || length === null
+      ? (reg ? [...toUnits([x, z]), kind, angle ?? undefined, undefined, true] : [...toUnits([x, z]), kind, angle ?? undefined])
+      : [...toUnits([x, z]), kind, angle, length * SCALE, Boolean(reg)])),
     // parking stretches along the kerbs: { pts (units), n spaces, a: angle to the kerb in degrees } (core/plan/parking.js)
     parking: (raw.parking ?? []).map((p) => ({ pts: p.pts.map(toUnits), n: p.n, a: p.a })),
     pois: raw.pois.map(([x, z, name, category, type]) => ({ x: x * SCALE, z: z * SCALE, name, category, type: type ?? null })),
+    street: raw.street ? surveyedStreet(raw.street) : null,
   };
+}
+
+/**
+ * The streets as surveyed (Copenhagen's register, scripts/pack-world.mjs), in units: { kerbs: [{ k, pts, box }], marks:
+ * [{ k, pts, box }] (the road's painted markings, outlines), tracks: [{ w, pts }], islands: [{ pts }], lamps, bollards,
+ * signs, stops, signals: [[x, z, ...]] }. Lines come packed flat: [head..., x, z, x, z, ...].
+ */
+function surveyedStreet(raw) {
+  const unpack = (row, head) => {
+    const pts = [];
+    for (let i = head; i < row.length - 1; i += 2) pts.push([row[i] * SCALE, row[i + 1] * SCALE]);
+    return pts;
+  };
+  const withBox = (pts, f) => ({ ...f, pts, box: box(pts) });
+  const points = (list = []) => list.map(([x, z, ...rest]) => [x * SCALE, z * SCALE, ...rest]);
+  return {
+    kerbs: (raw.kerbs ?? []).map((r) => withBox(unpack(r, 1), { k: r[0] })),
+    marks: (raw.marks ?? []).map((r) => withBox(unpack(r, 1), { k: r[0] })),
+    tracks: (raw.tracks ?? []).map((r) => withBox(unpack(r, 1), { w: r[0] })),
+    islands: (raw.islands ?? []).map((r) => withBox(unpack(r, 0), {})),
+    lamps: points(raw.lamps), bollards: points(raw.bollards), signs: points(raw.signs), stops: points(raw.stops), signals: points(raw.signals),
+  };
+}
+
+/**
+ * A road fitted to its surveyed kerbs (scripts/pack-world.mjs fitStreets): drawn as built, at its real widths. fit is
+ * [left, right], each [carriageway half (m), cycle track width (m)]; the drawn half on a side is both. Where the two
+ * sides differ, the middle line moves over so the road's edges fall on the kerbs; OpenStreetMap still says where its
+ * sidewalks are.
+ */
+function fittedStreet(s) {
+  const [[roadL, trackL], [roadR, trackR]] = s.fit;
+  const [hL, hR] = [(roadL + trackL) * SCALE, (roadR + trackR) * SCALE];
+  const half = (hL + hR) / 2;
+  const pts = offsetLine(s.pts.map(toUnits), (hL - hR) / 2);
+  const sides = (sidesOf(s) ?? [{ sidewalk: SIDEWALK }, { sidewalk: SIDEWALK }]).map((side, i) => ({ ...side, track: (i === 0 ? trackL : trackR) * SCALE }));
+  const width = roadL + trackL + roadR + trackR;
+  return { type: 'street', id: s.id, name: s.name, kind: s.kind, width, pts, box: box(pts), half, sides, fitted: true };
 }
 
 /** The overview (whole area, flat): { bounds: {x0, z0, x1, z1}, streets, areas, buildings: pts[], landmarks: id -> pts }. */

@@ -12,7 +12,7 @@
 import { SCALE } from '../../config.js';
 import { segmentDistance } from '../map/math.js';
 import { freeGround } from './neighbourhood.js';
-import { benchPlace } from './benches.js';
+import { benchPlace, benchFacing } from './benches.js';
 
 
 /** Streets cars drive on: nothing stands on their drawn width. Footways, cycleways and squares are walkable ground. */
@@ -102,6 +102,12 @@ export function toPavement(t, x, z, room = 0.3) {
   return freeGround(t, px, pz, room) ? [px, pz] : null;
 }
 
+/** Whether (x, z) is on the carriageway of a road drawn as surveyed (core/world/features.js fittedStreet). */
+function onFittedRoad(t, x, z) {
+  const road = roadAt(t, x, z);
+  return Boolean(road?.s.fitted) && road.d < -trackBeside(road, x, z) - 0.02;
+}
+
 /**
  * Mapped street furniture: { benches, racks, bins, picnics, taps, lamps, busStops }, each [{ x, z, yaw? }]; a bench
  * also its facing (core/plan/benches.js: its back to a wall and set against it, else facing the water or the nearest way).
@@ -109,24 +115,33 @@ export function toPavement(t, x, z, room = 0.3) {
  */
 export function planStreetFurniture(t) {
   const out = { bench: [], bikes: [], bin: [], picnic: [], tap: [], lamp: [], 'bus-stop': [] };
-  const place = (kind, x, z, yaw) => {
+  const place = (kind, x, z, yaw, reg = false) => {
     if (!out[kind]) return; // (a tile's props are its own: each is mapped in one tile only)
-    const spot = toPavement(t, x, z, kind === 'bus-stop' ? 0.5 : 0.3);
-    if (!spot || out[kind].some((q) => Math.hypot(q.x - spot[0], q.z - spot[1]) < SPACING[kind])) return;
-    if (kind === 'bench') { const b = benchPlace(t, ...spot); out.bench.push({ x: b.x, z: b.z, yaw: yaw ?? streetYaw(t, b.x, b.z), facing: b.facing }); return; }
-    out[kind].push({ x: spot[0], z: spot[1], yaw: yaw ?? streetYaw(t, ...spot) });
+    // from Copenhagen's register: where the city has it, unless that is in a building or out on a road drawn as built
+    // (only beside a road drawn as surveyed, or away from roads: beside one drawn from OpenStreetMap's guessed width,
+    // the city's spot can fall on the drawn road, and it goes to the drawn pavement as before)
+    const road = roadAt(t, x, z);
+    const asIs = reg && !t.tile.index.buildingAt(x, z, 0.05) && (!road || road.s.fitted) && !onFittedRoad(t, x, z);
+    const spot = asIs ? [x, z] : toPavement(t, x, z, kind === 'bus-stop' ? 0.5 : 0.3);
+    if (!spot || (!asIs && out[kind].some((q) => Math.hypot(q.x - spot[0], q.z - spot[1]) < SPACING[kind]))) return;
+    if (kind === 'bench') {
+      const b = asIs ? { x, z, facing: benchFacing(t, x, z) } : benchPlace(t, ...spot);
+      out.bench.push({ x: b.x, z: b.z, yaw: yaw ?? streetYaw(t, b.x, b.z), facing: b.facing, fixed: asIs });
+      return;
+    }
+    out[kind].push({ x: spot[0], z: spot[1], yaw: yaw ?? streetYaw(t, ...spot), fixed: asIs });
   };
-  for (const [x, z, kind, mappedAngle, length] of t.tile.props) {
+  for (const [x, z, kind, mappedAngle, length, reg] of t.tile.props) {
     // a rack from Copenhagen's register has its length but no direction: it runs along the kerb beside it
     const angle = mappedAngle ?? (length !== undefined ? kerbAngle(t, x, z) : undefined);
     if (kind === 'bikes' && length > 3 * SCALE) {
       const n = Math.max(2, Math.round(length / (2.5 * SCALE)));
       for (let k = 0; k < n; k++) {
         const s = (k - (n - 1) / 2) * (length / n);
-        place('bikes', x + Math.cos(angle) * s, z + Math.sin(angle) * s, Math.atan2(-Math.sin(angle), Math.cos(angle)));
+        place('bikes', x + Math.cos(angle) * s, z + Math.sin(angle) * s, Math.atan2(-Math.sin(angle), Math.cos(angle)), reg);
       }
     } else if (kind === 'bus-stop') place('bus-stop', x, z);
-    else place(kind, x, z, angle === undefined ? undefined : Math.atan2(-Math.sin(angle), Math.cos(angle)));
+    else place(kind, x, z, angle === undefined ? undefined : Math.atan2(-Math.sin(angle), Math.cos(angle)), reg);
   }
   return { benches: out.bench, racks: out.bikes, bins: out.bin, picnics: out.picnic, taps: out.tap, lamps: out.lamp, busStops: out['bus-stop'] };
 }

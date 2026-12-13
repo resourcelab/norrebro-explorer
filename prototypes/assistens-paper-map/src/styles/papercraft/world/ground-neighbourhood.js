@@ -8,7 +8,7 @@
  * See world/ground.js for the drawing context `k`.
  */
 import { printCars } from '../pieces/cars.js';
-import { printStreets } from './ground-streets.js';
+import { printStreets, printSurveyed } from './ground-streets.js';
 import { LOOK } from '../settings.js';
 
 /** Area fills, and the order they are laid down in (later ones on top). */
@@ -46,9 +46,12 @@ export function printNeighbourhoodGround(k, map) {
   const roads = streets.filter((s) => s.width >= ROAD_MIN_WIDTH).sort(byWidth);
   printAreas(k, map.features('areas'));
   printSandpits(k, map);
-  printStreets(k, roads, streets.filter((s) => s.width < ROAD_MIN_WIDTH && !s.sidepath)); // sidepaths: the roads' sides draw them
+  // where Copenhagen's register covers the tiles, their kerbs and markings are printed as surveyed, not guessed
+  const surveyed = map.tiles().some((t) => t.street);
+  printStreets(k, roads, streets.filter((s) => s.width < ROAD_MIN_WIDTH && !s.sidepath), { surveyed }); // sidepaths: the roads' sides draw them
+  if (surveyed) printSurveyed(k, map.tiles());
   printBuildings(k, map.features('buildings').map((b) => b.pts));
-  printMarkings(k, map);
+  printMarkings(k, map, { surveyed });
   for (const tile of map.tiles()) printCars(k, tile.plan?.parking ?? []); // the parked cars from above
   printStreetNames(k, [...roads, ...contextRoads.filter((s) => !s.pts.every(([x, z]) => inside(REGION, x, z)))]);
 }
@@ -59,10 +62,10 @@ const inside = (r, x, z) => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1;
  * Paint on the ground: zebra crossings (from the tiles' plans), white lines on the pitches (their axis, core/world/
  * features.js), and chalk hopscotch courts in the school yards.
  */
-function printMarkings({ g, X, Z, ppu }, map) {
+function printMarkings({ g, X, Z, ppu }, map, { surveyed = false } = {}) {
   const turned = (x, z, angle, draw) => { g.save(); g.translate(X(x), Z(z)); g.rotate(angle); g.scale(ppu, ppu); draw(); g.restore(); };
   for (const tile of map.tiles()) {
-    for (const c of tile.plan?.crossings ?? []) {
+    for (const c of surveyed ? [] : tile.plan?.crossings ?? []) { // surveyed: the real crossings are among its markings
       turned(c.x, c.z, c.along, () => { // x along the road, y across it
         g.fillStyle = 'rgba(250, 248, 240, 0.92)';
         const bars = Math.max(3, Math.round(c.length / 0.18));

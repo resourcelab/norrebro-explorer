@@ -56,7 +56,7 @@ export function keepWayClear(t, things, fixed = []) {
 
   // nothing solid on a cycle track (the outer strip of a road): out to the sidewalk, or out
   for (const s of own) {
-    if (!MOVABLE.has(s.kind)) continue;
+    if (!MOVABLE.has(s.kind) || s.fixed) continue; // fixed: the register's, where the city has it
     const road = roadAt(t, s.x, s.z, 2);
     if (!road || road.d >= 0 || road.d < -trackBeside(road, s.x, s.z)) continue;
     const spot = toPavement(t, s.x, s.z, 0.2);
@@ -104,7 +104,7 @@ export function keepWayClear(t, things, fixed = []) {
           if (open()) continue;
           // who closes it, small things first: a rack, a bus stop, a sign, a light or a tree moves to the kerb's
           // edge (nothing goes out onto the road); a rack, a bin or a bench that still closes it is left out
-          const culprits = [...new Set(spots.flatMap(([x, z]) => blockedBy(x, z)))].filter((o) => own.includes(o)).sort((a, b) => order(a) - order(b));
+          const culprits = [...new Set(spots.flatMap(([x, z]) => blockedBy(x, z)))].filter((o) => own.includes(o) && !o.fixed).sort((a, b) => order(a) - order(b));
           for (const o of culprits) {
             if (KERBSIDE.has(o.kind)) {
               const [kx, kz] = at(offsetLine(st.pts, sign * (st.half + KERB_EDGE + o.solid * 0.5)));

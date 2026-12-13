@@ -24,6 +24,11 @@
  *                            props: [x, z, kind] or, for ones mapped as a strip, [x, z, kind, angle, length]
  *                            pois: [x, z, name, category, type] (type: bakery, cafe, hairdresser... from the OSM tags),
  *                            with the margin like the outlines; trees and props only in the tile they stand in
+ *                            street (where data/world/kk-streets.json is, tools/import-kk-streets.mjs): the streets as
+ *                            surveyed, to the centimetre: { kerbs: [[kind, x, z, x, z, ...]], marks: [[kind, x, z, ...]]
+ *                            (painted on the road: outlines), tracks: [[width m, x, z, ...]], islands: [[x, z, ...]],
+ *                            lamps, bollards, signs, stops, signals: [[x, z, ...]] }; lines in every tile they come within
+ *                            STREET_MARGIN of, points in the tile they stand in
  *
  * Map data © OpenStreetMap contributors, ODbL 1.0.
  */
@@ -165,10 +170,13 @@ if (kk) {
   }
   // street furniture: the register's kind replaces OpenStreetMap's of the same kind nearby
   const reg = { bench: [], picnic: [], bin: [], bikes: [], play: [] };
-  for (const [x, z, kind] of kk.benches) reg[kind].push([half(x), half(z), kind]);
-  for (const [x, z] of kk.bins) reg.bin.push([half(x), half(z), 'bin']);
+  // the register's own stand where the city has them (to 10 cm), marked so the game doesn't move them: [x, z, kind,
+  // angle, length, 1] (core/plan/street.js)
+  const dm = (v) => Math.round(v * 10) / 10;
+  for (const [x, z, kind] of kk.benches) reg[kind].push([dm(x), dm(z), kind, null, null, 1]);
+  for (const [x, z] of kk.bins) reg.bin.push([dm(x), dm(z), 'bin', null, null, 1]);
   // a rack: its length from its places (0.7 m a bike, both sides share), its direction from the kerb in the game
-  for (const [x, z, n, , sides] of kk.racks) reg.bikes.push([half(x), half(z), 'bikes', null, Math.max(1.5, Math.round(((n * 0.7) / sides) * 2) / 2)]);
+  for (const [x, z, n, , sides] of kk.racks) reg.bikes.push([dm(x), dm(z), 'bikes', null, Math.max(1.5, Math.round(((n * 0.7) / sides) * 2) / 2), 1]);
   // play equipment: the register rarely says what a piece is, so only the ones it names join OpenStreetMap's (which
   // usually does say: swing, slide...); OpenStreetMap's are kept
   for (const [x, z, kind, comment] of kk.play) { const k = playKind(kind, comment); if (k) reg.play.push([half(x), half(z), `play:${k}`]); }
@@ -224,6 +232,21 @@ function playKind(kind, comment) {
   return null;
 }
 
+// ---- the streets as surveyed (data/world/kk-streets.json, tools/import-kk-streets.mjs) ----------------------------------
+// kerbs, road markings, cycle tracks and islands as flat [kind, x, z, x, z...] lists, and the furniture points that the
+// register has and OpenStreetMap mostly lacks: lamps, bollards, signs, bus stops, signals
+const STREET_MARGIN = 3; // metres: a line is packed into every tile it comes this close to
+const streetsFile = join(SRC, 'kk-streets.json');
+const surveyed = existsSync(streetsFile) ? JSON.parse(readFileSync(streetsFile, 'utf8')) : null;
+const flatLine = (head, pts) => ({ row: [...head, ...pts.flat()], box: boxOf(pts) });
+const street = surveyed && {
+  kerbs: surveyed.kerbs.map((l) => flatLine([l.k], l.pts)),
+  marks: surveyed.marks.map((l) => flatLine([l.k], l.pts)),
+  tracks: surveyed.tracks.map((l) => flatLine([l.w], l.pts)),
+  islands: surveyed.islands.map((l) => flatLine([], l.pts)),
+  points: { lamps: surveyed.lamps, bollards: surveyed.bollards, signs: surveyed.signs, stops: surveyed.stops, signals: surveyed.signals },
+};
+
 // ---- simplify ---------------------------------------------------------------------------------------------------------
 const buildings = all.buildings
   .map((b) => ({ id: b.id, pts: rounded(simplifyRing(b.pts, EPS.building)), levels: b.levels ?? null, kind: b.kind ?? null, name: b.name ?? null }))
@@ -240,6 +263,7 @@ const barriers = all.barriers
   .map((b) => ({ id: b.id, kind: b.kind, pts: rounded(douglasPeucker(b.pts, EPS.street)) }))
   .filter((b) => b.pts.length >= 2);
 for (const list of [buildings, streets, areas, barriers]) for (const f of list) f.box = boxOf(f.pts);
+if (surveyed) fitStreets(streets, surveyed.kerbs);
 
 // ---- tiles, with a margin ---------------------------------------------------------------------------------------------
 rmSync(OUT, { recursive: true, force: true });
@@ -265,6 +289,14 @@ for (let i = 0; i < NX; i++) {
       // parking stretches that reach into the tile or its margin (the game parks the cars it owns: core/plan/parking.js)
       parking: parking.filter(touches).map(strip),
     };
+    if (street) {
+      const [sx0, sz0, sx1, sz1] = [i * T - STREET_MARGIN, j * T - STREET_MARGIN, (i + 1) * T + STREET_MARGIN, (j + 1) * T + STREET_MARGIN];
+      const hits = (f) => f.box[2] >= sx0 && f.box[0] <= sx1 && f.box[3] >= sz0 && f.box[1] <= sz1;
+      tile.street = {
+        ...Object.fromEntries(['kerbs', 'marks', 'tracks', 'islands'].map((k) => [k, street[k].filter(hits).map((f) => f.row)])),
+        ...Object.fromEntries(Object.entries(street.points).map(([k, pts]) => [k, pts.filter(owns)])),
+      };
+    }
     if (!tile.buildings.length && !tile.streets.length && !tile.areas.length && !tile.trees.length) continue;
     const key = `${i}_${j}`;
     const text = JSON.stringify(tile);
@@ -318,3 +350,89 @@ writeFileSync(join(OUT, 'addresses.json'), JSON.stringify(addresses));
 
 const kb = (n) => `${Math.round(n / 1024)} KB`;
 console.log(`pack-world: ${tiles.length} tiles (${kb(bytes)}), overview ${kb(overviewText.length)} -> ${OUT.replace(root + '/', '')}/`);
+
+// ---- fitting the streets to their kerbs -------------------------------------------------------------------------------
+/**
+ * Each road's real widths, side by side, from the surveyed kerbs: walking along its middle line every FIT_STEP metres,
+ * a line square to it finds, on each side, the carriageway's kerb ('road') and beyond it a cycle track's outer kerb
+ * ('track', within TRACK_MAX of it). Where enough of the road found them, it gets
+ *   fit: [left, right], each [carriageway half (m from the middle line), cycle track width (m) or 0]
+ * (left of the way's direction is side 0, as core/map/sides.js). The game then draws the road as it is built instead of
+ * from OpenStreetMap's width (core/world/features.js).
+ */
+function fitStreets(list, kerbs) {
+  const FIT_KINDS = new Set(['primary', 'secondary', 'tertiary', 'residential', 'unclassified', 'living_street', 'busway', 'primary_link', 'secondary_link', 'tertiary_link']);
+  const FIT_STEP = 4; // metres
+  const REACH = 14; // metres: the farthest a kerb is looked for from the middle line
+  const TRACK_MAX = 4; // metres beyond the carriageway's kerb for a cycle track's
+  const CELL = 20;
+  const grid = new Map();
+  for (const k of kerbs) {
+    if (k.k !== 'road' && k.k !== 'track') continue;
+    for (let i = 0; i < k.pts.length - 1; i++) {
+      const seg = [k.pts[i], k.pts[i + 1], k.k];
+      const [x0, x1] = [Math.min(seg[0][0], seg[1][0]), Math.max(seg[0][0], seg[1][0])];
+      const [z0, z1] = [Math.min(seg[0][1], seg[1][1]), Math.max(seg[0][1], seg[1][1])];
+      for (let a = Math.floor(x0 / CELL); a <= Math.floor(x1 / CELL); a++) for (let b = Math.floor(z0 / CELL); b <= Math.floor(z1 / CELL); b++) {
+        const key = `${a},${b}`;
+        (grid.get(key) ?? grid.set(key, []).get(key)).push(seg);
+      }
+    }
+  }
+  /** Distances along the ray from p in direction n to every kerb it crosses within REACH: [[d, kind], ...]. */
+  function hits(p, n) {
+    const q = [p[0] + n[0] * REACH, p[1] + n[1] * REACH];
+    const seen = new Set();
+    const out = [];
+    for (let a = Math.floor(Math.min(p[0], q[0]) / CELL); a <= Math.floor(Math.max(p[0], q[0]) / CELL); a++) {
+      for (let b = Math.floor(Math.min(p[1], q[1]) / CELL); b <= Math.floor(Math.max(p[1], q[1]) / CELL); b++) {
+        for (const seg of grid.get(`${a},${b}`) ?? []) {
+          if (seen.has(seg)) continue;
+          seen.add(seg);
+          const [c, d] = seg;
+          const [rx, rz] = [q[0] - p[0], q[1] - p[1]];
+          const [sx, sz] = [d[0] - c[0], d[1] - c[1]];
+          const den = rx * sz - rz * sx;
+          if (Math.abs(den) < 1e-9) continue;
+          const t = ((c[0] - p[0]) * sz - (c[1] - p[1]) * sx) / den;
+          const u = ((c[0] - p[0]) * rz - (c[1] - p[1]) * rx) / den;
+          if (t > 0 && t <= 1 && u >= 0 && u <= 1) out.push([t * REACH, seg[2]]);
+        }
+      }
+    }
+    return out.sort((x, y) => x[0] - y[0]);
+  }
+  const median = (v) => { const s = [...v].sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
+  let fitted = 0;
+  for (const st of list) {
+    if (!FIT_KINDS.has(st.kind)) continue;
+    const sides = [[], []]; // per side: [road, track] samples
+    let samples = 0;
+    for (let i = 0; i < st.pts.length - 1; i++) {
+      const [a, b] = [st.pts[i], st.pts[i + 1]];
+      const L = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if (L < 1) continue;
+      const [ux, uz] = [(b[0] - a[0]) / L, (b[1] - a[1]) / L];
+      for (let s = Math.min(FIT_STEP / 2, L / 2); s < L; s += FIT_STEP) {
+        const p = [a[0] + ux * s, a[1] + uz * s];
+        samples++;
+        [[uz, -ux], [-uz, ux]].forEach((n, side) => {
+          const h = hits(p, n);
+          const road = h.find(([, k]) => k === 'road');
+          if (!road || road[0] < 1.5) return; // (a kerb right at the middle: an island, or a crossing street's)
+          const track = h.find(([d, k]) => k === 'track' && d > road[0] + 0.8 && d < road[0] + TRACK_MAX);
+          sides[side].push([road[0], track ? track[0] - road[0] : 0]);
+        });
+      }
+    }
+    if (samples < 2 || sides.some((v) => v.length < samples * 0.5)) continue;
+    st.fit = sides.map((v) => {
+      const road = Math.round(median(v.map((x) => x[0])) * 10) / 10;
+      const withTrack = v.filter((x) => x[1] > 0);
+      const track = withTrack.length > v.length * 0.5 ? Math.round(median(withTrack.map((x) => x[1])) * 10) / 10 : 0;
+      return [road, track];
+    });
+    fitted++;
+  }
+  console.log(`fitted ${fitted} of ${list.filter((x) => FIT_KINDS.has(x.kind)).length} roads to their surveyed kerbs`);
+}

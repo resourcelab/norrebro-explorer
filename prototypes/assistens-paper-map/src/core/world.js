@@ -139,9 +139,9 @@ export function describeTile(tile, inRegion) {
   for (const e of [...pitchKit, ...schoolyards.kit.filter((k) => k.sport)]) add('sport-kit', { x: e.x, z: e.z, equipment: e.kind, yaw: e.yaw, solid: KIT[e.kind] });
   for (const f of schoolyards.flagpoles) add('flagpole', { x: f.x, z: f.z, name: f.name, solid: SOLID.flagpole });
   for (const f of fences) add('fence', { x: f.x, z: f.z, a: f.a, b: f.b, style: f.style, run: { a: f.a, b: f.b, half: f.half } }); // stops him: open where a way passes
-  for (const r of furniture.racks) add('bike-rack', { x: r.x, z: r.z, yaw: r.yaw, solid: SOLID.rack });
-  for (const b of furniture.benches) add('bench', { x: b.x, z: b.z, yaw: b.yaw, facing: b.facing, solid: SOLID.bench });
-  for (const b of furniture.bins) add('bin', { x: b.x, z: b.z, solid: SOLID.bin });
+  for (const r of furniture.racks) add('bike-rack', { x: r.x, z: r.z, yaw: r.yaw, solid: SOLID.rack, ...(r.fixed ? { fixed: true } : {}) });
+  for (const b of furniture.benches) add('bench', { x: b.x, z: b.z, yaw: b.yaw, facing: b.facing, solid: SOLID.bench, ...(b.fixed ? { fixed: true } : {}) });
+  for (const b of furniture.bins) add('bin', { x: b.x, z: b.z, solid: SOLID.bin, ...(b.fixed ? { fixed: true } : {}) });
   for (const p of furniture.picnics) add('picnic-table', { x: p.x, z: p.z, yaw: p.yaw, solid: SOLID.picnic });
   for (const p of furniture.taps) add('tap', { x: p.x, z: p.z, solid: SOLID.tap });
   for (const p of furniture.lamps) add('lamp', { x: p.x, z: p.z, solid: SOLID.lamp });
@@ -191,6 +191,7 @@ const STAYS = ['playground', 'sport-kit', 'corner-sign', 'traffic-light', 'bus-s
  * a gap too narrow to walk through (PASS) step apart too, if there is room; else they stay as they are.
  */
 const PASS = WALK.radius * 2 + 0.05; // units: the narrowest gap between two things he walks through
+const FIXED_SHIFT = 0.3; // units: the furthest the register's furniture steps from where the city has it (1.5 m)
 function spreadOut(things, free) {
   const order = (t) => { const i = STAYS.indexOf(t.kind); return i < 0 ? -1 : i; };
   const solid = things.filter((t) => t.solid && order(t) >= 0).sort((a, b) => order(a) - order(b));
@@ -202,14 +203,16 @@ function spreadOut(things, free) {
   const clear = (t, x, z) => apart(t, x, z) && roomy(t, x, z);
   for (const t of solid) {
     if (clear(t, t.x, t.z)) { kept.push(t); continue; }
+    // the register's (fixed) stay close to where the city has them: drawn larger than life (the toy scale), two that
+    // stand side by side really may touch here, and only step a little apart
     let spot = null;
-    for (let r = 0.15; r <= 0.7 && !spot; r += 0.15) {
+    for (let r = 0.15; r <= (t.fixed ? FIXED_SHIFT : 0.7) + 1e-9 && !spot; r += t.fixed ? 0.05 : 0.15) {
       for (let k = 0; k < 12 && !spot; k++) {
         const [x, z] = [t.x + Math.cos((k / 12) * 2 * Math.PI) * r, t.z + Math.sin((k / 12) * 2 * Math.PI) * r];
         if (clear(t, x, z) && free(x, z)) spot = [x, z];
       }
     }
-    if (spot) { [t.x, t.z] = spot; kept.push(t); } else if (apart(t, t.x, t.z)) kept.push(t); else dropped.add(t); // no roomier spot: as it was
+    if (spot) { [t.x, t.z] = spot; kept.push(t); } else if (apart(t, t.x, t.z)) kept.push(t); else dropped.add(t); // no roomier spot: as it was, or left out if it would stand in another
   }
   return things.filter((t) => !dropped.has(t));
 }
