@@ -9,7 +9,11 @@
 //
 // A volume:
 //   hall   rect [u0, u1, v0, v1], wall (eaves height), roof { along: 'u' | 'v', h (ridge above the eaves),
-//          ends: 'plain' | 'stepped' (stepped gables) | 'hip' }, from (base height, default 0)
+//          ends: 'plain' | 'stepped' (stepped gables) | 'hip', lean: 'v+' | 'v-' (a lean-to, high on that side) },
+//          from (base height, default 0); for a measured building also: sides / endSides (the long walls' and the
+//          ends' windows: { windows: 'round' | 'pointed' | 'oculus' | 'none', bays, band: [from, to] metres above the
+//          base, frieze, niche }), sideFrom (the long walls start this high: a clerestory over aisles), fronts { u0, u1 }
+//          (an end and its gable as one front: { portal, rose, side, cross: its height in metres })
 //   apse   pts [[u, v], ...] (open polyline: its ends meet a hall's end wall), wall, roof up to `ridge` [u, v, height]
 //   tower  rect, wall (top of the masonry), buttresses (stepped corner piers up to this height), top: a list stacked
 //          from the masonry up: { kind: 'gables', h } (a pointed gable on each face), { kind: 'spire', h, sides }
@@ -19,7 +23,8 @@
 //   turret at [u, v], base, size, h: a small square roof lantern with a pointed roof
 //   poly   pts [[u, v], ...] (closed), wall, roof { kind: 'pyramid', h }
 // Looks: walls 'red-brick' | 'yellow' | 'white'; windows 'pointed' | 'round' | 'none'; roofs 'red-tile' | 'slate' |
-// 'copper'; spires and onions 'copper'.
+// 'copper' | 'black-felt'; spires and onions 'copper'.
+// `source` marks a shape checked against the city's building data and photos (tools/buildings, docs/building-data.md).
 
 export const BUILDING_SHAPES = {
   // Hermann Baagøe Storck, 1887-90 (lex.dk "Hellig Kors Kirke"): a cross church with a long nave and chancel in one,
@@ -83,15 +88,33 @@ export const BUILDING_SHAPES = {
       { type: 'turret', at: [3, -1.8], base: 18, size: 1.6, h: 4 },
     ],
   },
-  // Assistens Kirkegård's chapel, 1867-68, Valdemar Ingemann (Kapelvej 4; kk.dk names J.D. Herholdt too), now a culture
-  // house. Yellow walls (aroundus.com). Its roof and windows are this game's reading.
+  // Assistens Kirkegård's chapel (Kapellet, Kapelvej 4), 1867-68, Valdemar Ingemann; now a culture house. SAVE 2 (high
+  // preservation value). A basilica in red brick: a tall nave with a round window in every bay of its clerestory, two
+  // lower aisles under lean-to roofs, corbelled brick friezes under the eaves, a front toward Kapelvej with a rose window
+  // in a deep round arch over a stepped portal and a stone cross on the gable; a dark felt roof.
+  // MEASURED (docs/building-data.md, data/world/buildings): plan and heights from the city's footprint, which carries
+  // its roof edges' heights (KBH Kort `bygning`, fetched 2026-12-14): aisles' gutters 5.6 m, the nave's walls 10.4 m above
+  // the ground; roof felt, walls brick, 1862 in BBR. ESTIMATED: the nave's ridge (3.1 m over its walls, read off photos of
+  // the front), the aisles' roof rise, window counts. Look from photos on Wikimedia Commons (Category: Assistens
+  // Kirkegårds kapel (København): Chris06, Richard G., Liberaler Humanist).
   'assistens-chapel': {
-    name: 'Kapellet', at: [12.5521915, 55.689681], axis: 35,
-    walls: 'yellow', windows: 'round', roof: 'red-tile',
+    name: 'Kapellet', at: [12.5521912, 55.6896812], axis: 34.5,
+    walls: 'red-brick', windows: 'round', roof: 'black-felt',
+    source: { data: 'kk-bygning 2026-12-14', photos: 'commons: Assistens Kirkegårds kapel (København)', checked: '2026-12-14' },
     volumes: [
-      { type: 'hall', rect: [-13.2, 13.3, -9.0, 9.1], wall: 8, roof: { along: 'u', h: 6 } },
-      { type: 'hall', rect: [-14.2, -13.2, -3.8, 4.0], wall: 5, roof: { along: 'v', h: 1.5 } },
-      { type: 'hall', rect: [13.3, 14.0, -3.6, 3.9], wall: 5, roof: { along: 'v', h: 1.5 } },
+      {
+        type: 'hall', rect: [-14.06, 14.06, -4.05, 4.04], wall: 10.4, sideFrom: 6.8, roof: { along: 'u', h: 3.1 },
+        sides: { windows: 'oculus', bays: 8, band: [7.2, 10.0], frieze: true },
+        fronts: { u1: { portal: true, rose: true, cross: 1.6 }, u0: { rose: true, cross: 1.6 } },
+      },
+      {
+        type: 'hall', rect: [-13.1, 13.3, 4.02, 9.08], wall: 5.6, roof: { along: 'u', h: 1.2, lean: 'v-' },
+        sides: { windows: 'oculus', bays: 6, band: [0.9, 5.1], frieze: true, niche: true }, endSides: { windows: 'oculus', bays: 1, band: [1.6, 4.6] },
+      },
+      {
+        type: 'hall', rect: [-13.1, 13.3, -9.08, -4.05], wall: 5.6, roof: { along: 'u', h: 1.2, lean: 'v+' },
+        sides: { windows: 'oculus', bays: 6, band: [0.9, 5.1], frieze: true, niche: true }, endSides: { windows: 'oculus', bays: 1, band: [1.6, 4.6] },
+      },
     ],
   },
   // The cemetery office by the chapel (OpenStreetMap: a government building, Kapelvej 2). Two storeys estimated; its

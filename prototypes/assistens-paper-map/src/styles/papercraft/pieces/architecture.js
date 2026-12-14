@@ -17,16 +17,22 @@ import { snowy } from '../settings.js';
 // ---- looks ----------------------------------------------------------------------------------------------------------
 
 const WALLS = { 'red-brick': '#a9503a', yellow: '#dcb253', white: '#e9e3d6' };
-const ROOFS = { 'red-tile': '#b04f39', slate: '#5d5a58', copper: '#6f9a86' };
+const ROOFS = { 'red-tile': '#b04f39', slate: '#5d5a58', copper: '#6f9a86', 'black-felt': '#45464a' };
+const STONE = '#ddd3bf'; // sandstone: crosses, sills
 const GLASS = '#2f3a44';
 const CREAM = '#f3ead6';
 const BAY = 1.0; // units (5 m) between windows
 
-/** Pointed (gothic), round-arched or no windows, one per bay, on brick or render. */
-function wallPaint(look, windows) {
+/**
+ * Pointed (gothic), round-arched, round (oculus) or no windows, one per bay, on brick or render.
+ * opts: bays (a count, else one per BAY), band [from, to] (shares of the wall's height the windows sit in), frieze (a
+ * corbelled brick band under the eaves), niche (round windows set in round-arched recesses)
+ */
+function wallPaint(look, windows, opts = {}) {
   const col = WALLS[look] ?? WALLS['red-brick'];
   return (P) => {
     const { box } = P;
+    if (opts.bays || opts.band || opts.frieze || windows === 'oculus') return detailedWall(P, col, look, windows, opts);
     P.gradient(P2.shade(col, 0.08), P2.shade(col, -0.12), 0.4);
     if (look === 'red-brick') P.marks('brick', { color: P2.shade(col, -0.45), alpha: 0.3, size: 0.1, units: true });
     if (look === 'yellow') { // cream pilasters between the bays, a cornice and a plinth (the chapel's render)
@@ -61,6 +67,107 @@ function wallPaint(look, windows) {
     });
     P.innerShade(P2.shade(col, -0.6), { alpha: 0.25, blurPx: 8 });
   };
+}
+
+/** A corbelled brick frieze: a lighter band of small blocks hanging under the eaves (y: the band's top). */
+function frieze(g, box, y, col, unit = 0.11) {
+  g.fillStyle = P2.shade(col, 0.22);
+  g.fillRect(box.x0, y - unit * 0.55, box.w, unit * 0.55);
+  g.fillStyle = P2.shade(col, -0.3);
+  for (let x = box.x0 + unit * 0.3; x < box.x1; x += unit * 1.4) g.fillRect(x, y - unit * 1.3, unit * 0.7, unit * 0.75);
+}
+
+/** A round window: a dark glass disc in a light brick ring, with glazing bars. */
+function oculus(g, x, y, r, col) {
+  g.fillStyle = P2.shade(col, 0.25);
+  g.beginPath(); g.arc(x, y, r * 1.28, 0, 7); g.fill();
+  g.fillStyle = GLASS;
+  g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+  g.strokeStyle = P2.rgba(CREAM, 0.55); g.lineWidth = r * 0.1;
+  g.beginPath(); g.moveTo(x - r, y); g.lineTo(x + r, y); g.moveTo(x, y - r); g.lineTo(x, y + r); g.stroke();
+}
+
+/** A round-arched shape (a window, a door, a recess) standing on y0, w wide, its springing at y1. */
+function arched(g, x, y0, y1, w) {
+  g.beginPath();
+  g.moveTo(x - w / 2, y0); g.lineTo(x - w / 2, y1);
+  g.arc(x, y1, w / 2, Math.PI, 0, true);
+  g.lineTo(x + w / 2, y0); g.closePath(); g.fill();
+}
+
+/** A wall with its windows placed from data (wallPaint's opts). */
+function detailedWall(P, col, look, windows, { bays, band = [0.2, 0.8], frieze: hasFrieze, niche }) {
+  const { box } = P;
+  P.gradient(P2.shade(col, 0.08), P2.shade(col, -0.12), 0.4);
+  if (look === 'red-brick') P.marks('brick', { color: P2.shade(col, -0.45), alpha: 0.3, size: 0.1, units: true });
+  P.draw((g) => {
+    const n = bays ?? Math.max(1, Math.round(box.w / BAY));
+    const y0 = box.y0 + box.h * band[0];
+    const y1 = box.y0 + box.h * band[1];
+    for (let i = 0; i < n && windows !== 'none'; i++) {
+      const x = box.x0 + (i + 0.5) * (box.w / n);
+      if (windows === 'oculus') {
+        const r = Math.min((box.w / n) * 0.3, (y1 - y0) * 0.36, 0.16);
+        if (niche) { g.fillStyle = P2.shade(col, -0.22); arched(g, x, y0, y1 - r * 1.6, r * 3); }
+        oculus(g, x, niche ? y1 - r * 2.6 : (y0 + y1) / 2, r, col);
+      } else {
+        const w = Math.min(0.34, (box.w / n) * 0.42);
+        g.fillStyle = GLASS;
+        arched(g, x, y0, y1 - w / 2, w);
+      }
+    }
+    if (hasFrieze) frieze(g, box, box.y1, col);
+    g.fillStyle = P2.shade(col, -0.2); // a plinth
+    g.fillRect(box.x0, box.y0, box.w, Math.min(0.1, box.h * 0.06));
+  });
+  P.innerShade(P2.shade(col, -0.6), { alpha: 0.25, blurPx: 8 });
+}
+
+/**
+ * A church front: the end wall and its gable as one face (the face's box: wall below `eaveShare`, gable above). A tall
+ * round-arched recess holds a rose window; under it a round-arched portal in stepped brick rings; small round windows in
+ * the side bays; a frieze along the eaves line and the rakes. opts: portal, rose, side (round windows either side).
+ */
+function frontPaint(look, { eaveShare, portal, rose, side }) {
+  const col = WALLS[look] ?? WALLS['red-brick'];
+  return (P) => {
+    const { box } = P;
+    const cx = (box.x0 + box.x1) / 2;
+    const eave = box.y0 + box.h * eaveShare;
+    P.gradient(P2.shade(col, 0.1), P2.shade(col, -0.1), 0.4);
+    if (look === 'red-brick') P.marks('brick', { color: P2.shade(col, -0.45), alpha: 0.3, size: 0.1, units: true });
+    P.layer((g) => { // the great recess, from above the portal to into the gable
+      g.beginPath();
+      const w = box.w * 0.56;
+      g.moveTo(cx - w / 2, box.y0 + box.h * 0.3); g.lineTo(cx - w / 2, eave - w * 0.05);
+      g.arc(cx, eave - w * 0.05, w / 2, Math.PI, 0, true);
+      g.lineTo(cx + w / 2, box.y0 + box.h * 0.3); g.closePath(); g.fill();
+    }, P2.shade(col, -0.18), { lip: 0.7 });
+    P.draw((g) => {
+      if (rose) oculus(g, cx, eave - box.w * 0.02, box.w * 0.15, col);
+      if (portal) { // stepped rings round a dark door
+        const w = box.w * 0.24;
+        const top = box.y0 + box.h * 0.26;
+        for (const [k, c] of [[1.45, P2.shade(col, -0.28)], [1.22, P2.shade(col, 0.18)], [1, '#3a2a22']]) {
+          g.fillStyle = c; arched(g, cx, box.y0, top - (w * k) / 2 + w / 2, w * k);
+        }
+      }
+      if (side) for (const f of [0.16, 0.84]) oculus(g, box.x0 + box.w * f, box.y0 + box.h * 0.3, box.w * 0.05, col);
+      frieze(g, box, eave, col);
+      // the rakes: a corbelled band along both slopes of the gable
+      g.strokeStyle = P2.shade(col, 0.2); g.lineWidth = 0.07;
+      g.beginPath(); g.moveTo(box.x0, eave); g.lineTo(cx, box.y1); g.lineTo(box.x1, eave); g.stroke();
+      g.fillStyle = P2.shade(col, -0.2);
+      g.fillRect(box.x0, box.y0, box.w, Math.min(0.1, box.h * 0.04));
+    });
+    P.innerShade(P2.shade(col, -0.6), { alpha: 0.25, blurPx: 8 });
+  };
+}
+
+/** Sandstone (a gable's cross). */
+function stonePaint(P) {
+  P.gradient(P2.shade(STONE, 0.08), P2.shade(STONE, -0.12), 0.4);
+  P.marks('dot', { color: P2.shade(STONE, -0.4), alpha: 0.2, size: 0.03, density: 0.5 });
 }
 
 /** A gable: the wall's colour, with a round rose window (or a round blind panel) in the middle. */
@@ -122,6 +229,14 @@ function roofPaint(look) {
   const col = ROOFS[look] ?? ROOFS['red-tile'];
   return (P) => {
     P.gradient(P2.shade(col, 0.12), P2.shade(col, -0.14), 0.5);
+    if (look === 'black-felt') { // roofing felt: smooth, with the laps running along the slope
+      P.draw((g) => {
+        g.strokeStyle = P2.rgba(P2.shade(col, 0.3), 0.45);
+        g.lineWidth = 0.015;
+        for (let x = P.box.x0; x < P.box.x1; x += 0.2) { g.beginPath(); g.moveTo(x, P.box.y0); g.lineTo(x, P.box.y1); g.stroke(); }
+      });
+      return;
+    }
     if (look === 'copper') {
       P.draw((g) => {
         g.strokeStyle = P2.rgba(P2.shade(col, 0.35), 0.6);
@@ -146,11 +261,13 @@ function lanternPaint(P) {
 
 /** Paints by role and look, made once, so the print cache can key on them. */
 const PAINTS = new Map();
-function paintOf(role, shape, extra = '') {
-  const key = `${role}|${shape.walls}|${shape.windows}|${shape.roof}|${shape.rose ? 1 : 0}|${extra}`;
+function paintOf(role, shape, extra = '', opts = null) {
+  const key = `${role}|${shape.walls}|${shape.windows}|${shape.roof}|${shape.rose ? 1 : 0}|${extra}|${opts ? JSON.stringify(opts) : ''}`;
   if (!PAINTS.has(key)) {
     PAINTS.set(key, {
-      wall: () => wallPaint(shape.walls, shape.windows),
+      wall: () => wallPaint(shape.walls, opts?.windows ?? shape.windows, opts ?? {}),
+      front: () => frontPaint(shape.walls, opts),
+      stone: () => stonePaint,
       gable: () => gablePaint(shape.walls, shape.rose),
       blind: () => gablePaint(shape.walls, false),
       tower: () => towerPaint(shape.walls, extra === 'door'),
@@ -231,8 +348,29 @@ function hall(b, s, v) {
   const inside = [(u0 + u1) / 2, (base + ridge) / 2, (v0 + v1) / 2];
   const along = v.roof?.along ?? 'u';
   const ends = v.roof?.ends ?? 'plain';
-  const wall = paintOf('wall', s);
-  walls(b, [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], base, eave, () => wall, inside);
+  // the long sides' and the ends' windows, from the volume's own data where it has it (a measured building)
+  const sideOpts = v.sides ? { ...v.sides, band: v.sides.band && bandOf(v.sides.band, v, v.sideFrom ?? 0) } : null;
+  const wall = paintOf('wall', s, '', sideOpts);
+  const endWall = v.endSides ? paintOf('wall', s, '', { ...v.endSides, band: v.endSides.band && bandOf(v.endSides.band, v) }) : wall;
+  // the long walls may start higher (a nave's clerestory over its aisles' roofs: the rest is hidden), its ends with a
+  // front (v.fronts: { u0, u1 }) are drawn with their gable as one face below
+  const sideBase = v.sideFrom !== undefined ? base + b.Y(v.sideFrom) : base;
+  const ring = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
+  ring.forEach((p, i) => {
+    const q = ring[(i + 1) % 4];
+    const isEnd = i === 1 || i === 3;
+    if (isEnd && v.fronts?.[i === 1 ? 'u1' : 'u0'] && along === 'u') return;
+    const y0 = isEnd ? base : sideBase;
+    b.face([[p[0], y0, p[1]], [q[0], y0, q[1]], [q[0], eave, q[1]], [p[0], eave, p[1]]], isEnd ? endWall : wall, inside);
+  });
+  if (v.roof?.lean) { // a lean-to: one slope, high on the `lean` side (an aisle against its nave)
+    const roof = paintOf('roof', s);
+    const hiV = v.roof.lean === 'v+' ? v1 : v0;
+    const loV = v.roof.lean === 'v+' ? v0 : v1;
+    b.face([[u0, eave, loV], [u1, eave, loV], [u1, ridge, hiV], [u0, ridge, hiV]], roof, inside);
+    for (const u of [u0, u1]) b.face([[u, eave, loV], [u, eave, hiV], [u, ridge, hiV]], endWall, inside);
+    return;
+  }
   if (!v.roof || !v.roof.h) { b.face([[u0, eave, v0], [u1, eave, v0], [u1, eave, v1], [u0, eave, v1]], paintOf('roof', s), [inside[0], base, inside[2]]); return; }
   const roof = paintOf('roof', s);
   // frame the roof as running along x: corners [a0, a1] along, [c0, c1] across
@@ -251,6 +389,22 @@ function hall(b, s, v) {
   }
   const gable = paintOf(ends === 'stepped' ? 'blind' : 'gable', s);
   for (const a of [a0, a1]) {
+    const front = along === 'u' && v.fronts?.[a === a1 ? 'u1' : 'u0'];
+    if (front) { // the end wall and its gable as one face, and a cross on the apex
+      const eaveShare = (eave - base) / (ridge - base);
+      b.face([P(a, base, c0), P(a, base, c1), P(a, eave, c1), P(a, ridge, cm), P(a, eave, c0)], paintOf('front', s, '', { ...front, cross: undefined, eaveShare: Math.round(eaveShare * 100) / 100 }), inside);
+      if (front.cross) {
+        const h = b.Y(front.cross);
+        const w = h * 0.62;
+        const t = h * 0.16; // the bars' thickness
+        const out = a === a1 ? 0.01 : -0.01; // a hair proud of the gable
+        const at = (c, y) => P(a + out, y, c);
+        const y0 = ridge - h * 0.1;
+        const armY = y0 + h * 0.62;
+        b.face([at(cm - t / 2, y0), at(cm + t / 2, y0), at(cm + t / 2, armY - t / 2), at(cm + w / 2, armY - t / 2), at(cm + w / 2, armY + t / 2), at(cm + t / 2, armY + t / 2), at(cm + t / 2, y0 + h), at(cm - t / 2, y0 + h), at(cm - t / 2, armY + t / 2), at(cm - w / 2, armY + t / 2), at(cm - w / 2, armY - t / 2), at(cm - t / 2, armY - t / 2)], paintOf('stone', s), inside);
+      }
+      continue;
+    }
     if (ends === 'stepped') { // stepped gables (kamtakker): five steps each side, standing a little proud of the roof
       const steps = 5;
       const rise = (ridge - eave) * 1.12;
@@ -270,6 +424,9 @@ function hall(b, s, v) {
     } else b.face([P(a, eave, c0), P(a, eave, c1), P(a, ridge, cm)], gable, inside);
   }
 }
+
+/** A band [from, to] in metres above the volume's base, as shares of a wall from `from` up to the eaves. */
+const bandOf = ([a, c], v, from = 0) => [(a - from) / (v.wall - from), (c - from) / (v.wall - from)].map((x) => Math.round(x * 100) / 100);
 
 /** A three-sided chancel: walls along the polyline, roof triangles up to the ridge's end. */
 function apse(b, s, v) {

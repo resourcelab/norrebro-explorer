@@ -37,3 +37,14 @@ Needs Pillow (`pip install -r requirements-dev.txt`). Useful to check an import 
 The papercraft prototype has its own, in `prototypes/assistens-paper-map/`: `scripts/pack-world.mjs` (packs
 `data/world/` into the tiles the game loads: simplified, with a margin, plus an overview) and `tools/capture.py`
 (headless screenshots).
+
+## buildings/: the city's buildings → heights, roofs and the notable buildings' worklist
+
+```sh
+node tools/buildings/import.mjs data/raw/<date>-kk-buildings.json && node tools/buildings/match.mjs \
+  && node tools/buildings/records.mjs && node tools/buildings/notable.mjs
+```
+
+Four steps, each writing one file in `data/world/buildings/`: the city's buildings in the world frame, matched to the
+game's footprints, a record per footprint (gutter and ridge heights, roof, storeys, materials, preservation tier), and
+the worklist of notable buildings. How to fetch the input, and what comes next: `docs/building-data.md`.
