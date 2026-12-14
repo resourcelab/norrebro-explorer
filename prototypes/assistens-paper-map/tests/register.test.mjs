@@ -80,3 +80,16 @@ test('most roads are drawn at their surveyed width (Frederiksberg\'s, outside th
   const roads = game.map.features('streets').filter((s) => s.fitted);
   assert.ok(roads.length > 250, `${roads.length} roads at their surveyed width`);
 });
+
+test('cars in painted bays stand square in them, on the road', async () => {
+  const { paintedBays } = await import('../src/core/plan/parking.js');
+  const bays = game.map.tiles().flatMap((t) => paintedBays(t.street));
+  assert.ok(bays.length > 200, `${bays.length} painted bays found`);
+  const inBay = game.things.filter((c) => c.kind === 'car' && bays.some((b) => Math.hypot(b.x - c.x, b.z - c.z) < 0.01));
+  assert.ok(inBay.length > 50, `${inBay.length} cars in painted bays`);
+  for (const c of inBay) {
+    const b = bays.find((x) => Math.hypot(x.x - c.x, x.z - c.z) < 0.01);
+    assert.ok(Math.abs(Math.sin(c.yaw - b.yaw)) < 0.01, `${c.id} lies along its bay`);
+    assert.ok(c.wid < b.wid && c.len <= b.len, `${c.id} fits its bay`);
+  }
+});
