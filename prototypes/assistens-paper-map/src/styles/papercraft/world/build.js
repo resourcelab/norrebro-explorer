@@ -9,6 +9,8 @@ import { PALETTE as C, scaleOf, WALL_HEIGHT, HEDGE_HEIGHT, GATE_POST_SCALE } fro
 import { createPlotPrints, notableGrave } from '../pieces/graves.js';
 import { wallPaint, lidPaint, hedgePaint, placeRun, gatePost } from '../pieces/walls.js';
 import { chapelFold } from '../pieces/chapel.js';
+import { townhouse } from '../pieces/townhouses.js';
+import { BUILDING_LOOKS } from '../../../data/building-looks.js';
 import { createPropPrints, shed } from '../pieces/props.js';
 import { crow, squirrel } from '../pieces/critters.js';
 import { apartmentBlock } from '../pieces/buildings.js';
@@ -82,7 +84,11 @@ export function createMakers(H, popup, { onCritter }) {
       onCritter(h, squirrelling ? 'shy' : 'peck');
       return h;
     },
-    block: (t) => apartmentBlock(H, popup, { id: t.buildingId, pts: t.pts, levels: t.levels, use: t.use, name: t.useName }),
+    // a block measured by the building pipeline with a look of its own (data/building-looks.js) is drawn as a town house
+    // at its true height, roof and storeys; the rest as before, until they have looks too
+    block: (t) => (t.record && BUILDING_LOOKS[t.buildingId]
+      ? townhouse(H, popup, t, BUILDING_LOOKS[t.buildingId])
+      : apartmentBlock(H, popup, { id: t.buildingId, pts: t.pts, levels: t.levels, use: t.use, name: t.useName })),
     // playground equipment: small 3D paper models (pieces/playground3d.js), so a child knows a slide from any side
     playground: (t) => popup(null, null, { node: kit3d(t.equipment), height: 1, x: t.x, z: t.z, yaw: t.yaw ?? 0, level: true }),
     'sport-kit': (t) => stand(sport[t.equipment], t, S[t.equipment]),

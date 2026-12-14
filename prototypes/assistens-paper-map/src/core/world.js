@@ -133,7 +133,7 @@ export function describeTile(tile, inRegion) {
     const use = schoolUse(b, tile.areas, x, z);
     // a school without a mapped storey count: four tall floors (a kindergarten one), not a block of flats' five or six
     const levels = use && !b.levels && b.storeys > 2 ? (use.use === 'school' ? 4 : 1) : b.storeys;
-    add('block', { x, z, pts: b.pts, levels, low: levels <= 1 && !use, buildingId: b.id, use: use?.use ?? null, useName: use?.name ?? null });
+    add('block', { x, z, pts: b.pts, levels, low: levels <= 1 && !use, buildingId: b.id, use: use?.use ?? null, useName: use?.name ?? null, record: b.record ?? null });
   }
   for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: treeSolid(s.kind, s.size), area: 'street', ...(s.fixed ? { fixed: true } : {}) });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {

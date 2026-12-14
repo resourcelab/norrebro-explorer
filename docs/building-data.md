@@ -51,9 +51,13 @@ estimated from the roof's material (tiles 45°, slate 40°, sheeting 35°, felt 
 - **Facade colours and windows:** the oblique aerial photos (Skråfoto, Dataforsyningen, same token) seen straight on per
   wall: wall colour, window rows and columns, doors and shopfronts. Brick in the register is often rendered, so the
   colour has to come from the photos.
-- **Into the game for every building:** the records are not read by the game yet. Next: `pack-world.mjs` adds each
-  footprint's heights and roof to the tiles and `pieces/buildings.js` folds walls to the measured gutter and roofs to their
-  shape, keeping its guesses only where there is no record.
+- **Into the game for every building:** `pack-world.mjs` now carries each footprint's record into the tiles (`rec`), and a
+  block with a look in `src/data/building-looks.js` is drawn by `pieces/townhouses.js`: walls to the measured gutter, a row
+  of windows per storey, the roof hipped round the real outline (or a mansard with dormers) up to the ridge, chimneys, in
+  the travel-poster style (warm muted colours, white frames and cornices, painted doors, shopfronts). The sample is the
+  block round Brorsons Kirke on Rantzausgade (11 buildings); its colours are palette picks until photos confirm them.
+  Every other block is drawn as before until it has a look; the next step gives every recorded block a look from its
+  register material and the photos.
 - **Notable buildings:** work down `notable.json`, listed first. Each gets a checked shape in
   `prototypes/assistens-paper-map/src/data/building-shapes.js`, as the chapel has.
 

@@ -247,9 +247,16 @@ const street = surveyed && {
   points: { lamps: surveyed.lamps, bollards: surveyed.bollards, signs: surveyed.signs, stops: surveyed.stops, signals: surveyed.signals },
 };
 
+// ---- the building pipeline's records (tools/buildings, docs/building-data.md): measured heights and roofs -----------------
+// per footprint `rec`: [gutter m, ridge m, roof (0 flat, 1 pitched, 2 mansard), roof look, storeys]
+const recordsFile = join(SRC, 'buildings', 'records.json');
+const records = existsSync(recordsFile) ? JSON.parse(readFileSync(recordsFile, 'utf8')) : {};
+const ROOF_CODE = { flat: 0, pitched: 1, mansard: 2 };
+const recOf = (id) => { const r = records[id]; return r ? { rec: [r.eaves, r.ridge, ROOF_CODE[r.roof], r.roofLook, r.storeys] } : {}; };
+
 // ---- simplify ---------------------------------------------------------------------------------------------------------
 const buildings = all.buildings
-  .map((b) => ({ id: b.id, pts: rounded(simplifyRing(b.pts, EPS.building)), levels: b.levels ?? null, kind: b.kind ?? null, name: b.name ?? null }))
+  .map((b) => ({ id: b.id, pts: rounded(simplifyRing(b.pts, EPS.building)), levels: b.levels ?? null, kind: b.kind ?? null, name: b.name ?? null, ...recOf(b.id) }))
   .filter((b) => b.pts.length >= 3);
 const streets = all.streets
   .map((s) => ({ id: s.id, name: s.name ?? null, kind: s.kind, width: s.width, ...(s.sidewalk ? { sidewalk: s.sidewalk } : {}), ...(s.cycleway ? { cycleway: s.cycleway } : {}), pts: rounded(douglasPeucker(s.pts, EPS.street)) }))

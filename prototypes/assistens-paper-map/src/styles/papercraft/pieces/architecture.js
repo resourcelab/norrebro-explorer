@@ -289,7 +289,7 @@ const STEP = 0.25;
  * Builds one building's cards in its own frame (x = u, z = v, y up, all in units) and merges them.
  * @param k height factor (drawn height / true height)
  */
-function builder(H, k, res) {
+export function builder(H, k, res) {
   const { THREE } = H;
   const group = new THREE.Group();
   const card = { paper: H.paper, thickness: 0.04, edgeWidth: 0.035, folds: [] };

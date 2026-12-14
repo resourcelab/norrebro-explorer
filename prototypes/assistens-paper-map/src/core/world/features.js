@@ -2,8 +2,9 @@
  * Packed tile data (metres, see scripts/pack-world.mjs) -> map features in world units, with what the game needs to
  * know about each:
  *
- *   building  { type, id, kind, levels, storeys, name, pts, box, area, raised, open, landmark }
- *             levels: as mapped (or null); storeys: mapped or guessed (storeysOf); raised: it stands up as a block
+ *   building  { type, id, kind, levels, storeys, name, pts, box, area, raised, open, landmark, record }
+ *             levels: as mapped (or null); storeys: mapped or guessed (storeysOf); raised: it stands up as a block;
+ *             record: measured by the building pipeline ({ eaves, ridge (m), roof, roofLook, storeys }) or null
  *             when near (every building with walls but a landmark, which has its own piece); open: a roof without
  *             walls (a carport), printed only, and no obstacle; pts are wound with negative signed area, so the shape
  *             lies behind its first edge (what folds expect)
@@ -151,7 +152,9 @@ export function prepareTile(raw, { landmarkIds, insideSite }) {
     // every building with walls stands up when near, so what the walker bumps into is always there to see; a
     // landmark stands as its own piece (a church), an open roof stays printed
     const raised = !landmark && !open;
-    buildings.push({ type: 'building', id: b.id, kind: b.kind, levels: b.levels ?? null, storeys: storeysOf(b, area), name: b.name, pts, box: box(pts), area, raised, open, landmark });
+    // measured (the building pipeline, docs/building-data.md): gutter and ridge in metres, roof, storeys; or null
+    const record = b.rec ? { eaves: b.rec[0], ridge: b.rec[1], roof: ['flat', 'pitched', 'mansard'][b.rec[2]], roofLook: b.rec[3], storeys: b.rec[4] } : null;
+    buildings.push({ type: 'building', id: b.id, kind: b.kind, levels: b.levels ?? null, storeys: storeysOf(b, area), name: b.name, pts, box: box(pts), area, raised, open, landmark, record });
   }
   const streets = raw.streets.map((s) => {
     if (s.fit) return fittedStreet(s);
