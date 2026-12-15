@@ -44,12 +44,12 @@ for (const { p, g } of raw.buildings) {
     const pts = ring.map(([lon, lat]) => toMetres([lon, lat]));
     const a = area(pts);
     // (a height under -50 m is the source's "no value" (-999): dropped)
-    if (!best || a > best.a) best = { a, pts, z: ring.map((q) => (q[2] != null && q[2] > -50 ? q[2] : null)) };
+    if (!best || a > best.a) best = { a, pts, z: ring.map((q) => ((q[2] ?? null) !== null && q[2] > -50 ? q[2] : null)) };
   }
   if (!best || best.a < 4) continue;
   const id = p.bygningid ?? `kk${n++}`;
   const s = p.bygningid ? saveById.get(p.bygningid) : null;
-  const zs = best.z.filter((z) => z != null);
+  const zs = best.z.filter((z) => (z ?? null) !== null);
   const minEdge = zs.length ? Math.min(...zs) : null;
   out.push({
     id,
@@ -64,16 +64,16 @@ for (const { p, g } of raw.buildings) {
     ring: best.pts,
     edges: best.z.map((z) => round(z, 2)),
     eaves: p.tagrendehoejde_estimat ?? null,
-    ground: p.tagrendehoejde_estimat != null && minEdge != null ? round(minEdge - p.tagrendehoejde_estimat, 2) : null,
+    ground: (p.tagrendehoejde_estimat ?? null) !== null && (minEdge ?? null) !== null ? round(minEdge - p.tagrendehoejde_estimat, 2) : null,
     save: s ? { value: Number(s.bevaringsvaerdi), listed: s.fredet === 'Fredet', why: s.frednings_beskrivelse ?? s.byens_sjael_begrundelse ?? null } : null,
   });
 }
 
 // where the city has no gutter estimate, the ground is the median of the nearest buildings that have one
-const known = out.filter((b) => b.ground != null);
+const known = out.filter((b) => (b.ground ?? null) !== null);
 const centre = (b) => [b.ring.reduce((s, q) => s + q[0], 0) / b.ring.length, b.ring.reduce((s, q) => s + q[1], 0) / b.ring.length];
 for (const b of out) {
-  if (b.ground != null) continue;
+  if ((b.ground ?? null) !== null) continue;
   const [x, z] = centre(b);
   const near = known.map((k) => [Math.hypot(centre(k)[0] - x, centre(k)[1] - z), k.ground]).sort((a, c) => a[0] - c[0]).slice(0, 6);
   b.ground = round(median(near.map((q) => q[1])), 2);
@@ -81,4 +81,4 @@ for (const b of out) {
 }
 
 writeJson(join(worldDir, 'buildings', 'kk-buildings.json'), out);
-console.log(`buildings: ${out.length} imported (${out.filter((b) => b.eaves != null).length} with the city's gutter height, ${out.filter((b) => b.storeys).length} with storeys, ${out.filter((b) => b.save).length} with a SAVE value, ${out.filter((b) => b.save?.listed).length} listed)`);
+console.log(`buildings: ${out.length} imported (${out.filter((b) => (b.eaves ?? null) !== null).length} with the city's gutter height, ${out.filter((b) => b.storeys).length} with storeys, ${out.filter((b) => b.save).length} with a SAVE value, ${out.filter((b) => b.save?.listed).length} listed)`);

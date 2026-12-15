@@ -8,6 +8,11 @@
  * way the bike points: the keys say where he wants to go, the bars turn toward it (no further than the bike steers),
  * the heading follows by speed x tan(steering) over the wheelbase, so a bike sweeps round a corner and a Christiania
  * takes it wide. Slow, he can walk the bike round on the spot. A town bike leans into a turn (state.lean).
+ *
+ * Space jumps (jump()): on foot, or on a bike whose numbers have `jump` (a bunny hop). He leaves the ground at once and
+ * comes down in the mode's jump.time, his feet jump.height up at the top (state.y, state.vy); he keeps going the way he
+ * went meanwhile, and the same things block him in the air as on the ground. state.air: 0 on the ground, else how far
+ * through the jump he is (0..1), for a style to pose him by.
  */
 const MAX_SUBSTEP = 0.2; // units: long frames are cut into short moves so he never steps through a thin wall
 const LOOK = 0.4; // units: how far round a thing he looks to see which side is open
@@ -22,7 +27,7 @@ const clamp = (v, a) => Math.max(-a, Math.min(a, v));
 export function createMover(walk, start) {
   // y: how high his feet are (on a swing, up a slide's ladder); 0 when he walks. mode: the way he gets about (config.js
   // MOVE_MODES). On a bike: steer (the bars, radians, + to his left), lean (radians), pedalled (how far the wheels rolled)
-  const s = { x: start[0], z: start[1], y: 0, heading: 0, vx: 0, vz: 0, speed: 0, maxSpeed: walk.speed, mode: 'walk', steer: 0, lean: 0, rolled: 0, pedalling: false };
+  const s = { x: start[0], z: start[1], y: 0, heading: 0, vx: 0, vz: 0, speed: 0, maxSpeed: walk.speed, mode: 'walk', steer: 0, lean: 0, rolled: 0, pedalling: false, vy: 0, air: 0 };
   let side = 1; // which way he last stepped round something: kept, so head on he doesn't dither
   let held = 0; // sub-steps left to keep going round the way a wall turned him, so he doesn't bounce back into it
 
@@ -91,7 +96,31 @@ export function createMover(walk, start) {
    * how far he moved.
    */
   function step(dt, intent, blocked, solids = null) {
-    return walk.rides ? ride(dt, intent, blocked, solids) : onFoot(dt, intent, blocked, solids);
+    const moved = walk.rides ? ride(dt, intent, blocked, solids) : onFoot(dt, intent, blocked, solids);
+    fly(dt);
+    return moved;
+  }
+
+  /** Jump, if this way of getting about can and he is on the ground. Returns true if he left it. */
+  function jump() {
+    const J = walk.jump;
+    if (!J || s.air > 0 || s.y > 0) return false;
+    // up at v, down by g: at the top v²/2g = height, back down after 2v/g = time
+    const g = (8 * J.height) / (J.time * J.time);
+    s.vy = (g * J.time) / 2;
+    s.air = 1e-6;
+    return true;
+  }
+
+  /** In the air: up, then down, landing on the ground. */
+  function fly(dt) {
+    if (!s.air) return;
+    const J = walk.jump;
+    const g = J ? (8 * J.height) / (J.time * J.time) : 30;
+    s.vy -= g * dt;
+    s.y += s.vy * dt;
+    s.air = J ? Math.min(1, s.air + dt / J.time) : 1;
+    if (s.y <= 0) { s.y = 0; s.vy = 0; s.air = 0; }
   }
 
   function onFoot(dt, intent, blocked, solids) {
@@ -166,13 +195,14 @@ export function createMover(walk, start) {
 
   /** Put him at (x, z), standing still, on the ground. */
   function place(x, z, heading = s.heading) {
-    Object.assign(s, { x, z, y: 0, heading, vx: 0, vz: 0, speed: 0, steer: 0, lean: 0 });
+    Object.assign(s, { x, z, y: 0, vy: 0, air: 0, heading, vx: 0, vz: 0, speed: 0, steer: 0, lean: 0 });
   }
 
   /** Get about another way (config.js MOVE_MODES: its numbers), keeping where he is and the way he faces. */
   function setMode(id, numbers) {
     walk = numbers;
     s.mode = id;
+    Object.assign(s, { y: 0, vy: 0, air: 0 });
     s.steer = 0;
     s.lean = 0;
     s.speed = 0;
@@ -189,5 +219,5 @@ export function createMover(walk, start) {
     Object.assign(s, { x: p.x, z: p.z, y: p.y, heading: p.heading, speed: Math.hypot(s.vx, s.vz) });
   }
 
-  return { state: s, step, place, pose, setMode };
+  return { state: s, step, place, pose, setMode, jump };
 }

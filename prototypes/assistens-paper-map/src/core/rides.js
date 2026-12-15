@@ -1,5 +1,5 @@
 /**
- * Bikes to ride: town bikes and Christianias left on the pavements, one or two a tile, here and there. Walk up to one
+ * Bikes to ride: town bikes, Christianias, long johns, short johns and e-bikes left on the pavements, one or two a tile, here and there. Walk up to one
  * and the game offers it (game.state.canPlay, kind 'ride'); press E (game.play()) and he gets on, and the walker goes
  * by the bike's numbers (config.js MOVE_MODES.bike / .christiania, core/movement.js). E again and he gets off: the
  * bike stays parked where he left it, for as long as the game runs.
@@ -9,7 +9,7 @@
  *   planParkedBikes(t, things)          where a tile's bikes stand: [{ x, z, heading, bike }]
  *   bikeNear(things, x, z)              the parked bike he could get on, or null
  *
- * A parked bike is a thing of kind 'bike': { x, z, heading, bike: 'bike' | 'christiania', seed }. heading as the
+ * A parked bike is a thing of kind 'bike': { x, z, heading, bike: a kind of src/assets/bikes.js BIKES, seed }. heading as the
  * walker's (0 faces south, +z; π/2 east). It isn't solid: you can walk through a bike, as you'd step past one.
  */
 import { ROADS, onRoad, onCycleTrack } from './plan/street.js';
@@ -19,11 +19,16 @@ import { freeGround } from './plan/neighbourhood.js';
 export const RIDES = {
   bike: { icon: '🚲', name: ['Cykel', 'Bicycle'], verb: ['Cykl!', 'Ride the bike!'] },
   christiania: { icon: '🚲', name: ['Christianiacykel', 'Christiania bike'], verb: ['Kør Christianiacyklen!', 'Ride the Christiania!'] },
+  longjohn: { icon: '🚲', name: ['Long John', 'Long john'], verb: ['Kør på Long Johnen!', 'Ride the long john!'] },
+  shortjohn: { icon: '🚲', name: ['Short John', 'Short john'], verb: ['Kør på Short Johnen!', 'Ride the short john!'] },
+  ebike: { icon: '⚡', name: ['Elcykel', 'E-bike'], verb: ['Kør på elcyklen!', 'Ride the e-bike!'] },
 };
 export const GET_OFF = { icon: '🚲', name: ['Stå af', 'Get off'], verb: ['Stå af', 'Get off'] };
 
 const REACH = 0.8; // units: how near a bike he must stand to get on
-const CHRISTIANIA = 0.22; // share of the bikes that are Christianias
+// what's parked, by share (one draw picks it, so the bikes stand where they always did)
+const MIX = [['christiania', 0.14], ['ebike', 0.1], ['longjohn', 0.1], ['shortjohn', 0.1]]; // the rest are town bikes
+const kindOf = (r) => { let a = 0; for (const [k, p] of MIX) if (r < (a += p)) return k; return 'bike'; };
 const KERB_OUT = 0.32; // units past a street's drawn edge: on the pavement, by the kerb
 const ROOM = 0.45; // units clear of anything solid
 const APART = 3; // units between two bikes
@@ -54,7 +59,7 @@ export function planParkedBikes(t, things) {
     const off = s.half + KERB_OUT;
     const x = a[0] + dx * u - (dz / L) * off * side;
     const z = a[1] + dz * u + (dx / L) * off * side;
-    const kind = t.rnd() < CHRISTIANIA ? 'christiania' : 'bike';
+    const kind = kindOf(t.rnd());
     const flip = t.rnd() < 0.5 ? 0 : Math.PI;
     const tilt = (t.rnd() - 0.5) * 0.5;
     if (x < rect.x0 || x >= rect.x1 || z < rect.z0 || z >= rect.z1) continue; // a thing belongs to the tile it is in

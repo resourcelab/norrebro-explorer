@@ -9,7 +9,7 @@ trees with `pieces/trees.js`. `tests/assets.test.mjs` checks every spec against 
 | `shapes.js` | Helpers for writing specs: `rect`, `circle`, `ellipse` outlines, and `mix` and `shade` for colours |
 | `bench.js` | The Copenhagen bench (`COPENHAGEN_BENCH`, `HEIGHT`) |
 | `playground.js` | Every play piece (`PLAYGROUND`, `PLAYGROUND_KINDS`), including the signature playgrounds' plane and galleon |
-| `bikes.js` | The city bike and the Christiania bike (`BIKES`), and how you sit on them (`BIKE_RIDE`) |
+| `bikes.js` | The city bike, the Christiania, the long john, the short john and the e-bike (`BIKES`), and how you sit on them (`BIKE_RIDE`) |
 | `tree-forms.js` | How a tree grows as a real 3D tree (`TREE_FORMS`): its crown's outline, the branches at each level, the leaf clusters, the fine twigs, the wind, the bark. Grown by `pieces/tree3d.js`; every species, broadleaf and conifer |
 | `trees.js` | Each species' leaves through the seasons (`TREE_LOOK`, `TREE_SEASONS`), the shape groups' silhouettes (`TREE_SHAPES`), the bark (`TRUNK`) |
 

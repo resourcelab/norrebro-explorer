@@ -1,13 +1,15 @@
 /**
- * Bicycles as data: a Copenhagen town bike (a step-through with a basket, a rack and mudguards) and a Christiania (the
- * cargo trike with a wooden box in front, steered by turning the whole box). Their moving parts are named, so the game
+ * Bicycles as data: a Copenhagen town bike (a step-through with a basket, a rack and mudguards), a Christiania (the
+ * cargo trike with a wooden box in front, steered by turning the whole box), a long john (the long two-wheeled cargo
+ * bike: a low wooden box between the rider and a small front wheel, steered by a rod from the bars), a short john (a
+ * small front wheel under a crate fixed to the frame) and a fast e-bike (a sporty frame with its battery on the down tube). Their moving parts are named, so the game
  * can ride them: wheels (each turns about x), crank (turns about x), steer (turns about y: the fork, or the
  * Christiania's box), stand (the kickstand, put up to ride); and where the rider goes (info): saddle (his hips), bars
  * (his hands), pedals (the crank's middle), the wheelbase, and whether it leans into a turn.
  *
  * In the walker's own units (he stands 3.1 tall, his hips at 0.95), front to +z: a bike and the walker share one
  * scale, so he sits on the saddle as drawn. Format: src/assets/README.md.
- *   BIKES[kind] -> a model spec   (kind: 'bike' | 'christiania')
+ *   BIKES[kind] -> a model spec   (kind: 'bike' | 'christiania' | 'longjohn' | 'shortjohn' | 'ebike')
  */
 import { rect, shade } from './shapes.js';
 
@@ -52,6 +54,11 @@ const BASKET = { name: 'basket', w: 0.46, h: 0.28, ops: [
   ...[-0.2, -0.14, -0.08, -0.02, 0.04, 0.1, 0.16].map((x) => ['line', [[x, 0], [x, 0.26]]]),
 ] };
 const BALL = { name: 'ball', w: 0.28, h: 0.28, ops: [['fill', '#d9473a'], ['ell', 0, 0.13, 0.13, 0.13], ['fill', '#f3e2a0', 'print'], ['rect', -0.13, 0.11, 0.26, 0.04]] };
+const FLOWERS = { name: 'flowers', w: 0.36, h: 0.4, ops: [
+  ['stroke', '#5f8a4a', 0.018], ...[-0.1, -0.04, 0.02, 0.08, 0.12].map((x, k) => ['line', [[x * 0.4, 0], [x, 0.26 + (k % 2) * 0.06]]]),
+  ...[[-0.1, 0.27, '#d9473a'], [-0.04, 0.33, '#e8c25c'], [0.02, 0.27, '#e2906f'], [0.08, 0.33, '#d9473a'], [0.12, 0.27, '#f3e2a0']].map(([x, y, c]) => [['fill', c], ['ell', x, y, 0.04, 0.05]]).flat(),
+  ['fill', '#e9dcc0', 'print'], ['poly', [[-0.1, 0], [0.1, 0], [0.13, 0.14], [-0.13, 0.14]]], // the paper round the stems
+] };
 const HAMPER = { name: 'hamper', w: 0.34, h: 0.34, ops: [['fill', WICKER], ['rect', -0.16, 0, 0.32, 0.2, 0.03], ['stroke', '#7a5a32', 0.025], ['arc', 0, 0.2, 0.12, Math.PI, 0]] };
 
 /** Pedals on their cranks, turning about x at (0, y, z). */
@@ -66,6 +73,29 @@ const RR = 0.5; // the Christiania's back wheel
 const RF = 0.36; // its front wheels
 const FRAME = '#2f4a3e';
 const BOX = { z0: 0.18, z1: 1.42, xw: 0.52, y0: 0.42, h: 0.5 };
+const BLUE = '#3f6f8c'; // the long john
+const RLJ = 0.3; // its small front wheel (and the short john's)
+const LJ = { z0: 0.15, z1: 1.25, xw: 0.32, y0: 0.31, h: 0.3 }; // its low box
+const ORANGE = '#d38b3a'; // the short john
+const CHARCOAL = '#2e3540'; // the e-bike
+const ZAP = '#e0c341'; // its battery's stripe
+const BATTERY = '#3a3632';
+
+/** A kickstand: down while parked, put up to ride. */
+const kickstand = (at) => tube(at, [at[0] - 0.24, 0.0, at[2] - 0.16], 0.03, STEEL, 'stand');
+/** Swept-back bars on a stem rising from (0, y, 0) to (0, top, back): grips at the ends. */
+const handlebar = (y, top, back = -0.2, c = STEEL) => [
+  tube([0, y, -0.04], [0, top - 0.02, back / 2], 0.04, c), // stem
+  tube([0, top - 0.02, back / 2], [0, top, back], 0.04, c),
+  tube([-0.34, top, back], [0.34, top, back], 0.04, STEEL),
+  ...[-1, 1].map((s) => tube([s * 0.34, top, back], [s * 0.44, top, back - 0.08], 0.06, GRIP)),
+];
+/** A wooden crate: four plank sides on a floor, w across and d deep, at (0, y, z) its centre. */
+const crate = (w, d, h, y, z) => [
+  flat(rect(w, d, -d / 2), shade(WOOD, -0.1), [0, y, z]),
+  ...[-1, 1].map((s) => ({ panel: plankArt(d, h), at: [s * w / 2, y, z], ry: s * Math.PI / 2 })),
+  ...[-1, 1].map((s) => ({ panel: plankArt(w, h), at: [0, y, z + s * d / 2] })),
+];
 
 export const BIKES = {
   // a Copenhagen town bike: a low step-through frame, mudguards, a rack behind and a basket in front
@@ -133,10 +163,114 @@ export const BIKES = {
       { panel: HAMPER, at: [-0.24, BOX.y0, 1.1] },
     ] },
   ] },
+
+  // a long john: rider behind, a low wooden box slung between the frame's rails, a small front wheel far ahead,
+  // steered by a rod from the bars (named 'handlebar': they turn with the fork)
+  longjohn: { profile: PROFILE, surfaces: SURFACES, real: REAL, info: { saddle: [0, 1.08, -0.9], bars: [0, 1.24, -0.3], pedals: [0, 0.42, -0.55], wheelbase: 2.79, leans: true }, parts: [
+    wheel(R, [0, R, -1.25]),
+    tube([0, 0.42, -0.55], [0, 1.0, -0.85], 0.07, BLUE), // seat tube
+    tube([0, 0.92, -0.81], [0, 0.95, -0.12], 0.065, BLUE), // top tube, to the bars' head tube
+    tube([0, 0.42, -0.55], [0, 0.29, 0.15], 0.08, BLUE), // down to the box
+    tube([0, 0.62, -0.06], [0, 1.0, -0.14], 0.075, BLUE), // the bars' head tube
+    tube([0, 0.62, -0.06], [0, 0.31, 0.14], 0.06, BLUE),
+    ...[-1, 1].flatMap((s) => [
+      tube([0, 0.42, -0.55], [s * 0.07, R, -1.25], 0.04, BLUE),
+      tube([0, 0.92, -0.81], [s * 0.07, R, -1.25], 0.035, BLUE),
+      tube([s * (LJ.xw - 0.02), LJ.y0 - 0.03, LJ.z0], [s * (LJ.xw - 0.02), LJ.y0 - 0.03, LJ.z1], 0.05, BLUE), // the rails under the box
+    ]),
+    tube([-LJ.xw, LJ.y0 - 0.03, LJ.z0], [LJ.xw, LJ.y0 - 0.03, LJ.z0], 0.05, BLUE),
+    tube([-LJ.xw, LJ.y0 - 0.03, LJ.z1], [LJ.xw, LJ.y0 - 0.03, LJ.z1], 0.05, BLUE),
+    tube([0, LJ.y0 - 0.03, LJ.z1], [0, 0.62, 1.42], 0.08, BLUE), // up to the front head tube
+    tube([0, 0.62, 1.42], [0, 0.86, 1.38], 0.075, BLUE),
+    tube([0.1, 0.56, -0.02], [0.1, 0.56, 1.36], 0.025, STEEL), // the steering rod
+    tube([0, 1.0, -0.85], [0, 1.07, -0.89], 0.04, STEEL),
+    flat([[-0.1, -0.16], [0.1, -0.16], [0.07, 0.12], [0, 0.2], [-0.07, 0.12]], SADDLE, [0, 1.08, -0.9]),
+    tube([0, R + 0.5, -0.97], [0, R + 0.48, -1.57], 0.06, BLUE), // mudguard
+    crankset([0, 0.42, -0.55]),
+    // the box, and what's in it: a picnic hamper and a red ball
+    ...crate(LJ.xw * 2, LJ.z1 - LJ.z0, LJ.h, LJ.y0, (LJ.z0 + LJ.z1) / 2),
+    { panel: HAMPER, at: [-0.12, LJ.y0, 0.5] },
+    { panel: BALL, at: [0.14, LJ.y0, 0.95] }, { panel: BALL, at: [0.14, LJ.y0, 0.95], ry: Math.PI / 2 },
+    { name: 'handlebar', at: [0, 0, -0.1], group: handlebar(1.0, 1.24, -0.2) },
+    { name: 'steer', at: [0, 0, 1.4], group: [
+      wheel(RLJ, [0, RLJ, 0.14]),
+      ...[-1, 1].map((s) => tube([s * 0.05, 0.62, 0], [s * 0.06, RLJ, 0.14], 0.04, BLUE)),
+      tube([0, RLJ + 0.36, -0.06], [0, RLJ + 0.34, 0.4], 0.055, BLUE), // front mudguard
+      tube([0, 0.84, 0.02], [0, 0.84, 0.12], 0.09, '#f3e2a0'), // the lamp
+    ] },
+    { name: 'stand', group: [-1, 1].map((s) => tube([s * 0.2, LJ.y0 - 0.03, 0.4], [s * 0.3, 0.0, 0.48], 0.035, STEEL)) },
+  ] },
+
+  // a short john: a small front wheel under a crate on a carrier fixed to the frame, the bars on a tall stem above it
+  shortjohn: { profile: PROFILE, surfaces: SURFACES, real: REAL, info: { saddle: [0, 1.08, -0.55], bars: [0, 1.3, 0.22], pedals: [0, 0.42, -0.2], wheelbase: 1.56, leans: true }, parts: [
+    wheel(R, [0, R, -0.9]),
+    tube([0, 0.42, -0.2], [0, 1.0, -0.5], 0.07, ORANGE), // seat tube
+    tube([0, 0.42, -0.2], [0, 0.76, 0.42], 0.075, ORANGE), // down tube
+    tube([0, 0.92, -0.46], [0, 0.98, 0.38], 0.065, ORANGE), // top tube
+    tube([0, 0.72, 0.44], [0, 1.02, 0.38], 0.075, ORANGE), // head tube
+    ...[-1, 1].flatMap((s) => [
+      tube([0, 0.42, -0.2], [s * 0.07, R, -0.9], 0.04, ORANGE),
+      tube([0, 0.92, -0.46], [s * 0.07, R, -0.9], 0.035, ORANGE),
+      tube([0, 0.74, 0.44], [s * 0.22, 0.7, 0.55], 0.04, ORANGE), // the carrier's arms from the head tube
+      tube([s * 0.22, 0.7, 0.5], [s * 0.22, 0.7, 1.08], 0.04, ORANGE), // its rails
+    ]),
+    tube([0, 1.0, -0.5], [0, 1.07, -0.54], 0.04, STEEL),
+    flat([[-0.1, -0.16], [0.1, -0.16], [0.07, 0.12], [0, 0.2], [-0.07, 0.12]], SADDLE, [0, 1.08, -0.55]),
+    tube([0, R + 0.5, -0.62], [0, R + 0.48, -1.22], 0.06, ORANGE), // mudguard
+    crankset([0, 0.42, -0.2]),
+    // the crate on the carrier, with flowers for someone
+    ...crate(0.5, 0.56, 0.26, 0.72, 0.8),
+    { panel: FLOWERS, at: [0.06, 0.72, 0.8] }, { panel: FLOWERS, at: [0.06, 0.72, 0.8], ry: Math.PI / 2 },
+    { panel: HAMPER, at: [-0.12, 0.72, 0.72] },
+    { name: 'steer', at: [0, 0, 0.42], group: [
+      wheel(RLJ, [0, RLJ, 0.24]),
+      ...[-1, 1].map((s) => tube([s * 0.05, 0.74, 0.0], [s * 0.06, RLJ, 0.24], 0.04, ORANGE)),
+      tube([0, RLJ + 0.34, 0.06], [0, RLJ + 0.32, 0.44], 0.05, ORANGE), // front mudguard
+      ...handlebar(1.0, 1.3, -0.2),
+    ] },
+    kickstand([-0.06, 0.4, -0.34]),
+  ] },
+
+  // a fast e-bike: a sporty diamond frame, the battery on the down tube, a motor in the back hub, flat bars and a lamp
+  ebike: { profile: PROFILE, surfaces: SURFACES, real: REAL, info: { saddle: [0, 1.13, -0.42], bars: [0, 1.17, 0.6], pedals: [0, 0.44, -0.06], wheelbase: 1.56, leans: true }, parts: [
+    wheel(R, [0, R, -0.78]),
+    tube([-0.11, R, -0.78], [0.11, R, -0.78], 0.18, BATTERY), // the hub motor
+    tube([0, 0.44, -0.06], [0, 1.02, -0.36], 0.07, CHARCOAL), // seat tube
+    tube([0, 0.98, -0.33], [0, 1.04, 0.52], 0.07, CHARCOAL), // top tube
+    tube([0, 0.44, -0.06], [0, 0.84, 0.58], 0.09, CHARCOAL), // down tube
+    tube([0, 0.82, 0.6], [0, 1.08, 0.52], 0.08, CHARCOAL), // head tube
+    tube([0, 0.53, 0.09], [0, 0.78, 0.49], 0.16, BATTERY), // the battery, on the down tube
+    tube([0, 0.63, 0.25], [0, 0.668, 0.31], 0.17, ZAP), // its stripe: a band round the middle
+    ...[-1, 1].flatMap((s) => [
+      tube([0, 0.44, -0.06], [s * 0.07, R, -0.78], 0.045, CHARCOAL),
+      tube([0, 0.94, -0.32], [s * 0.07, R, -0.78], 0.04, CHARCOAL),
+    ]),
+    tube([0, 1.02, -0.36], [0, 1.1, -0.4], 0.045, STEEL),
+    flat([[-0.08, -0.18], [0.08, -0.18], [0.05, 0.12], [0, 0.22], [-0.05, 0.12]], '#3a3632', [0, 1.11, -0.42]), // a narrow saddle
+    flat(rect(0.22, 0.36, -0.18), CHARCOAL, [0, 0.98, -0.78]), // a small rack
+    ...[-1, 1].map((s) => tube([s * 0.1, 0.98, -0.94], [s * 0.07, R, -0.78], 0.025, CHARCOAL)),
+    tube([0, 0.95, -0.97], [0, 0.95, -1.0], 0.1, '#d9473a'), // the rear light
+    tube([0, R + 0.5, -0.5], [0, R + 0.46, -1.06], 0.045, BATTERY), // mudguard
+    crankset([0, 0.44, -0.06]),
+    { name: 'steer', at: [0, 0, 0.56], group: [
+      wheel(R, [0, R, 0.22]),
+      ...[-1, 1].map((s) => tube([s * 0.06, 0.8, 0.02], [s * 0.07, R, 0.22], 0.045, CHARCOAL)),
+      tube([0, R + 0.5, 0.0], [0, R + 0.46, 0.5], 0.045, BATTERY), // front mudguard
+      tube([0, 1.04, -0.04], [0, 1.14, 0.06], 0.045, CHARCOAL), // stem, forward
+      tube([-0.4, 1.16, 0.06], [0.4, 1.16, 0.06], 0.04, CHARCOAL), // flat bar
+      ...[-1, 1].map((s) => tube([s * 0.4, 1.16, 0.06], [s * 0.5, 1.16, 0.06], 0.065, GRIP)),
+      flat(rect(0.12, 0.08, -0.04), BATTERY, [0, 1.17, 0.02]), // the display
+      tube([0, 0.98, 0.08], [0, 0.98, 0.17], 0.1, '#f3e2a0'), // the lamp
+    ] },
+    kickstand([-0.06, 0.42, -0.2]),
+  ] },
 };
 
 /** How each rides on the workbench (src/workbench/ride.js; the game's numbers are config.js MOVE_MODES). */
 export const BIKE_RIDE = {
   bike: { speed: 6, accel: 4, brake: 9, maxSteer: 0.5, steerRate: 2.4, turnBase: 1.5, name: ['Cykel', 'Bicycle'] },
   christiania: { speed: 4.2, accel: 2.4, brake: 7, maxSteer: 0.6, steerRate: 1.4, turnBase: 2.2, name: ['Christianiacykel', 'Christiania bike'] },
+  longjohn: { speed: 5, accel: 2.8, brake: 7.5, maxSteer: 0.5, steerRate: 1.8, turnBase: 2.8, name: ['Long John', 'Long john'] },
+  shortjohn: { speed: 5.4, accel: 3.2, brake: 8, maxSteer: 0.55, steerRate: 2.1, turnBase: 1.6, name: ['Short John', 'Short john'] },
+  ebike: { speed: 8.5, accel: 5.5, brake: 10, maxSteer: 0.45, steerRate: 2.4, turnBase: 1.6, name: ['Elcykel', 'E-bike'] },
 };

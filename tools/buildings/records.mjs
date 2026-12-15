@@ -52,10 +52,10 @@ for (const [id, m] of Object.entries(match)) {
   if (!m.parts.length) continue;
   const parts = m.parts.map((p) => ({ ...kk.get(p.id), share: p.share })).filter((p) => p.ring);
   const main = parts[0];
-  if (!main.edges.some((z) => z != null)) continue; // no roof heights measured: nothing to say
+  if (!main.edges.some((z) => (z ?? null) !== null)) continue; // no roof heights measured: nothing to say
   const ground = main.ground;
-  const edges = parts.flatMap((p) => p.edges.filter((z) => z != null).map((z) => z - ground));
-  const lowEdge = Math.min(...main.edges.filter((z) => z != null)) - ground;
+  const edges = parts.flatMap((p) => p.edges.filter((z) => (z ?? null) !== null).map((z) => z - ground));
+  const lowEdge = Math.min(...main.edges.filter((z) => (z ?? null) !== null)) - ground;
   const eaves = main.eaves ?? lowEdge;
   const top = Math.max(...edges);
   const [axis, , depth] = mainAxis(osm.get(id)?.pts ?? main.ring);

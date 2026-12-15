@@ -75,4 +75,4 @@ export const median = (xs) => {
   const s = [...xs].sort((a, b) => a - b);
   return s[Math.floor(s.length / 2)];
 };
-export const round = (v, d = 1) => (v == null ? null : Math.round(v * 10 ** d) / 10 ** d);
+export const round = (v, d = 1) => ((v ?? null) === null ? null : Math.round(v * 10 ** d) / 10 ** d);

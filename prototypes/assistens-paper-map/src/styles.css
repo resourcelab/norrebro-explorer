@@ -257,6 +257,17 @@ body.round-on .zoom-button { display: none; }
 }
 .touch-pad.held .knob { transition: none; background: var(--paper-hi); }
 body.touch .hint { bottom: 184px; } /* the hint sits over the pad */
+/* jump (ui/jump-button.js): a round paper button to the right of the pad */
+.jump-button {
+  position: fixed; left: calc(50% + 92px); bottom: 50px; width: 72px; height: 72px; border-radius: 50%; z-index: 12;
+  display: flex; align-items: center; justify-content: center; font: 700 16px/1 var(--serif); color: #fff;
+  background: var(--red); box-shadow: 0 3px 0 var(--red-lip), 0 6px 14px rgba(60, 30, 10, .3); cursor: pointer;
+  user-select: none; touch-action: none; opacity: 0; pointer-events: none; transition: opacity .3s, transform .08s;
+}
+.jump-button.visible { opacity: 1; pointer-events: auto; }
+.jump-button:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--red-lip), 0 3px 8px rgba(60, 30, 10, .3); }
+.jump-button.off { opacity: .4; }
+body.intro-open .jump-button, body.round-card-open .jump-button { opacity: 0; pointer-events: none; }
 body.intro-open .touch-pad, body.round-card-open .touch-pad { opacity: 0; pointer-events: none; }
 @media (pointer: coarse) { .hint { display: none; } }
 /* narrow screens: the pad has the bottom centre, so the minimap goes small to the top right, the street sign top left

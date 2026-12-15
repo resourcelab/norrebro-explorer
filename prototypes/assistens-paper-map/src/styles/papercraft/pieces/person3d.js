@@ -11,6 +11,7 @@
  *                                    the shoulders turn against the hips; a child's is quicker and bouncier
  *     userData.ride(crank)           on a bike: sitting, the feet on the pedals going round, the hands on the bars
  *     userData.rest()                standing still
+ *     userData.jump(air)             in the air, 0..1 through a jump
  *     userData.limbs                 { legs, arms (hip and shoulder pivots), knees, elbows, body, size, seat }
  */
 import * as THREE from 'three';
@@ -466,7 +467,23 @@ export function createPerson3d(id = 'local') {
     torso.rotation.set(0.22, 0, 0); // leaning a little forward over the bars
     body.position.y = 0;
   };
+  /** In the air, air 0..1 through a jump: knees tucked and arms up at the top, legs reaching down to land. */
+  const jump = (air) => {
+    const k = Math.sin(Math.PI * Math.min(1, air));
+    for (let i = 0; i < 2; i++) {
+      legs[i].rotation.x = -0.9 * k + (i ? 0.15 : -0.1) * k;
+      knees[i].rotation.x = 1.5 * k;
+      ankles[i].rotation.x = 0.35 * k;
+    }
+    arms[0].rotation.x = arms[1].rotation.x = -2.4 * k;
+    arms[0].rotation.z = 0.25 * k;
+    arms[1].rotation.z = -0.25 * k;
+    elbows[0].rotation.x = elbows[1].rotation.x = -0.3;
+    torso.rotation.set(0.08 * k, 0, 0);
+    body.position.y = 0;
+  };
   rest();
+  g.userData.jump = jump;
   g.userData.stride = stride;
   g.userData.ride = ride;
   g.userData.rest = rest;

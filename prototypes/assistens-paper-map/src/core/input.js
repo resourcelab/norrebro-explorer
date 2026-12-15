@@ -1,5 +1,5 @@
 /**
- * Input: the keyboard (arrows or WASD to walk, Shift to run, Z to switch zoom, E or Space to have a go on a swing or slide) turned into an intent the game reads
+ * Input: the keyboard (arrows or WASD to walk, Shift to run, Z to switch zoom, E to have a go on a swing or slide or get on a bike, Space to jump) turned into an intent the game reads
  * each step: { x, z, run } with x east and z south. Physical keys (any layout); all released when the page loses focus.
  * The keys are as seen on the screen: up walks away from the camera, however the style has turned it (yaw).
  * Touch controls (ui/touch-pad.js) feed the same intent through setStick.
@@ -9,8 +9,8 @@ const KEYS = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0],
 };
 
-/** @param o { onZoom, onAction, yaw: () => the camera's turn in degrees (game.state.view.yaw) } */
-export function createKeyboard({ onZoom, onAction, yaw = () => 0 } = {}) {
+/** @param o { onZoom, onAction, onJump, yaw: () => the camera's turn in degrees (game.state.view.yaw) } */
+export function createKeyboard({ onZoom, onAction, onJump, yaw = () => 0 } = {}) {
   const down = new Set();
   let run = false;
   let stick = { x: 0, z: 0, run: false }; // a thumb pad's push, already in world directions
@@ -18,9 +18,10 @@ export function createKeyboard({ onZoom, onAction, yaw = () => 0 } = {}) {
     run = e.shiftKey;
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.code === 'KeyZ' && !e.repeat) onZoom?.();
-    // E, or Space (unless a button has the focus: Space presses it), but never while typing (the round's address field)
+    // E acts, Space jumps (unless a button has the focus: Space presses it), but never while typing (the round's address field)
     const typing = /INPUT|TEXTAREA/.test(document.activeElement?.tagName ?? '');
-    if (!e.repeat && !typing && (e.code === 'KeyE' || (e.code === 'Space' && document.activeElement?.tagName !== 'BUTTON'))) { onAction?.(); e.preventDefault(); }
+    if (!e.repeat && !typing && e.code === 'KeyE') { onAction?.(); e.preventDefault(); }
+    if (!typing && e.code === 'Space' && document.activeElement?.tagName !== 'BUTTON') { if (!e.repeat) onJump?.(); e.preventDefault(); }
     if (!KEYS[e.code]) return;
     down.add(e.code);
     e.preventDefault();

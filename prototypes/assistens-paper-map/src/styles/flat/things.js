@@ -48,7 +48,7 @@ export function drawThing(p, t) {
       g.beginPath(); g.moveTo(-u * 1.0, 0); g.lineTo(u * 1.0, 0); g.stroke();
       g.fillStyle = '#2b2724';
       for (const k of [-1, 1]) g.fillRect(k * u * 0.9 - u * 0.35, -u * 0.1, u * 0.7, u * 0.2);
-      if (t.bike === 'christiania') { g.fillStyle = '#c99a5f'; g.fillRect(u * 0.9, -u * 0.5, u * 1.2, u * 1.0); }
+      if (t.bike === 'christiania' || t.bike === 'longjohn' || t.bike === 'shortjohn') { g.fillStyle = '#c99a5f'; g.fillRect(u * 0.9, -u * 0.5, u * 1.2, u * 1.0); }
       g.restore();
       break;
     }

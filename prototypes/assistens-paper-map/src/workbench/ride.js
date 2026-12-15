@@ -77,6 +77,7 @@ export function attachRide(H, rider, bikes) {
     g.visible = true;
     if (b.model.userData.stand) b.model.userData.stand.visible = true;
     b.model.userData.steer.rotation.y = 0;
+    if (b.model.userData.handlebar) b.model.userData.handlebar.rotation.y = 0;
     inner.rotation.z = 0;
     doll.position.set(0, 0, 0);
     if (doll.userData.rest) doll.userData.rest();
@@ -146,6 +147,7 @@ export function attachRide(H, rider, bikes) {
     for (const w of u.wheels) w.userData.spin.rotation.x += roll / w.userData.r;
     if (fwd > 0) u.crank.rotation.x += Math.max(roll * 0.45, dt * 2);
     u.steer.rotation.y = on.steer;
+    if (u.handlebar) u.handlebar.rotation.y = on.steer;
     const lean = u.leans ? -Math.atan((on.v * on.v * Math.tan(on.steer)) / (R.turnBase * 30)) : 0;
     on.roll += (Math.max(-0.4, Math.min(0.4, lean)) - on.roll) * Math.min(1, dt * 5);
     inner.rotation.z = on.roll;

@@ -110,7 +110,7 @@ export function createMyStyle(game) {
 
 ### What the game does for you
 
-Input (keyboard: arrows or WASD, Shift to run, Z to zoom, E or Space to have a go), walking and collision, swings and slides, the cyclists, near and far, loading
+Input (keyboard: arrows or WASD, Shift to run, Z to zoom, E to have a go or get on a bike, Space to jump), walking and collision, swings and slides, the cyclists, near and far, loading
 and dropping tiles as the walker moves, and the place and street lookups. The overlays in `src/ui/` (minimap, compass, home marker, place label, street sign, zoom
 button) read `game.state` and sit on top of any style.
 

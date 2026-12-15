@@ -32,6 +32,7 @@ import { attachLangButton } from './ui/lang-button.js';
 import { attachTouchPad } from './ui/touch-pad.js';
 import { attachPlayPlaces } from './ui/play-places.js';
 import { attachHaveAGo } from './ui/have-a-go.js';
+import { attachJumpButton } from './ui/jump-button.js';
 import { createGuide } from './core/route.js';
 import { attachBigMap } from './ui/big-map.js';
 
@@ -93,6 +94,7 @@ if (!isCaptureMode()) attachZoomButton(game);
 attachSoundButton(style);
 attachLangButton();
 attachTouchPad(game);
+attachJumpButton(game);
 
 // find your way home: the first screen offers it (or explore); the corner button starts a round any time
 const round = createRound(game);

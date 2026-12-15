@@ -1,6 +1,6 @@
 /**
  * The "have a go" button: by a swing or a slide (game.state.canPlay) it offers it, "🛝 Gyng! (E)"; click it, or press
- * E or Space, and the walker has a go (game.play(), core/activities.js). Hidden while he is on it.
+ * E, and the walker has a go (game.play(), core/activities.js). Hidden while he is on it.
  */
 import { isCaptureMode, createOverlay, detacher, NOTHING_TO_DETACH } from './overlay.js';
 import { t, onLang } from './lang.js';

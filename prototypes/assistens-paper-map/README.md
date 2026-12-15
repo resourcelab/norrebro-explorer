@@ -12,7 +12,7 @@ Elmegade and Sankt Hans Torv, and south down to the lakes (Peblinge Sø and Sort
 - **Offline:** [the single-file version](https://resourcelab.github.io/norrebro-explorer/assistens-kirkegaard-paper-walk.html)
   (save it, then double-click it: the whole area baked in, no server needed). It is built, not committed: `npm run
   build` makes it in `dist/`, and GitHub Pages builds it with the site.
-- **Controls:** arrows / WASD walk · Shift run · E or Space (or the button) has a go on a swing or slide · Z (or the button) steps through the zooms: street, blocks, map ·
+- **Controls:** arrows / WASD walk · Shift run · Space (or the round Hop! button) jumps · E (or the button) has a go on a swing or slide or gets on a bike · Z (or the button) steps through the zooms: street, blocks, map ·
   drag to look around · click the scene to fold the world flat and back up · press the round map in the corner to open
   the whole neighbourhood: tap a spot, say yes, and a dotted route leads there along the streets (a flag at the end, a
   chip at the top with how far is left; ✕ stops it). *Find vej hjem* starts from that map too.
@@ -98,17 +98,21 @@ Everywhere in the play area where children play is marked and can be found (`src
 - **Found:** walk into one and a card says what it is, what you do there, and a *Vidste du? · Did you know?* (Danish
   first, English with the button). Come back and only its name shows. The badge (🏅 3 / 50) opens the list, kind by
   kind. Finds are kept on this device. During a round the card is small and goes by itself.
-- **Have a go:** by a swing or a slide the game offers it (*Gyng! · Rutsj ned!*, E, Space or the button): he swings
+- **Have a go:** by a swing or a slide the game offers it (*Gyng! · Rutsj ned!*, E or the button): he swings
   higher and higher on the seat, or climbs the ladder, crosses the deck and slides down, then steps off. The motion
   is the game's (`src/core/activities.js`, along the kit's anchor points), so every style shows it the same way.
 
 ## Bikes to ride
 
-Town bikes and Christianias stand here and there on the pavements (one or two a block, by the kerb, never on a road or
-a cycle lane). Walk up to one and the button offers it, "🚲 Cykl! (E)"; press E, Space or the button and he gets on.
+Town bikes, Christianias, long johns, short johns and e-bikes stand here and there on the pavements (one or two a
+block, by the kerb, never on a road or a cycle lane). Walk up to one and the button offers it, "🚲 Cykl! (E)"; press E
+or the button and he gets on.
 The arrow keys (or the pad) say where he wants to go: the bike pedals off that way and steers toward it, sweeping
 round corners rather than turning on the spot (slow, he walks it round); Shift pedals harder. A town bike leans into
-its turns; a Christiania is slower, takes corners wide and never leans. E again and he steps off: the bike stays where
+its turns; a Christiania is slower, takes corners wide and never leans; a long john (a low wooden box between him
+and a small front wheel, steered by a rod) is steady and wide in its turns, a short john (a crate over the front wheel)
+a little nimbler, and the e-bike is the fast one. Space jumps on foot and bunny-hops a town bike (the front comes up
+first); the cargo bikes and the e-bike stay on the ground. E again and he steps off: the bike stays where
 he left it. The riding is the game's (`src/core/movement.js`, numbers in `MOVE_MODES`, `src/config.js`); the
 papercraft style sits him on the bike's paper model with his feet on the pedals; other players
 ride theirs the same way. The bell rings twice when he gets on, and the freewheel ticks quietly while he coasts (no
@@ -331,7 +335,7 @@ src/
 │   │                        game.query for game modes; hooks (onFrame, onZoom, map.onTiles) return an unsubscribe
 │   ├── input.js             keyboard → intent (and a scripted input for tests)
 │   ├── movement.js          walking and riding: acceleration, turning, steering a bike; stepping round what is in
-│   │                        the way (MOVE_MODES: on foot, bike, Christiania)
+│   │                        the way (MOVE_MODES: on foot, bike, Christiania, long john, short john, e-bike; jump)
 │   ├── rides.js             bikes to ride: where they are parked, what is offered, getting on and off
 │   ├── plan/benches.js      which way a bench faces (its back to a wall, else water, else the nearest way)
 │   ├── activities.js        swings and slides: what is offered where, the motion along the kit's anchor points

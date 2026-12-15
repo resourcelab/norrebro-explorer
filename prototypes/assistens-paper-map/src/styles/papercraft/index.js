@@ -13,9 +13,10 @@ import { createFootsteps } from './world/footsteps.js';
 import { createBikeSounds } from './world/bike-sounds.js';
 import { createRiding, createSeat } from './world/riding.js';
 import { createBikes3d } from './pieces/bikes3d.js';
+import { BIKES } from '../../assets/bikes.js';
 import { SPECIES } from '../../core/trees.js';
 import { createEngine, MOODS } from '../../engine/engine.js';
-import { WALK, SCALE } from '../../config.js';
+import { WALK, SCALE, MOVE_MODES } from '../../config.js';
 import { PALETTE, LENS, scaleOf, LOOK, SEASON_MOODS } from './settings.js';
 import { printBase, printGroundLayers, groundPpu } from './world/ground.js';
 import { createGroundDetail } from './world/ground-detail.js';
@@ -50,6 +51,21 @@ function treeFootprint(t) {
   const S = SPECIES[t.species] ?? SPECIES.linden;
   const r = Math.max(0.4, Math.min(1.1, (S.height * S.crown * t.size * SCALE) / 3));
   return Array.from({ length: 8 }, (_, k) => [t.x + Math.cos((k / 8) * 2 * Math.PI) * r, t.z + Math.sin((k / 8) * 2 * Math.PI) * r]);
+}
+
+/**
+ * A walker in mid-jump, air 0..1 through it: the knees come up toward the top and the arms go up, then he reaches down
+ * for the landing. A 3D person (pieces/person3d.js) has its own; the paper doll bends its hips and shoulders.
+ */
+function jumpPose(doll, air) {
+  const k = Math.sin(Math.PI * Math.min(1, air)); // 0 at take-off and landing, 1 at the top
+  if (doll.userData.jump) { doll.userData.jump(air); return; }
+  const L = doll.userData.limbs;
+  if (!L) return;
+  L.legs[0].rotation.x = -0.55 * k;
+  L.legs[1].rotation.x = 0.25 * k;
+  L.arms[0].rotation.x = L.arms[1].rotation.x = -2.2 * k;
+  if (L.body) L.body.position.y = 0;
 }
 
 export function createPapercraftStyle(game) {
@@ -143,7 +159,12 @@ export function createPapercraftStyle(game) {
       inner.add(doll);
       const hero = popup(null, null, { node: holder, height: 3.1, x: START[0], z: START[1], sway: 0.2, scale: scaleOf('walker') });
       let rideStride = null; // on a bike: his legs go round with the pedals instead
-      H.setHero(hero, { stride: (walked, gait) => (rideStride ?? doll.userData.stride)(walked, gait) });
+      // in the air (Space, core/movement.js) he tucks his knees and throws his arms up; on a bike the seat does the hop
+      H.setHero(hero, { stride: (walked, gait) => {
+        const air = game.state.hero.air;
+        if (air > 0 && !rideStride) jumpPose(doll, air);
+        else (rideStride ?? doll.userData.stride)(walked, gait);
+      } });
       riding = createRiding(H, game, { inner, doll: () => doll, setStride: (fn) => { rideStride = fn; } });
       setCharacter = (id) => {
         inner.remove(doll);
@@ -203,11 +224,11 @@ export function createPapercraftStyle(game) {
           g.position.set(o.x, o.y ?? 0, o.z);
           w.holder.rotation.y = o.heading;
           // on a bike (their mode): the bike under them, its front and lean guessed from how fast they turn
-          const bike = o.mode === 'bike' || o.mode === 'christiania' ? o.mode : null;
+          const bike = BIKES[o.mode] ? o.mode : null;
           w.seat.set(bike);
           const turning = dt > 0 ? wrapA(o.heading - w.heading) / dt : 0;
           w.heading = o.heading;
-          if (bike) w.seat.ride({ moved, pedalling: o.speed > 0.3, steer: clampA(turning * 0.3, 0.5), lean: bike === 'bike' ? -clampA(turning * o.speed * 0.025, 0.22) : 0, dt });
+          if (bike) w.seat.ride({ moved, pedalling: o.speed > 0.3, steer: clampA(turning * 0.3, 0.5), lean: MOVE_MODES[bike]?.leans ? -clampA(turning * o.speed * 0.025, 0.22) : 0, dt });
           else w.doll.userData.stride?.(w.walked, o.speed > 0.05 ? 1 : 0);
         }
         for (const [id, w] of othersShown) if (!here.has(id)) { w.hinge.group.visible = false; othersShown.delete(id); }
@@ -241,7 +262,7 @@ export function createPapercraftStyle(game) {
     },
 
     credit: 'engine after xikhar/papercraft (MIT)',
-    hint: 'Gå med piletaster eller WASD, eller knappen nederst i midten · Walk with the arrow keys or WASD, or the pad at the bottom',
+    hint: 'Gå med piletaster eller WASD, hop med mellemrum · Walk with the arrow keys or WASD, jump with Space',
     // the generic capture hooks (tools/capture.py); the harness's own window.__papercraft has more (moods, walks)
     capture: {
       ready: () => Boolean(window.__papercraft?.ready),

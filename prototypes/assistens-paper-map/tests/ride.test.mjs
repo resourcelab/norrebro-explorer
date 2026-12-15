@@ -3,6 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { headlessGame, run } from './helpers.mjs';
 import { MOVE_MODES } from '../src/config.js';
+import { RIDES } from '../src/core/rides.js';
+import { BIKES } from '../src/assets/bikes.js';
 
 const { game, input } = await headlessGame();
 
@@ -92,4 +94,72 @@ test('a Christiania rides slower than a bike', async () => {
   game.reset();
   assert.equal(game.state.riding, null, 'back to the start on foot');
   assert.equal(game.state.hero.mode, 'walk');
+});
+
+test('long johns, short johns and e-bikes are parked too, and each rides by its own numbers', async () => {
+  const kinds = new Set(game.things.filter((t) => t.kind === 'bike').map((b) => b.bike));
+  assert.ok(['longjohn', 'shortjohn', 'ebike'].filter((k) => kinds.has(k)).length >= 2, `new bikes round the start: ${[...kinds]}`);
+  for (const k of Object.keys(RIDES)) assert.ok(MOVE_MODES[k] && BIKES[k], `${k}: numbers to ride by and a model`);
+  const tops = {};
+  for (const k of ['ebike', 'longjohn']) {
+    game.reset();
+    const b = await walkUpTo(k);
+    assert.ok(b, `a ${k} he can walk up to`);
+    assert.equal(game.state.canPlay?.kind, k);
+    game.play();
+    assert.equal(game.state.hero.mode, k);
+    const h = game.state.hero;
+    const way = openWay();
+    input.set(way.x, way.z);
+    let top = 0;
+    for (let i = 0; i < 240; i++) { game.step(1 / 60); top = Math.max(top, h.speed); }
+    input.clear();
+    assert.ok(top <= MOVE_MODES[k].speed + 1e-9);
+    tops[k] = top;
+  }
+  assert.ok(tops.ebike > MOVE_MODES.bike.speed, `the e-bike goes faster than a town bike can (${tops.ebike.toFixed(2)})`);
+  game.reset();
+});
+
+test('Space jumps on foot and hops a town bike, and he lands where he can stand; a cargo bike stays down', async () => {
+  game.reset();
+  const h = game.state.hero;
+  assert.equal(game.jump(), true, 'jumps on foot');
+  assert.equal(game.jump(), false, 'not again in the air');
+  let top = 0;
+  for (let i = 0; i < 20; i++) { game.step(1 / 60); top = Math.max(top, h.y); }
+  assert.ok(Math.abs(top - game.settings.walk.jump.height) < 0.03, `up about the jump's height (${top.toFixed(3)})`);
+  await run(game, 0.6);
+  assert.equal(h.y, 0, 'back on the ground');
+  assert.equal(h.air, 0);
+  // on a town bike: a hop, riding on
+  const b = await walkUpTo('bike');
+  assert.ok(b);
+  game.play();
+  const way = openWay();
+  input.set(way.x, way.z);
+  await run(game, 1);
+  assert.equal(game.jump(), true, 'a bunny hop');
+  let up = 0;
+  for (let i = 0; i < 30; i++) { game.step(1 / 60); up = Math.max(up, h.y); }
+  assert.ok(up > 0.1 && h.speed > 1, 'off the ground and still going');
+  await run(game, 0.5);
+  input.clear();
+  assert.equal(h.y, 0);
+  assert.equal(game.colliders.blocked(h.x, h.z), false);
+  // a long john: too heavy to hop
+  game.reset();
+  assert.ok(await walkUpTo('longjohn'));
+  game.play();
+  assert.equal(game.jump(), false);
+  game.reset();
+});
+
+test("a bike model's named parts never share a name with its info (the parts would be hidden behind it)", () => {
+  const names = (parts, out = []) => { for (const p of parts) { if (p.name) out.push(p.name); if (p.group) names(p.group, out); } return out; };
+  for (const [k, spec] of Object.entries(BIKES)) {
+    const n = names(spec.parts);
+    for (const need of ['steer', 'crank']) assert.ok(n.includes(need), `${k} has a ${need}`);
+    for (const key of Object.keys(spec.info)) assert.ok(!n.includes(key), `${k}: a part named ${key} clashes with info.${key}`);
+  }
 });

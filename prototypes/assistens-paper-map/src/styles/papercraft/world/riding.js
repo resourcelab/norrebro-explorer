@@ -36,6 +36,8 @@ export function createSeat(make, { inner, doll, setStride = () => {} }) {
   function getOff() {
     inner.remove(on.model);
     inner.rotation.z = 0;
+    inner.rotation.x = 0;
+    inner.position.y = 0;
     const d = doll();
     d.position.set(0, 0, 0);
     const limbs = d.userData.limbs;
@@ -66,21 +68,29 @@ export function createSeat(make, { inner, doll, setStride = () => {} }) {
   }
 
   return {
-    /** On a bike of this kind ('bike' | 'christiania'), or off (null). */
+    /** On a bike of this kind (src/assets/bikes.js BIKES), or off (null). */
     set(kind) {
       if ((on?.kind ?? null) === kind) return;
       if (on) getOff();
       if (kind) getOn(kind);
     },
-    /** One frame on the bike: { moved (units), pedalling, steer, lean (radians), dt }. */
-    ride({ moved, pedalling, steer, lean, dt }) {
+    /**
+     * One frame on the bike: { moved (units), pedalling, steer, lean (radians), dt, air }. air (0..1 through a hop, 0
+     * on the ground): the front comes up first and the bike levels out to land on both wheels.
+     */
+    ride({ moved, pedalling, steer, lean, dt, air = 0 }) {
       if (!on) return;
       const u = on.model.userData;
       const roll = moved / S_WALKER; // model units
       for (const w of u.wheels) w.userData.spin.rotation.x += roll / w.userData.r;
       if (pedalling) u.crank.rotation.x += Math.max(roll * 0.45, dt * 2);
       u.steer.rotation.y = steer;
+      if (u.handlebar) u.handlebar.rotation.y = steer; // a long john's bars, linked to the fork by its rod
       inner.rotation.z = lean;
+      // the nose up about the back wheel (raised as it turns, so the back tyre stays where it was)
+      const pitch = air > 0 ? 0.32 * Math.sin(Math.PI * Math.min(1, air * 1.5)) * (1 - air * 0.5) : 0;
+      inner.rotation.x = -pitch;
+      inner.position.y = Math.sin(pitch) * ((u.wheelbase ?? 1.5) / 2);
       pedal();
     },
     /** Someone else chosen while he rides: put the new doll on the saddle. */
@@ -99,7 +109,7 @@ export function createRiding(H, game, o) {
       const h = game.state.hero;
       const moved = h.rolled - rolled;
       rolled = h.rolled;
-      seat.ride({ moved, pedalling: h.pedalling, steer: h.steer, lean: h.lean, dt });
+      seat.ride({ moved, pedalling: h.pedalling, steer: h.steer, lean: h.lean, dt, air: h.air });
     },
     reseat: () => seat.reseat(),
     get riding() { return seat.kind; },

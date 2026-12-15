@@ -304,7 +304,7 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     settings: { walk: WALK, nearby: NEARBY, zooms: ZOOMS, zoomOrder: ZOOM_ORDER, startZoom: START_ZOOM, start: START, home: area.home, area: area.id, tiles: TILES },
     /** Set by a round (core/round.js): asked before a zoom the player wants; false keeps the zoom where it is. */
     zoomGuard: null,
-    input: input ?? createKeyboard({ onZoom: () => game.toggleZoom(), onAction: () => game.play(), yaw: () => state.view.yaw }),
+    input: input ?? createKeyboard({ onZoom: () => game.toggleZoom(), onAction: () => game.play(), onJump: () => game.jump(), yaw: () => state.view.yaw }),
 
     /** One step of the game (the style's loop calls it every frame, before drawing). */
     step(dt) {
@@ -341,6 +341,12 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
     applyOther: (id, snapshot) => others.apply(id, snapshot, state.time),
     /** Another player left. */
     removeOther: (id) => others.remove(id),
+
+    /** Jump (Space): on foot, or a hop on a bike that can (config.js MOVE_MODES jump). Returns true if he left the ground. */
+    jump() {
+      if (doing) return false;
+      return mover.jump();
+    },
 
     /** Have a go on the swing or slide he stands by (state.canPlay). Returns true if he started. */
     play() {

@@ -76,7 +76,8 @@ export const TOY = {
  * accel: how quickly he gets up to speed (units/s²); turn: how quickly he turns to face the way he walks (1/s);
  * radius: how close he comes to a tree or a bench (units).
  */
-export const WALK = { speed: 1.25, runFactor: 2.2, accel: 30, turn: 13, radius: 0.15, heroHeight: TOY.heights.walker * SCALE };
+// jump: Space (core/movement.js): how high his feet leave the ground (units) and how long he is in the air (s)
+export const WALK = { speed: 1.25, runFactor: 2.2, accel: 30, turn: 13, radius: 0.15, heroHeight: TOY.heights.walker * SCALE, jump: { height: 0.22, time: 0.5 } };
 
 /**
  * The ways of getting about (game.state.hero.mode): the numbers the mover goes by (core/movement.js). On foot: speed,
@@ -84,11 +85,16 @@ export const WALK = { speed: 1.25, runFactor: 2.2, accel: 30, turn: 13, radius: 
  * to speed (accel) and stops (brake, units/s²), how far the bars turn (maxSteer, radians) and how quickly (steerRate,
  * radians/s), its wheelbase (turnBase, units: longer turns wider), how quickly he walks it round when slow (slowTurn,
  * radians/s), his radius with it, and whether it leans into a turn. A Christiania is slower, steadier, turns wider and
- * never leans. Bikes are parked about the pavements (core/rides.js); E gets on and off.
+ * never leans. Bikes are parked about the pavements (core/rides.js); E gets on and off. A bike with `jump` hops on Space
+ * (a bunny hop; the cargo bikes don't). The long john and short john are cargo bikes with the box low between rider and
+ * front wheel: a long john steadier and wider in its turns, a short john nimbler; the e-bike is the fast one.
  */
 export const MOVE_MODES = {
   walk: WALK,
-  bike: { speed: 2.75, runFactor: 1.3, accel: 2.6, brake: 5, maxSteer: 0.62, steerRate: 2.6, turnBase: 0.9, slowTurn: 2.6, radius: 0.17, rides: true, leans: true },
+  bike: { speed: 2.75, runFactor: 1.3, accel: 2.6, brake: 5, maxSteer: 0.62, steerRate: 2.6, turnBase: 0.9, slowTurn: 2.6, radius: 0.17, rides: true, leans: true, jump: { height: 0.16, time: 0.45 } },
+  longjohn: { speed: 2.3, runFactor: 1.2, accel: 1.9, brake: 4.4, maxSteer: 0.55, steerRate: 1.9, turnBase: 1.3, slowTurn: 2, radius: 0.2, rides: true, leans: true },
+  shortjohn: { speed: 2.5, runFactor: 1.25, accel: 2.2, brake: 4.8, maxSteer: 0.6, steerRate: 2.2, turnBase: 1.1, slowTurn: 2.3, radius: 0.19, rides: true, leans: true },
+  ebike: { speed: 4, runFactor: 1.25, accel: 3.6, brake: 6, maxSteer: 0.55, steerRate: 2.6, turnBase: 0.95, slowTurn: 2.6, radius: 0.17, rides: true, leans: true },
   christiania: { speed: 2, runFactor: 1.2, accel: 1.6, brake: 4, maxSteer: 0.7, steerRate: 1.6, turnBase: 1.25, slowTurn: 1.8, radius: 0.22, rides: true, leans: false },
 };
 

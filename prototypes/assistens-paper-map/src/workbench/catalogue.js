@@ -52,6 +52,9 @@ export const CATALOGUE = [
 
   { group: 'bikes', name: 'bicycle', src: `${P}bikes3d.js (MODELS.bike) + workbench/ride.js`, gap: 1.6, make: (c, x, z) => c.bike('bike', x, z) },
   { group: 'bikes', name: 'Christiania bike', src: `${P}bikes3d.js (MODELS.christiania) + workbench/ride.js`, gap: 2.4, make: (c, x, z) => c.bike('christiania', x, z) },
+  { group: 'bikes', name: 'long john', src: 'src/assets/bikes.js (BIKES.longjohn) + workbench/ride.js', gap: 2.8, make: (c, x, z) => c.bike('longjohn', x, z) },
+  { group: 'bikes', name: 'short john', src: 'src/assets/bikes.js (BIKES.shortjohn) + workbench/ride.js', gap: 2, make: (c, x, z) => c.bike('shortjohn', x, z) },
+  { group: 'bikes', name: 'e-bike', src: 'src/assets/bikes.js (BIKES.ebike) + workbench/ride.js', gap: 1.6, make: (c, x, z) => c.bike('ebike', x, z) },
 
   // the restyle: one realistic sample of each group beside its paper version, to judge before the rest follow
   { group: 'restyle', name: 'hatchback 3D', src: `${P}real/car.js`, gap: 1.4, make: (c, x, z) => c.realCar('hatchback', 5, x, z) },

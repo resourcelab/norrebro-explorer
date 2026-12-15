@@ -1,6 +1,6 @@
 /**
  * Things to have a go on: the swings and the slides in the playgrounds. Walk up to one and the game offers it
- * (game.state.canPlay); press E, Space or the button and the walker swings, or climbs the ladder and slides down
+ * (game.state.canPlay); press E or the button and the walker swings, or climbs the ladder and slides down
  * (game.state.activity), then steps off. Walking away (any arrow key) stops a swing.
  *
  * The motion is the game's, not a style's: each activity is a path in the kit's own frame (KIT_ANCHORS: x along the
