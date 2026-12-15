@@ -25,7 +25,7 @@ const lengthOf = (pts) => pts.slice(1).reduce((s, p, i) => s + Math.hypot(p[0] -
 test('the street network is one piece, bar scraps at the edge', () => {
   const [main, ...rest] = graph.pieces();
   assert.ok(main > 900, `main piece ${main} nodes`);
-  for (const n of rest) assert.ok(n < 12, `a cut-off piece of ${n} nodes`);
+  for (const n of rest) assert.ok(n < 25, `a cut-off piece of ${n} nodes`); // (the bigger map's edge cuts off a few short closes)
 });
 
 test('from any spot to any spot there is a route, ending near the spot, not much longer than it need be', () => {

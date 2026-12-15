@@ -13,12 +13,12 @@ export const NEIGHBOURHOODS = {
     name: 'Indre Nørrebro',
     en: 'Inner Nørrebro',
     // Assistens Kirkegård and the streets round it, south-east down Nørrebrogade to the lakes (Peblinge Sø, Sortedams
-    // Sø, Dronning Louises Bro): Blågårds Plads, Ravnsborggade, Elmegade, Sankt Hans Torv. About 1390 × 1050 m, with a
-    // corner more to the north-west for Nørrebroparken's playground (the Bermuda Triangle): the rectangle reaches out to
-    // it, and `without` cuts back what that brings in beyond the park (streets there only reached from outside)
-    playArea: { x0: 40, z0: 160, x1: 1530, z1: 1265, without: [{ x0: 600, z0: 0, x1: 1600, z1: 213 }, { x0: 0, z0: 300, x1: 138, z1: 1300 }] },
+    // Sø, Dronning Louises Bro): Blågårds Plads, Ravnsborggade, Elmegade, Sankt Hans Torv; and north-west the whole of
+    // Nørrebroparken and Den Grønne Sti up through Superkilen past its octopus playground. About 1780 × 1870 m: the
+    // packed world less a margin all round (its edge streets reached only from outside)
+    playArea: { x0: 60, z0: 60, x1: 1843.7, z1: 1928.4 },
     // the pavement on Kapelvej by the cemetery's chapel gate: a street, not inside the cemetery
-    start: [758.0, 788.0],
+    start: [1071.7, 1451.4],
     startName: { da: 'Kapelvej', en: 'Kapelvej' },
   },
 };

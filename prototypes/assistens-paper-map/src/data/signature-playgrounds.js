@@ -17,14 +17,14 @@ export const SIGNATURE_PLAYGROUNDS = [
     // balance along, and a shipwrecked galleon with a slide down its back
     id: 'bermuda-triangle',
     name: ['Bermudatrekanten', 'The Bermuda Triangle'],
-    near: [80, 205],
+    near: [393.7, 868.4],
     from: 'Wikimedia Commons: PlaneplaygroundNørrebroparken.jpg; monstrum.dk/playground/bermuda-triangle',
     pieces: [
-      { kind: 'plane-nose', at: [72, 186], heading: -2.0 },
-      { kind: 'plane-wing', at: [88, 183], heading: 0.5 },
-      { kind: 'plane-tail', at: [99, 197], heading: 2.3 },
-      { kind: 'galleon', at: [81, 228], heading: 0.15 },
-      { kind: 'slide', at: [76, 241], heading: 0.15 },
+      { kind: 'plane-nose', at: [385.7, 849.4], heading: -2.0 },
+      { kind: 'plane-wing', at: [401.7, 846.4], heading: 0.5 },
+      { kind: 'plane-tail', at: [412.7, 860.4], heading: 2.3 },
+      { kind: 'galleon', at: [394.7, 891.4], heading: 0.15 },
+      { kind: 'slide', at: [389.7, 904.4], heading: 0.15 },
     ],
   },
   {
@@ -32,13 +32,13 @@ export const SIGNATURE_PLAYGROUNDS = [
     // holes on the asphalt (kept off the ball court in its middle), and a white tent
     id: 'guldberg-byplads',
     name: ['Guldberg Byplads', 'Guldberg Byplads'],
-    near: [785, 420],
+    near: [1098.7, 1083.4],
     from: 'Wikimedia Commons: Guldberg Byplads 01.jpg, Guldberg Byplads 02.jpg',
     pieces: [
-      { kind: 'hill', at: [762, 396], heading: 0.85 },
-      { kind: 'hill', at: [769, 407], heading: 0.85 },
-      { kind: 'hill', at: [815, 431], heading: 0.85 },
-      { kind: 'tent', at: [802, 440], heading: 0 },
+      { kind: 'hill', at: [1075.7, 1059.4], heading: 0.85 },
+      { kind: 'hill', at: [1082.7, 1070.4], heading: 0.85 },
+      { kind: 'hill', at: [1128.7, 1094.4], heading: 0.85 },
+      { kind: 'tent', at: [1115.7, 1103.4], heading: 0 },
     ],
   },
   {
@@ -46,14 +46,14 @@ export const SIGNATURE_PLAYGROUNDS = [
     // slide, a basket swing and a spring rider
     id: 'udbygade',
     name: ['Legepladsen i Udbygade', 'The Udbygade playground'],
-    near: [756, 359],
+    near: [1069.7, 1022.4],
     from: 'Wikimedia Commons: Legepladsen i Udbygade.jpg',
     pieces: [
-      { kind: 'sandpit', at: [751, 362], heading: 0.3 },
-      { kind: 'playhouse', at: [742, 370], heading: 0.3 },
-      { kind: 'slide', at: [759, 353], heading: 0.3 },
-      { kind: 'basketswing', at: [767, 347], heading: 0.3 },
-      { kind: 'springy', at: [756, 365], heading: 0.3 },
+      { kind: 'sandpit', at: [1064.7, 1025.4], heading: 0.3 },
+      { kind: 'playhouse', at: [1055.7, 1033.4], heading: 0.3 },
+      { kind: 'slide', at: [1072.7, 1016.4], heading: 0.3 },
+      { kind: 'basketswing', at: [1080.7, 1010.4], heading: 0.3 },
+      { kind: 'springy', at: [1069.7, 1028.4], heading: 0.3 },
     ],
   },
 ];

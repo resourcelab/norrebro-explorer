@@ -69,7 +69,7 @@ test('home at an address: on the pavement of its own street, free, and the walke
     assert.equal(game.query.onRoad(home.x, home.z), false, `${text}: not on the road`);
     assert.ok(reachable(home.x, home.z), `${text}: can be walked to`);
   }
-  assert.equal(await round.homeAt(await book.find('Hellebækgade 6')), null, 'its street runs just beyond the map\'s edge');
+  assert.equal(await round.homeAt(await book.find('Fenrisgade 2')), null, 'its street runs just beyond the map\'s edge');
   const r = await round.start({ home: await round.homeAt(await book.find('Kapelvej 10')), level: 'small', seed: 4 });
   assert.equal(r.home.name, 'Hjem');
   assert.equal(JSON.stringify(r).includes('Kapelvej 10'), false, 'the typed address is kept nowhere in the round');

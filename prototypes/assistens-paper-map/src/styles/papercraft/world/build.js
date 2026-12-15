@@ -84,11 +84,14 @@ export function createMakers(H, popup, { onCritter }) {
       onCritter(h, squirrelling ? 'shy' : 'peck');
       return h;
     },
-    // a block measured by the building pipeline with a look of its own (data/building-looks.js) is drawn as a town house
-    // at its true height, roof and storeys; the rest as before, until they have looks too
-    block: (t) => (t.record && BUILDING_LOOKS[t.buildingId]
-      ? townhouse(H, popup, t, BUILDING_LOOKS[t.buildingId])
-      : apartmentBlock(H, popup, { id: t.buildingId, pts: t.pts, levels: t.levels, use: t.use, name: t.useName })),
+    // a block is a town house in the poster style (pieces/townhouses.js): at its measured height, roof and storeys
+    // where the building pipeline has it (else the game's guess from its storeys: record.guessed), painted its look
+    // (a hand-kept one, data/building-looks.js, or the game's: t.look); schools and kindergartens keep their own
+    block: (t) => {
+      const school = () => apartmentBlock(H, popup, { id: t.buildingId, pts: t.pts, levels: t.levels, use: t.use, name: t.useName });
+      if (t.use && (!t.record || t.record.guessed)) return school();
+      return townhouse(H, popup, t, BUILDING_LOOKS[t.buildingId] ?? t.look, t.record) ?? school();
+    },
     // playground equipment: small 3D paper models (pieces/playground3d.js), so a child knows a slide from any side
     playground: (t) => popup(null, null, { node: kit3d(t.equipment), height: 1, x: t.x, z: t.z, yaw: t.yaw ?? 0, level: true }),
     'sport-kit': (t) => stand(sport[t.equipment], t, S[t.equipment]),

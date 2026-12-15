@@ -25,7 +25,7 @@ mansard; 286 notable buildings (15 listed, 270 rated SAVE 1 to 3), 1 checked so 
 
 1. Open `https://wfs-kbhkort.kk.dk/k101/ows?service=WFS&version=1.0.0&request=GetCapabilities` in the built-in browser.
 2. In the page, fetch `k101:bygning` and `k101:fredede_bygninger_save` for the map's box as GeoJSON in EPSG:4326
-   (`&outputFormat=json&srsName=EPSG:4326&maxFeatures=10000&bbox=12.541,55.6835,12.566,55.6965,EPSG:4326`), keep the
+   (`&outputFormat=json&srsName=EPSG:4326&maxFeatures=10000&bbox=12.536,55.6835,12.566,55.7025,EPSG:4326`), keep the
    fields `import.mjs` reads, and save one bundle `{ source, fetched, bboxLonLat, buildings: [{ p, g }], save: [...] }`
    through a download link. Save it into the project and move it to `data/raw/<date>-kk-buildings.json`.
 

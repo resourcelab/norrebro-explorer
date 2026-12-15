@@ -116,6 +116,13 @@ export function planPlaygroundKit(t, playgrounds) {
     const have = new Set(mapped.map((k) => k.kind));
     const wanted = fillFrom.filter((k) => !have.has(k) || k === 'springy').slice(0, Math.max(0, n - mapped.length));
     const filled = fillArea(t, place.pts, wanted, mapped);
+    // an outline too thin or ragged for any piece's room (a playground mapped as a star of points): one springy
+    // animal where it is widest, so a playground is never empty
+    if (!filled.length && !mapped.length && !place.small) {
+      const [cx, cz] = centroid(place.pts);
+      const spot = inPolygon(cx, cz, place.pts) ? [cx, cz] : place.pts.map((p, i, a) => [(p[0] + a[(i + 2) % a.length][0]) / 2, (p[1] + a[(i + 2) % a.length][1]) / 2]).find(([x, z]) => inPolygon(x, z, place.pts));
+      if (spot) filled.push({ kind: 'springy', x: spot[0], z: spot[1] });
+    }
     const yaw = place.axis ? facing(place.axis) : 0;
     for (const k of [...mapped, ...filled]) out.push({ ...k, yaw, mapped: Boolean(k.mapped) });
   }

@@ -20,7 +20,8 @@ The OpenStreetMap API returns at most 50 000 nodes per request, so fetch a large
 https://api.openstreetmap.org/api/0.6/map.json?bbox=<west>,<south>,<east>,<north>
 ```
 
-Inner Nørrebro (12.541, 55.6835 → 12.566, 55.6965) was fetched as four quarters. Merge the quarters' `elements` (drop
+Nørrebro (12.536, 55.6835 → 12.566, 55.7025: inner Nørrebro, Nørrebroparken and Superkilen) was fetched as twelve
+pieces (3 × 4). Merge the quarters' `elements` (drop
 duplicate `type`+`id`), set `bbox: [west, south, east, north]` on the merged object and save it to
 `data/raw/<date>-<area>-osm.json`.
 

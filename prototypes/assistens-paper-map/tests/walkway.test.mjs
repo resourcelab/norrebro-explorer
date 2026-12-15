@@ -52,7 +52,7 @@ const crossings = sidewalkCrossings();
 
 test('every street has its sidewalks, and the tagged cycle tracks are there', () => {
   const sidewalkSides = roads.flatMap((s) => s.sides).filter((x) => x.sidewalk).length;
-  assert.ok(sidewalkSides > roads.length, `${sidewalkSides} sidewalks on ${roads.length} road pieces`);
+  assert.ok(sidewalkSides > roads.length * 0.9, `${sidewalkSides} sidewalks on ${roads.length} road pieces`); // (most pieces both sides; the bigger map's north has service roads without)
   assert.ok(roads.some((s) => s.name === 'Nørrebrogade' && s.sides.some((x) => x.track)), 'Nørrebrogade has its cycle tracks');
   assert.ok(roads.some((s) => s.name === 'Jagtvej' && s.sides.some((x) => x.track)), 'Jagtvej has its cycle tracks');
 });

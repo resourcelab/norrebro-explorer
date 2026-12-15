@@ -287,8 +287,8 @@ swap things in and out.
 
 ### One frame, tiles, sites
 
-- **One coordinate frame.** Everything is measured from the north-west corner of the imported area (12.541 E,
-  55.6965 N), x east, z south: the world tiles, the Assistens plan, the start, the play area. Map data is in metres; the
+- **One coordinate frame.** Everything is measured from the north-west corner of the imported area (12.536 E,
+  55.7025 N), x east, z south: the world tiles, the Assistens plan, the start, the play area. Map data is in metres; the
   game works in units (metres × 0.2). `src/core/geo.js` is the only code that knows about longitude and latitude;
   hand-written places (flags, far places) are given as longitude and latitude and turned into the frame there.
 - **Tiles.** `scripts/pack-world.mjs` packs the repo's world tiles (`../../data/world`, full detail) into what the game

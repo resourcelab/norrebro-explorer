@@ -57,6 +57,9 @@ for (const [id, m] of Object.entries(match)) {
   const edges = parts.flatMap((p) => p.edges.filter((z) => (z ?? null) !== null).map((z) => z - ground));
   const lowEdge = Math.min(...main.edges.filter((z) => (z ?? null) !== null)) - ground;
   const eaves = main.eaves ?? lowEdge;
+  // a gutter under 1.5 m over the ground is a sunken or ground-level structure (or a bad ground height): no record,
+  // the game guesses from the storeys
+  if (eaves < 1.5) { counts.low = (counts.low ?? 0) + 1; continue; }
   const top = Math.max(...edges);
   const [axis, , depth] = mainAxis(osm.get(id)?.pts ?? main.ring);
   const roofLook = LOOK[main.roof] ?? null;

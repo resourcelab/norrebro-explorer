@@ -147,9 +147,11 @@ test('Space jumps on foot and hops a town bike, and he lands where he can stand;
   input.clear();
   assert.equal(h.y, 0);
   assert.equal(game.colliders.blocked(h.x, h.z), false);
-  // a long john: too heavy to hop
+  // a cargo bike: too heavy to hop
   game.reset();
-  assert.ok(await walkUpTo('longjohn'));
+  let cargo = null;
+  for (const k of ['longjohn', 'shortjohn', 'christiania']) if (!cargo && await walkUpTo(k)) cargo = k;
+  assert.ok(cargo, 'a cargo bike he can walk up to');
   game.play();
   assert.equal(game.jump(), false);
   game.reset();

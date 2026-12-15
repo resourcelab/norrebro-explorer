@@ -27,7 +27,7 @@ test('geometry helpers', () => {
 });
 
 test('the world frame: the origin is the north-west corner, x east, z south, and it round-trips', () => {
-  assert.deepEqual(lonLatToMetres(12.541, 55.6965), [0, 0]);
+  assert.deepEqual(lonLatToMetres(12.536, 55.7025), [0, 0]);
   const [x, z] = lonLatToMetres(12.55, 55.69);
   assert.ok(x > 0 && z > 0, 'east and south of the corner are positive');
   const [lon, lat] = metresToLonLat([x, z]);

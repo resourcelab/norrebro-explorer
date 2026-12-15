@@ -37,6 +37,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { LANDMARKS } from '../src/data/landmarks.js';
 import { ASSISTENS } from '../src/data/sites/assistens.js';
+import { colourBuildings } from '../src/core/world/facades.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const [srcArg, outArg] = process.argv.slice(2);
@@ -248,7 +249,8 @@ const street = surveyed && {
 };
 
 // ---- the building pipeline's records (tools/buildings, docs/building-data.md): measured heights and roofs -----------------
-// per footprint `rec`: [gutter m, ridge m, roof (0 flat, 1 pitched, 2 mansard), roof look, storeys]
+// per footprint `rec`: [gutter m, ridge m, roof (0 flat, 1 pitched, 2 mansard), roof look, storeys]; and on every
+// building `lk`: its colour, [kind of wall (data/building-palette.js KINDS), slot] (core/world/facades.js)
 const recordsFile = join(SRC, 'buildings', 'records.json');
 const records = existsSync(recordsFile) ? JSON.parse(readFileSync(recordsFile, 'utf8')) : {};
 const ROOF_CODE = { flat: 0, pitched: 1, mansard: 2 };
@@ -258,6 +260,9 @@ const recOf = (id) => { const r = records[id]; return r ? { rec: [r.eaves, r.rid
 const buildings = all.buildings
   .map((b) => ({ id: b.id, pts: rounded(simplifyRing(b.pts, EPS.building)), levels: b.levels ?? null, kind: b.kind ?? null, name: b.name ?? null, ...recOf(b.id) }))
   .filter((b) => b.pts.length >= 3);
+// each building's colour (core/world/facades.js): [kind of wall, slot in its colours], neighbours differing
+const colours = colourBuildings(buildings.map((b) => ({ id: b.id, pts: b.pts, record: records[b.id] ?? null })));
+for (const b of buildings) b.lk = colours.get(b.id);
 const streets = all.streets
   .map((s) => ({ id: s.id, name: s.name ?? null, kind: s.kind, width: s.width, ...(s.sidewalk ? { sidewalk: s.sidewalk } : {}), ...(s.cycleway ? { cycleway: s.cycleway } : {}), pts: rounded(douglasPeucker(s.pts, EPS.street)) }))
   .filter((s) => s.pts.length >= 2);

@@ -43,6 +43,8 @@ function sidewalkLines(st, i) {
   return cache[i];
 }
 
+const REACH = 3; // units past the tile's edge it checks: its kerbside things can stand that far over the line
+
 export function keepWayClear(t, things, fixed = []) {
   const idx = t.tile.index;
   const own = things.filter((s) => s.solid && s.kind !== 'car');
@@ -69,7 +71,7 @@ export function keepWayClear(t, things, fixed = []) {
   let near = solids; // the solid things near the stretch being checked (set per stretch below: most stretches have none)
   const blockedBy = (x, z) => near.filter((o) => !dropped.has(o) && Math.abs(o.x - x) < 1 && Math.abs(o.z - z) < 1 && Math.hypot(o.x - x, o.z - z) < o.solid + WALK.radius);
   const mapStops = (x, z) => idx.buildingAt(x, z, BUILDING_CLEARANCE) !== null || idx.inWater(x, z) || siteBlocks(x, z) || !t.inRegion(x, z); // as the walk rules
-  for (const st of idx.streetsIn(rect.x0 - 1.2, rect.z0 - 1.2, rect.x1 + 1.2, rect.z1 + 1.2)) {
+  for (const st of idx.streetsIn(rect.x0 - REACH, rect.z0 - REACH, rect.x1 + REACH, rect.z1 + REACH)) {
     if (!st.sides) continue;
     st.sides.forEach((side, i) => {
       if (!side.sidewalk) return;
@@ -89,7 +91,7 @@ export function keepWayClear(t, things, fixed = []) {
           const at = (ln) => [ln[k][0] + (ln[k + 1][0] - ln[k][0]) * f, ln[k][1] + (ln[k + 1][1] - ln[k][1]) * f];
           const spots = lines.map(at);
           const [cx, cz] = spots[0];
-          if (cx < rect.x0 - 1.2 || cx >= rect.x1 + 1.2 || cz < rect.z0 - 1.2 || cz >= rect.z1 + 1.2 || !t.inRegion(cx, cz)) continue; // (a little past its edge: its things may close a neighbour's sidewalk)
+          if (cx < rect.x0 - REACH || cx >= rect.x1 + REACH || cz < rect.z0 - REACH || cz >= rect.z1 + REACH || !t.inRegion(cx, cz)) continue; // (a little past its edge: its things may close a neighbour's sidewalk)
           // only a cross-section with something solid on it can be closed: the rest need no map check (most of them)
           const [ex, ez] = spots[spots.length - 1];
           const [x0, x1, z0, z1] = [Math.min(cx, ex), Math.max(cx, ex), Math.min(cz, ez), Math.max(cz, ez)];
@@ -104,7 +106,7 @@ export function keepWayClear(t, things, fixed = []) {
           if (open()) continue;
           // who closes it, small things first: a rack, a bus stop, a sign, a light or a tree moves to the kerb's
           // edge (nothing goes out onto the road); a rack, a bin or a bench that still closes it is left out
-          const culprits = [...new Set(spots.flatMap(([x, z]) => blockedBy(x, z)))].filter((o) => own.includes(o)).sort((a, b) => order(a) - order(b));
+          const culprits = [...new Set(spots.flatMap(([x, z]) => blockedBy(x, z)))].filter((o) => own.includes(o) || (o.kind === 'car' && things.includes(o))).sort((a, b) => order(a) - order(b));
           for (const o of culprits) {
             if (KERBSIDE.has(o.kind)) {
               const [kx, kz] = at(offsetLine(st.pts, sign * (st.half + KERB_EDGE + o.solid * 0.5)));
@@ -122,7 +124,7 @@ export function keepWayClear(t, things, fixed = []) {
                 if (open()) break;
               }
               if (!open() && o.kind === 'traffic-light') { [o.x, o.z] = was; dropped.add(o); } // its crossing still shows
-            } else if (DROPPABLE.has(o.kind)) dropped.add(o);
+            } else if (DROPPABLE.has(o.kind) || o.kind === 'car') dropped.add(o); // (its own parked car too: a neighbour's rack can't move for it)
             if (open()) break;
           }
         }

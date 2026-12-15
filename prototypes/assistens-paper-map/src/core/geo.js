@@ -13,7 +13,7 @@
 import { SCALE } from '../config.js';
 
 /** The imported area: its bounding box [west, south, east, north] in degrees. The origin is its north-west corner. */
-export const WORLD = { bboxLonLat: [12.541, 55.6835, 12.566, 55.6965] };
+export const WORLD = { bboxLonLat: [12.536, 55.6835, 12.566, 55.7025] };
 const [WEST, SOUTH, , NORTH] = WORLD.bboxLonLat;
 export const WORLD_ORIGIN = { lon: WEST, lat: NORTH };
 

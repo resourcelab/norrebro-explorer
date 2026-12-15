@@ -8,6 +8,10 @@
  * Heights are true (metres times SCALE), like the cemetery's buildings: a 5-storey tenement stands about 16 m.
  * The roof is built by insetting the outline: each wall's roof face slopes in to the inset outline, and what is left on
  * top is flat (so an L or a courtyard block gets a sensible roof without a full roof skeleton).
+ *
+ * Every measured building in the map is drawn so (looks: core/world/facades.js), so the walls share their prints: one
+ * print per look and storey count, a strip TILE_BAYS bays wide at a nominal height, repeated along each wall and
+ * stretched to its real height (storeys keep their share of it). A plain look (a shed) has no windows.
  */
 import * as P2 from '../../../engine/print.js';
 import { makeCard } from '../../../engine/cards.js';
@@ -22,7 +26,9 @@ const TRIM = '#f4efe4';
 const GLASS = '#34465a';
 const ROOFS = { 'red-tile': '#b65a3c', grey: '#5d6168', slate: '#56595f', 'black-felt': '#45464a', metal: '#6b7178', green: '#6f8a58', glass: '#8fa6b4' };
 const BAY = 2.7 * SCALE; // units between window columns (2.7 m)
-const WALL_STEP = 0.5; // walls are cut from prints up to this much longer (shared between walls of the same look)
+const TILE_BAYS = 5; // a wall print's width, in bays: repeated along the wall (a door every fifth bay)
+const STOREY = 3.1 * SCALE; // a wall print's storey (the wall stretches it to its own)
+const MAX_RISE = 6; // m: a roof rises at most this far over the gutter (taller tops are towers and stair houses)
 const PITCH = 40; // degrees: a pitched roof's slope (where the ridge allows)
 const MANSARD = { inset: 1.0, rise: 3.0, top: 22 }; // metres in and up for the steep part; the upper slope's pitch
 
@@ -48,7 +54,9 @@ function facadePaint(look, levels) {
     const { box } = P;
     P.gradient(P2.shade(wall, 0.07), P2.shade(wall, -0.07), 0.35);
     if (look.brick) P.marks('brick', { color: P2.shade(wall, -0.45), alpha: 0.26, size: 0.1, units: true });
+    if (look.plain) P.marks('stripe', { color: P2.shade(wall, -0.3), alpha: 0.2, size: 0.12, units: true, angle: Math.PI / 2 });
     P.draw((g) => {
+      if (look.plain) return;
       const plinth = Math.min(0.12, box.h * 0.04);
       const cornice = Math.min(0.16, box.h * 0.05);
       const storey = (box.h - plinth - cornice) / levels;
@@ -143,6 +151,24 @@ const paint = (key, make) => {
 };
 const wallPrints = new Map();
 
+/**
+ * A look's wall materials: its facade printed once on a strip TILE_BAYS bays wide and h0 high, with no cut edge at
+ * the sides (the strip repeats along the wall: the texture wraps), and no back (the walls close round the house).
+ */
+function wallPrint(H, look, levels, h0) {
+  const key = `${look.wall}|${look.brick ? 1 : 0}|${look.shop ? 1 : 0}|${look.plain ? 1 : 0}|${look.door}|${levels}`;
+  if (!wallPrints.has(key)) {
+    const w = TILE_BAYS * BAY;
+    const card = makeCard([[0, 0], [w, 0], [w, h0], [0, h0]], { paint: facadePaint(look, levels), paper: H.paper, thickness: 0.06, edgeWidth: 0.05, pxPerUnit: 24, effects: 1, back: false, folds: ['bottom', 'left', 'right'], seed: wallPrints.size + 7 });
+    const mats = card.material;
+    for (const m of [mats[0]]) {
+      for (const t of [m.map, m.emissiveMap]) if (t) { t.wrapS = H.THREE.RepeatWrapping; t.needsUpdate = true; }
+    }
+    wallPrints.set(key, mats);
+  }
+  return wallPrints.get(key);
+}
+
 // ---- the roof -------------------------------------------------------------------------------------------------------
 
 /** The ring moved in by d (units), each edge parallel to its own; null where it would turn inside out. */
@@ -198,14 +224,14 @@ function slope(b, ring, y0, d, rise, look, dormers, below) {
 
 /**
  * @param blk a block thing ({ pts (units), buildingId, record: { eaves, ridge (m), roof, roofLook, storeys } })
- * @param look its look (data/building-looks.js)
+ * @param look its look (data/building-looks.js, or core/world/facades.js lookOf)
+ * @param r its record (blk.record, or a guess: core/world/facades.js recordGuess)
  * @returns [hinge], or null for a degenerate outline
  */
-export function townhouse(H, popup, blk, look) {
+export function townhouse(H, popup, blk, look, r = blk.record) {
   let ring = simplifyRing(blk.pts);
   if (ring.length < 3 || Math.abs(signedArea(ring)) < 0.05) return null;
   if (signedArea(ring) > 0) ring = ring.slice().reverse();
-  const r = blk.record;
   const h = r.eaves * SCALE;
   // storeys: the register's, unless they would be under 2.7 m each (the register counts a part the outline doesn't hold)
   const levels = Math.max(1, Math.min(r.storeys || 1, Math.floor((r.eaves - 0.5) / 2.7)));
@@ -213,21 +239,19 @@ export function townhouse(H, popup, blk, look) {
   const [cx, cz] = ring.reduce(([sx, sz], [x, z]) => [sx + x / n, sz + z / n], [0, 0]);
   const local = ring.map(([x, z]) => [x - cx, z - cz]);
 
-  // the walls: a card along every edge, facing out, cut from prints shared by walls of the same look and size
+  // the walls: a card along every edge, facing out; its print is the look's strip (wallPrint), repeated along it and
+  // stretched to the wall's height
   const node = new H.THREE.Group();
-  const card = { paper: H.paper, thickness: 0.06, edgeWidth: 0.05, folds: ['bottom'] };
-  const lookKey = `${look.wall}|${look.brick ? 1 : 0}|${look.shop ? 1 : 0}|${look.door}|${levels}`;
-  const facade = facadePaint(look, levels);
+  const H0 = levels * STOREY + 1.0 * SCALE; // the print's height: the storeys, a plinth and a cornice
+  const mats = wallPrint(H, look, levels, H0);
   for (let i = 0; i < n; i++) {
     let [a, c] = [local[i], local[(i + 1) % n]];
     const L = Math.hypot(c[0] - a[0], c[1] - a[1]);
     if (L < 0.05) continue;
     const [mx, mz] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
     if (inPolygon(mx + (-(c[1] - a[1]) / L) * 0.05, mz + ((c[0] - a[0]) / L) * 0.05, local)) [a, c] = [c, a];
-    const Lr = Math.max(WALL_STEP, Math.ceil(L / WALL_STEP) * WALL_STEP);
-    const key = `${lookKey}|${Lr}|${h.toFixed(2)}`;
-    if (!wallPrints.has(key)) wallPrints.set(key, H.printed([[0, 0], [Lr, 0], [Lr, h], [0, h]], facade, { res: 0.6 }));
-    const m = makeCard([[0, 0], [L, 0], [L, h], [0, h]], { ...card, materials: wallPrints.get(key) });
+    const m = makeCard([[0, 0], [L, 0], [L, H0], [0, H0]], { thickness: 0.06, materials: mats });
+    m.scale.y = h / H0;
     m.position.set(a[0], 0, a[1]);
     m.rotation.y = Math.atan2(-(c[1] - a[1]), c[0] - a[0]);
     node.add(m);
@@ -236,7 +260,7 @@ export function townhouse(H, popup, blk, look) {
   // the roof
   const b = builder(H, 1, 0.5);
   const below = [0, -20, 0];
-  const rise = Math.max(0, r.ridge - r.eaves);
+  const rise = Math.min(MAX_RISE, Math.max(0, r.ridge - r.eaves));
   const roofLook = r.roofLook ?? 'grey';
   let top = local;
   let y = h;

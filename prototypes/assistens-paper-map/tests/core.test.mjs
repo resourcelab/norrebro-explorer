@@ -138,7 +138,8 @@ test('tiles stream: they load ahead of the walker and drop behind him, and so do
   assert.ok([...before].some((k) => !after.has(k)) && style.log.removed > 0, 'tiles behind were dropped, with their things');
   // everything loaded is within reach, and everything near the walker is on a loaded tile
   const { x, z } = g.state.hero;
-  for (const k of after) assert.ok(g.map.store.keysWithin(x, z, TILES.keep).includes(k), `${k} is within keep`);
+  // (tiles are checked every TILES.checkEvery s: he may have run a step or two past since)
+  for (const k of after) assert.ok(g.map.store.keysWithin(x, z, TILES.keep + 2).includes(k), `${k} is within keep`);
   for (const k of g.map.store.keysWithin(x, z, NEARBY.radius)) assert.ok(after.has(k), `${k} near the walker is loaded`);
 });
 

@@ -7,7 +7,7 @@ Map data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/l
 ## raw/
 
 OpenStreetMap extracts as downloaded, named by date and area, e.g. `2026-11-23-inner-norrebro-osm.json`: the
-OpenStreetMap API's `map.json` for bbox 12.541, 55.6835, 12.566, 55.6965 (lon/lat), fetched as four quarters and merged.
+OpenStreetMap API's `map.json` for bbox 12.536, 55.6835, 12.566, 55.7025 (lon/lat), fetched as twelve pieces and merged.
 
 ## world/
 

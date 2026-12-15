@@ -136,8 +136,10 @@ export function createGroundDetail(H, game, { sheet, mesh, basePpu, print, paper
   });
   // its own tiles and those beside it (what crosses its edges); not the ones off its corners, so every tile a square in
   // reach waits for is within the tiles' load radius (index.js GROUND_CHUNKS). A tile that comes later reprints it (above)
-  const covered = (i, j) => game.map.covered({ x0: i * SIZE - MARGIN, z0: j * SIZE, x1: (i + 1) * SIZE + MARGIN, z1: (j + 1) * SIZE })
-    && game.map.covered({ x0: i * SIZE, z0: j * SIZE - MARGIN, x1: (i + 1) * SIZE, z1: (j + 1) * SIZE + MARGIN });
+  // (its far edges pulled in a hair: an edge exactly on a tile line would also take in the tile past it, a corner one)
+  const E = 1e-6;
+  const covered = (i, j) => game.map.covered({ x0: i * SIZE - MARGIN, z0: j * SIZE, x1: (i + 1) * SIZE + MARGIN - E, z1: (j + 1) * SIZE - E })
+    && game.map.covered({ x0: i * SIZE, z0: j * SIZE - MARGIN, x1: (i + 1) * SIZE - E, z1: (j + 1) * SIZE + MARGIN - E });
 
   let waiting = 0; // squares in reach not printed yet (their tiles still loading, or the frame's budget spent)
   /** @param all print every square wanted now, not only a frame's worth; @param within ...of those, only the ones this

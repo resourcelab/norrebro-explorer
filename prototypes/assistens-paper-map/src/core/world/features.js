@@ -4,7 +4,8 @@
  *
  *   building  { type, id, kind, levels, storeys, name, pts, box, area, raised, open, landmark, record }
  *             levels: as mapped (or null); storeys: mapped or guessed (storeysOf); raised: it stands up as a block;
- *             record: measured by the building pipeline ({ eaves, ridge (m), roof, roofLook, storeys }) or null
+ *             record: measured by the building pipeline ({ eaves, ridge (m), roof, roofLook, storeys }) or null;
+ *             look: its colour, [kind of wall, slot] (core/world/facades.js), or null
  *             when near (every building with walls but a landmark, which has its own piece); open: a roof without
  *             walls (a carport), printed only, and no obstacle; pts are wound with negative signed area, so the shape
  *             lies behind its first edge (what folds expect)
@@ -154,7 +155,7 @@ export function prepareTile(raw, { landmarkIds, insideSite }) {
     const raised = !landmark && !open;
     // measured (the building pipeline, docs/building-data.md): gutter and ridge in metres, roof, storeys; or null
     const record = b.rec ? { eaves: b.rec[0], ridge: b.rec[1], roof: ['flat', 'pitched', 'mansard'][b.rec[2]], roofLook: b.rec[3], storeys: b.rec[4] } : null;
-    buildings.push({ type: 'building', id: b.id, kind: b.kind, levels: b.levels ?? null, storeys: storeysOf(b, area), name: b.name, pts, box: box(pts), area, raised, open, landmark, record });
+    buildings.push({ type: 'building', id: b.id, kind: b.kind, levels: b.levels ?? null, storeys: storeysOf(b, area), name: b.name, pts, box: box(pts), area, raised, open, landmark, record, look: b.lk ?? null });
   }
   const streets = raw.streets.map((s) => {
     if (s.fit) return fittedStreet(s);

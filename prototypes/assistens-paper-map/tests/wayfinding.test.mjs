@@ -21,9 +21,11 @@ test('every landmark church and flag is inside the walkable area', () => {
 });
 
 test('the far places lie beyond the walkable area, in the right direction; the lakes are in it', () => {
-  const superkilen = far.find((f) => f.id === 'superkilen').pointFrom(...START);
-  assert.ok(!inRegion(superkilen));
-  assert.ok(superkilen[1] < START[1], 'Superkilen is north');
+  const lerso = far.find((f) => f.id === 'lersoparken').pointFrom(...START);
+  assert.ok(!inRegion(lerso));
+  assert.ok(lerso[1] < START[1], 'Lersøparken is north');
+  const superkilen = flags.find((f) => f.id === 'superkilen');
+  assert.ok(inRegion(superkilen.at), 'Superkilen and its octopus are in the play area');
   const bridge = flags.find((f) => f.id === 'lakes');
   assert.ok(inRegion(bridge.at), 'Dronning Louises Bro is in the play area');
   assert.ok(bridge.at[0] > START[0] && bridge.at[1] > START[1], 'the lakes are south-east');

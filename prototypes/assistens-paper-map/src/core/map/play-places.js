@@ -19,7 +19,8 @@
 import { PLAY_KINDS, PLAY_NOTES, EXTRA_PLAY_PLACES } from '../../data/play-places.js';
 import { lonLatToUnits, toUnits } from '../geo.js';
 import { SIGNATURE_PLAYGROUNDS } from '../../data/signature-playgrounds.js';
-import { inPolygon, centroid, boundsOf, polylineDistance, signedArea } from './math.js';
+import { inPolygon, centroid, boundsOf, polylineDistance, signedArea, segmentDistance } from './math.js';
+import { ROADS } from '../plan/street.js';
 
 const POINT_RANGE = 4; // units (~20 m): near enough to a mapped point to have found it
 const EDGE_RANGE = 1.2; // units beyond an outline that still count as there (standing at the playground's fence)
@@ -68,24 +69,43 @@ function gateSpot(index, pts, x, z) {
       const step = Math.min(GATE_IN, L / 2);
       const gx = ex + ((x - ex) / L) * step;
       const gz = ez + ((z - ez) / L) * step;
-      if (!inPolygon(gx, gz, pts) || index.buildingAt(gx, gz, 0.4)) continue;
+      if (!inPolygon(gx, gz, pts) || index.buildingAt(gx, gz, 0.4) || nearRoad(index, gx, gz)) continue;
       bestD = d;
       best = [gx, gz];
     }
   }
-  return best ?? [x, z];
+  return best ?? pinSpot(index, x, z, pts);
 }
 
-/** Where a marker stands: (x, z), or the nearest spot round it that is in no building and no water. */
+/**
+ * On a road, or within half a unit of one: the overview's streets are the mapped widths, the tiles' fitted to the
+ * surveyed kerbs a little wider, so a marker keeps that much further off.
+ */
+function nearRoad(index, x, z) {
+  if (!index.streetsIn) return false;
+  for (const s of index.streetsIn(x - 4, z - 4, x + 4, z + 4)) {
+    if (!ROADS.has(s.kind)) continue;
+    for (let i = 0; i < s.pts.length - 1; i++) if (segmentDistance(x, z, s.pts[i], s.pts[i + 1]) - s.half < 0.5) return true;
+  }
+  return false;
+}
+
+/**
+ * Where a marker stands: (x, z), or the nearest spot round it in no building, no water and on no road, inside the
+ * place's outline if it has one (a playground on a roof or a court in the street: just outside it, on the ground).
+ */
 function pinSpot(index, x, z, pts) {
-  const free = (px, pz) => !index.buildingAt(px, pz, 0.4) && !index.inWater(px, pz) && (!pts || inPolygon(px, pz, pts));
-  if (free(x, z)) return [x, z];
-  for (let r = 0.5; r <= PIN_SEARCH; r += 0.5) {
-    for (let i = 0; i < 16; i++) {
-      const a = (i / 16) * Math.PI * 2;
-      const px = x + Math.cos(a) * r;
-      const pz = z + Math.sin(a) * r;
-      if (free(px, pz)) return [px, pz];
+  const ground = (px, pz) => !index.buildingAt(px, pz, 0.4) && !index.inWater(px, pz) && !nearRoad(index, px, pz);
+  for (const inside of pts ? [true, false] : [false]) {
+    const free = (px, pz) => ground(px, pz) && (!inside || inPolygon(px, pz, pts));
+    if (free(x, z)) return [x, z];
+    for (let r = 0.5; r <= PIN_SEARCH; r += 0.5) {
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const px = x + Math.cos(a) * r;
+        const pz = z + Math.sin(a) * r;
+        if (free(px, pz)) return [px, pz];
+      }
     }
   }
   return [x, z];
@@ -119,13 +139,19 @@ export function createPlayPlaces(overview, index, inRegion, extra = EXTRA_PLAY_P
 
   // one of a kind where several stand together: the biggest stays, and takes a name if it has none
   places.sort((a, b) => b.size - a.size);
-  const kept = [];
+  let kept = [];
   for (const p of places) {
     const twin = kept.find((k) => k.kind === p.kind && k.kind !== 'park' && Math.hypot(k.x - p.x, k.z - p.z) < SAME);
     if (twin) { twin.mappedName ??= p.mappedName; continue; }
+    if (kept.some((k) => k.id === p.id)) continue; // one outline tagged two ways (a skate park that is a pitch): the first
     kept.push(p);
   }
 
+  // where each marker stands; a place whose marker can't stand inside it on the ground (a playground on a
+  // kindergarten's roof) can't be walked to, and is left out
+  const pinOf = (p) => (p.pts && p.kind !== 'park' ? gateSpot(index, p.pts, p.x, p.z) : pinSpot(index, p.x, p.z, p.pts));
+  const pins = new Map(kept.map((p) => [p, pinOf(p)]));
+  kept = kept.filter((p) => { const [x, z] = pins.get(p); return !p.pts || p.kind === 'park' || (inPolygon(x, z, p.pts) && !index.buildingAt(x, z, 0)); });
   const list = kept.map((p) => {
     const kind = PLAY_KINDS[p.kind];
     let name;
@@ -138,7 +164,7 @@ export function createPlayPlaces(overview, index, inRegion, extra = EXTRA_PLAY_P
       name = street ? [`${kind.name[0]} ved ${street}`, `${kind.name[1]} on ${street}`] : kind.name;
     }
     const range = p.pts ? EDGE_RANGE : POINT_RANGE;
-    return { id: p.id, kind: p.kind, name, note: PLAY_NOTES[p.mappedName] ?? null, x: p.x, z: p.z, pin: p.pts && p.kind !== 'park' ? gateSpot(index, p.pts, p.x, p.z) : pinSpot(index, p.x, p.z, p.pts), pts: p.pts, range };
+    return { id: p.id, kind: p.kind, name, note: PLAY_NOTES[p.mappedName] ?? null, x: p.x, z: p.z, pin: pins.get(p), pts: p.pts, range };
   });
 
   // the smallest first: a playground inside a park is where you are, not the park

@@ -42,7 +42,7 @@ import { createKeepOut } from './plan/keep-out.js';
 import { createWayfinding } from './plan/wayfinding.js';
 import { describeTile, describeSite, describeLandmarks, describePlayPins } from './world.js';
 import { createPlayPlaces } from './map/play-places.js';
-import { onRoad, onCarriageway } from './plan/street.js';
+import { onRoad, onCarriageway, roadAt, trackBeside } from './plan/street.js';
 import { rng } from './random.js';
 import { createColliders } from './colliders.js';
 import { createMover } from './movement.js';
@@ -142,8 +142,10 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
    * other things that are always there.
    */
   const SITE_FIXED = new Set(['wall', 'chapel', 'shed']);
-  /** Within 3 units of a tile's edge (inside or out). */
-  const edgeNear = (tile, t) => { const r = tile.rect; return t.x > r.x0 - 3 && t.x < r.x1 + 3 && t.z > r.z0 - 3 && t.z < r.z1 + 3 && (t.x < r.x0 + 3 || t.x > r.x1 - 3 || t.z < r.z0 + 3 || t.z > r.z1 - 3); };
+  /** Within 6 units of a tile's edge (inside or out: a tile's thing can stand a little past it, a kerbside rack or a
+   * playground's piece where its playground runs on). */
+  const EDGE = 6;
+  const edgeNear = (tile, t) => { const r = tile.rect; return t.x > r.x0 - EDGE && t.x < r.x1 + EDGE && t.z > r.z0 - EDGE && t.z < r.z1 + EDGE && (t.x < r.x0 + EDGE || t.x > r.x1 - EDGE || t.z < r.z0 + EDGE || t.z > r.z1 - EDGE); };
   function givesWay(t, tile) {
     if (t.solid && always.some((a) => a.solid && Math.hypot(a.x - t.x, a.z - t.z) < (a.solid + t.solid) * 0.85)) return true;
     if (t.tile === tile.key && !t.id.includes(`-${tile.key}-`) && !SITE_FIXED.has(t.kind)) {
@@ -157,6 +159,27 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
    * neighbouring tile's, or a site's): each tile plans alone, so two trees mapped a metre apart on either side of a
    * tile line would otherwise both stand.
    */
+  /**
+   * The last word on where a tile's own thing may stand: never in a building or in water, and on a road only if it is
+   * a parked car, a rack the city stands in a parking lane, or a bollard; built things (blocks, walls, crossings,
+   * shopfronts, fences) are what they are. Each planner keeps to this, but at the joins between tiles and where the
+   * map's outlines overlap (a court drawn over a street) one can slip through.
+   */
+  const BUILT = new Set(['block', 'church', 'chapel', 'shed', 'wall', 'shopfront', 'crossing', 'fence']);
+  const misplaced = (t, tile) => {
+    if (BUILT.has(t.kind) || t.signature) return false;
+    if (tile.index.buildingAt(t.x, t.z, 0) || tile.index.inWater(t.x, t.z)) return true;
+    if (t.kind !== 'bollard' && onRoad(tile.index, t.x, t.z) !== (t.kind === 'car' || Boolean(t.lane))) return true;
+    // nor anything solid on a cycle track (bar a parked car at the carriageway's edge)
+    if (!t.solid || t.kind === 'car') return false;
+    const road = roadAt({ tile }, t.x, t.z, 2);
+    return Boolean(road && road.d < 0 && road.d >= -trackBeside(road, t.x, t.z));
+  };
+  /** A shopfront another tile already put on the same facade, overlapping it (a block that spans two tiles). */
+  const frontsOn = new Map(); // buildingId -> shopfronts standing
+  const widthOf = (f) => Math.hypot(f.b[0] - f.a[0], f.b[1] - f.a[1]);
+  const clashes = (t) => t.kind === 'shopfront' && (frontsOn.get(t.buildingId) ?? []).some((o) => o !== t && Math.abs(o.yaw - t.yaw) < 1e-6
+    && Math.hypot(o.x - t.x, o.z - t.z) <= Math.min(widthOf(o), widthOf(t)) * 0.85);
   const crowds = (t, others) => t.solid && others.some((o) => o !== t && o.solid && Math.abs(o.x - t.x) < 3 && Math.abs(o.z - t.z) < 3 && Math.hypot(o.x - t.x, o.z - t.z) < (o.solid + t.solid) * 0.85);
 
   /** New tiles: plan them, add their things (and the site things waiting for them), tell the style. */
@@ -170,11 +193,15 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
       const near = [...site, ...added, ...[...live.values()].filter((o) => o.solid && edgeNear(tile, o))];
       const checkCrowding = site.length > 0;
       // (a piece of one of the neighbourhood's own playgrounds stands where its photo puts it: it never gives way)
-      const kept = things.filter((t) => !taken.has(t.id) && !givesWay(t, tile) && !(!t.signature && (checkCrowding || edgeNear(tile, t)) && crowds(t, near))
+      const kept = things.filter((t) => !taken.has(t.id) && !givesWay(t, tile) && !misplaced(t, tile) && !(!t.signature && (checkCrowding || edgeNear(tile, t)) && crowds(t, near))
         && !(t.kind === 'traffic-light' && near.some((o) => o.kind === 'traffic-light' && Math.hypot(o.x - t.x, o.z - t.z) < LIGHT_TWIN)));
       // ...and the sidewalks stay open where its things meet a neighbour's or a site's (core/plan/walkway.js)
-      const own = keepWayClear({ tile, inRegion }, kept, near.filter((o) => o.solid));
-      tile.things = [...own, ...site];
+      const fronts = kept.filter((t) => t.kind === 'shopfront');
+      const clashing = new Set(fronts.filter(clashes));
+      for (const f of fronts) if (!clashing.has(f)) (frontsOn.get(f.buildingId) ?? frontsOn.set(f.buildingId, []).get(f.buildingId)).push(f);
+      const standing = [...near, ...always.filter((a) => a.solid && edgeNear(tile, a) || (a.solid && a.x >= tile.rect.x0 && a.x < tile.rect.x1 && a.z >= tile.rect.z0 && a.z < tile.rect.z1))];
+      const own = keepWayClear({ tile, inRegion }, kept.filter((t) => !clashing.has(t)), standing.filter((o) => o.solid));
+      tile.things = [...own.filter((t) => !misplaced(t, tile) && (t.signature || !crowds(t, standing))), ...site]; // (keepWayClear may have moved some)
       added.push(...tile.things);
     }
     addThings(added);
@@ -184,18 +211,26 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
   function detachTiles(keys) {
     const gone = store.unload(keys);
     const removed = gone.flatMap((t) => t.things);
+    for (const f of removed) if (f.kind === 'shopfront') frontsOn.set(f.buildingId, (frontsOn.get(f.buildingId) ?? []).filter((o) => o !== f));
     removeThings(removed);
     if (removed.length) style?.remove?.(removed.map((t) => t.id));
     for (const fn of [...tileHooks]) fn({ added: [], removed: gone });
   }
 
   /** Load what is wanted round (x, z) and drop what is far. Resolves when the loads are done. */
+  let streamedAt = null; // where the last stream asked from: a load that lands after he moved on keeps only what is near it
   function stream(x, z) {
+    streamedAt = [x, z];
     const far = [...store.tiles.keys()].filter((k) => !pinned.has(k) && !store.keysWithin(x, z, TILES.keep).includes(k));
     if (far.length) detachTiles(far);
     const wanted = store.keysWithin(x, z, TILES.load).filter((k) => !store.has(k));
     if (!wanted.length || loading) return loading ?? Promise.resolve();
-    loading = store.load(wanted).then(attachTiles).finally(() => { loading = null; });
+    loading = store.load(wanted).then((tiles) => {
+      const keep = new Set(store.keysWithin(...streamedAt, TILES.keep));
+      const stale = tiles.filter((t) => !pinned.has(t.key) && !keep.has(t.key)).map((t) => t.key);
+      if (stale.length) store.unload(stale);
+      attachTiles(tiles.filter((t) => !stale.includes(t.key)));
+    }).finally(() => { loading = null; });
     return loading;
   }
 

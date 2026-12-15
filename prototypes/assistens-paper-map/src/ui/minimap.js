@@ -2,7 +2,7 @@
  * The minimap, bottom right: north always up, about 600 m across, centred on the walker.
  *   - you are here: an arrow pointing the way you walk
  *   - home: a little house (the round's home, or the neighbourhood's start: game.settings.home); at the rim with its distance when it is off the map
- *   - landmarks: churches and parks by name; places beyond the map (the lakes, Superkilen) as arrows on the rim
+ *   - landmarks: churches and parks by name; places beyond the map (Lersøparken) as arrows on the rim
  *   - play places (playgrounds, courts, the library...): a round badge in the kind's colour; a gold ring once found
  *   - other players, in a shared game: blue dots
  *   - the edge of the walkable area as a dashed line

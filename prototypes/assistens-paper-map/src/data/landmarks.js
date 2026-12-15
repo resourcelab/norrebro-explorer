@@ -17,8 +17,10 @@ export const LANDMARKS = [
   { id: 'lakes', kind: 'flag', name: 'Dronning Louises Bro', lonLat: [12.56407, 55.686512], color: '#3f7ab8' }, // on its pavement (its south side, clear of the kerb)
   { id: 'blaagaards-plads', kind: 'flag', name: 'Blågårds Plads', lonLat: [12.557257, 55.686555], color: '#c4523a' },
   { id: 'sankt-hans-torv', kind: 'flag', name: 'Sankt Hans Torv', lonLat: [12.560688, 55.690795], color: '#c4523a' },
+  // Superkilen, by its octopus playground, where Den Grønne Sti comes up from Nørrebroparken
+  { id: 'superkilen', kind: 'flag', name: 'Superkilen', lonLat: [12.542737, 55.700796], color: '#c4523a' },
   // beyond the walkable area
-  { id: 'superkilen', kind: 'far', name: 'Superkilen', lonLat: [12.543995, 55.699992] },
+  { id: 'lersoparken', kind: 'far', name: 'Lersøparken', lonLat: [12.54311, 55.70954] },
 ];
 
 // Places OpenStreetMap maps as a point where the game wants an area. Hans Tavsens Park's playground is a point at the

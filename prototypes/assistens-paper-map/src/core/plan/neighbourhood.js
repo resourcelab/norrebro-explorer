@@ -12,7 +12,7 @@
  *   t.rnd           the tile's random stream
  *   t.inRegion      (x, z) -> inside the play area
  */
-import { polylineDistance, segmentIntersection, segmentDistance, centroid, inPolygon } from '../map/math.js';
+import { polylineDistance, segmentIntersection, segmentDistance, centroid, inPolygon, signedArea } from '../map/math.js';
 import { lonLatToUnits, unitsOf } from '../geo.js';
 import { PLAYGROUND_POINTS } from '../../data/landmarks.js';
 import { siteAt, siteEdgeDistance } from '../sites/index.js';
@@ -80,9 +80,13 @@ const inBox = (b, x, z) => x >= b[0] && x <= b[2] && z >= b[1] && z <= b[3];
  * OpenStreetMap maps as a point, drawn as a sandpit (data/landmarks.js PLAYGROUND_POINTS). Returns
  * [{ pts, axis, sandpit }] (axis: the oriented box, core/world/features.js).
  */
+/** A playground on a roof (a kindergarten's, mapped over its building): most of its outline's points in a building.
+ * (And one under 2 square units, 50 m², is a sandbox in a yard, not a playground to fill.) */
+const onRoof = (tile, pts) => pts.filter(([x, z]) => tile.index.buildingAt(x, z, 0)).length > pts.length * 0.6;
+
 export function planPlaygrounds(t) {
   const out = t.tile.areas
-    .filter((a) => a.kind === 'playground' && owns(t.tile, ...centroid(a.pts)) && a.pts.some(([x, z]) => t.inRegion(x, z)))
+    .filter((a) => a.kind === 'playground' && owns(t.tile, ...centroid(a.pts)) && a.pts.some(([x, z]) => t.inRegion(x, z)) && !onRoof(t.tile, a.pts) && Math.abs(signedArea(a.pts)) >= 2)
     .map((a) => ({ pts: a.pts, axis: a.axis, sandpit: false }));
   for (const p of PLAYGROUND_POINTS) {
     const [x, z] = lonLatToUnits(...p.lonLat);

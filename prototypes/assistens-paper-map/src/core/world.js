@@ -50,6 +50,7 @@
  * Sizes: a style draws each kind at its TOY.heights (config.js), times a thing's own `size` where it has one, so every
  * style keeps the same proportions.
  */
+import { lookOf, recordGuess } from './world/facades.js';
 import { SOLID, kitRun } from './solid.js';
 import { treeSolid } from './trees.js';
 import { WALK } from '../config.js';
@@ -133,7 +134,7 @@ export function describeTile(tile, inRegion) {
     const use = schoolUse(b, tile.areas, x, z);
     // a school without a mapped storey count: four tall floors (a kindergarten one), not a block of flats' five or six
     const levels = use && !b.levels && b.storeys > 2 ? (use.use === 'school' ? 4 : 1) : b.storeys;
-    add('block', { x, z, pts: b.pts, levels, low: levels <= 1 && !use, buildingId: b.id, use: use?.use ?? null, useName: use?.name ?? null, record: b.record ?? null });
+    add('block', { x, z, pts: b.pts, levels, low: levels <= 1 && !use, buildingId: b.id, use: use?.use ?? null, useName: use?.name ?? null, record: b.record ?? recordGuess({ id: b.id, storeys: levels }), look: lookOf(b.look, { shop: shopfronts.some((f) => f.buildingId === b.id), small: b.area < 2 || (levels <= 1 && b.area < 4), id: b.id }) });
   }
   for (const s of streetTrees) add('tree', { x: s.x, z: s.z, species: s.kind, size: s.size, named: s.named, seed: Math.floor(rnd() * 1e6), solid: treeSolid(s.kind, s.size), area: 'street', ...(s.fixed ? { fixed: true } : {}) });
   for (const e of [...playgroundKit, ...schoolyards.kit.filter((k) => !k.sport)]) {

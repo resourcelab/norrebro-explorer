@@ -13,7 +13,7 @@ test('every footprint the city has gets a record with heights that make sense', 
   const list = Object.values(records);
   assert.ok(list.length > 1500, `${list.length} records`);
   for (const r of list) {
-    assert.ok(r.eaves >= 0 && r.eaves < 45, `eaves ${r.eaves} at ${r.address}`);
+    assert.ok(r.eaves >= 1.5 && r.eaves < 80, `eaves ${r.eaves} at ${r.address}`); // (the tower blocks north of the park reach 67 m)
     assert.ok(r.ridge >= r.eaves - 0.05, `ridge ${r.ridge} under eaves ${r.eaves} at ${r.address}`);
     assert.ok(['flat', 'pitched', 'mansard'].includes(r.roof));
     assert.ok(['listed', 'save', 'ordinary'].includes(r.tier));
