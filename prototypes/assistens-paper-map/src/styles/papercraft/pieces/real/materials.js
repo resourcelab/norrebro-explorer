@@ -7,7 +7,8 @@
  *                           pitted), 'steel' (bare or galvanised: brushed), 'chrome', 'wood' (planks: grain along x),
  *                           'rubber' (tyres: matte, a tread), 'wicker', 'leather', 'plastic', 'glass' (dark, a sky
  *                           reflection painted in), 'light' (a lamp or a car's lights: glows), 'feather', 'fur',
- *                           'stone' (granite, concrete: speckled), 'matte' (anything else)
+ *                           'stone' (granite, concrete: speckled), 'brick' (courses of bricks in mortar), 'plaster'
+ *                           (a washed brick wall: the courses faintly through), 'matte' (anything else)
  *
  * Shiny kinds are Phong (a highlight that moves as the camera turns); the rest Lambert, like the trees' bark.
  */
@@ -79,8 +80,33 @@ const GRAIN = {
   feather: (g, r, n) => { g.fillStyle = '#c0c0c0'; g.fillRect(0, 0, n, n); for (let i = 0; i < 400; i++) { const v = 140 + r() * 110; g.strokeStyle = `rgba(${v},${v},${v},0.7)`; g.lineWidth = 0.8; const [x, y] = [r() * n, r() * n]; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + 3, y + 2, x + 6, y + 1); g.stroke(); } },
   fur: (g, r, n) => { g.fillStyle = '#bdbdbd'; g.fillRect(0, 0, n, n); for (let i = 0; i < 1400; i++) { const v = 120 + r() * 130; g.strokeStyle = `rgba(${v},${v},${v},0.6)`; g.lineWidth = 0.6; const [x, y] = [r() * n, r() * n]; g.beginPath(); g.moveTo(x, y); g.lineTo(x + 1, y + 4); g.stroke(); } },
   stone: (g, r, n) => speckle(g, r, 3200, 200, 45, n, 1.1),
+  brick: (g, r, n) => bricks(g, r, n, { mortar: 236, low: 150, high: 215, line: 2 }),
+  plaster: (g, r, n) => { bricks(g, r, n, { mortar: 238, low: 178, high: 226, line: 2 }); speckle2(g, r, 2400, n); },
   matte: (g, r, n) => speckle(g, r, 1200, 225, 18, n, 1),
 };
+
+/** Bricks in stretcher bond: eight courses of four, each course half a brick over, each brick its own grey. */
+function bricks(g, r, n, { mortar, low, high, line }) {
+  g.fillStyle = `rgb(${mortar},${mortar},${mortar})`;
+  g.fillRect(0, 0, n, n);
+  const [rows, cols] = [8, 4];
+  const [bh, bw] = [n / rows, n / cols];
+  for (let y = 0; y < rows; y++) {
+    for (let x = -1; x < cols; x++) {
+      const v = Math.round(low + r() * (high - low));
+      g.fillStyle = `rgb(${v},${v},${v})`;
+      g.fillRect(x * bw + (y % 2 ? bw / 2 : 0) + line / 2, y * bh + line / 2, bw - line, bh - line);
+    }
+  }
+}
+/** A wash over a wall: soft blotches lighter and darker. */
+function speckle2(g, r, count, n) {
+  for (let i = 0; i < count; i++) {
+    const v = 180 + r() * 70;
+    g.fillStyle = `rgba(${v},${v},${v},0.18)`;
+    g.fillRect(r() * n, r() * n, 2 + r() * 3, 2 + r() * 3);
+  }
+}
 
 /** How each kind lights: Phong shininess (none: Lambert), how strong its grain shows in colour and in bump. */
 const KIND = {
@@ -99,6 +125,8 @@ const KIND = {
   sheen: { shine: 28, spec: '#39405a', tint: 0.4, bump: 0.6, grain: 'feather' }, // black feathers: a blue-violet gloss
   fur: { tint: 0.5, bump: 1 },
   stone: { tint: 0.45, bump: 1 },
+  brick: { tint: 0.65, bump: 1.4 },
+  plaster: { tint: 0.55, bump: 1 },
   matte: { tint: 0.25, bump: 0.5 },
 };
 

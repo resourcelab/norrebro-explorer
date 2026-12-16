@@ -113,10 +113,10 @@ export const CATALOGUE = [
   { group: 'cemetery', name: 'chapel', src: `${P}chapel.js`, gap: 5, make: (c, x, z) => c.piece({ kind: 'chapel', x, z, yaw: 0 }) },
   { group: 'cemetery', name: 'shed', src: `${P}props.js (shed)`, gap: 3, make: (c, x, z) => c.piece({ kind: 'shed', x, z, pts: footprint(x, z, 3, 2) }) },
 
-  { group: 'walls', name: 'cemetery wall', src: `${P}walls.js`, gap: 3, make: (c, x, z) => c.piece({ kind: 'wall', wall: 'wall', x, z, a: [x - 2.5, z], b: [x + 2.5, z] }) },
-  { group: 'walls', name: 'gate post', src: `${P}walls.js (gatePost)`, make: (c, x, z) => c.piece({ kind: 'gate-post', x, z }) },
-  { group: 'walls', name: 'hedge', src: `${P}walls.js (hedgePaint)`, gap: 3, make: (c, x, z) => c.piece({ kind: 'wall', wall: 'hedge', x, z, a: [x - 2.5, z], b: [x + 2.5, z] }) },
-  ...['fence', 'hedge', 'wall'].map((s) => ({ group: 'walls', name: `yard ${s}`, src: `${P}kids.js (fencePaint) + walls.js`, gap: 3, make: (c, x, z) => c.piece({ kind: 'fence', style: s, x, z, a: [x - 2.5, z], b: [x + 2.5, z] }) })),
+  { group: 'walls', name: 'cemetery wall', src: `${P}real/walls.js (realWall)`, gap: 3, make: (c, x, z) => c.piece({ kind: 'wall', wall: 'wall', x, z, a: [x - 2.5, z], b: [x + 2.5, z] }) },
+  { group: 'walls', name: 'gate post', src: `${P}real/walls.js (realGatePost)`, make: (c, x, z) => c.piece({ kind: 'gate-post', x, z }) },
+  { group: 'walls', name: 'hedge', src: `${P}real/walls.js (realHedge)`, gap: 3, make: (c, x, z) => c.piece({ kind: 'wall', wall: 'hedge', x, z, a: [x - 2.5, z], b: [x + 2.5, z] }) },
+  ...['fence', 'hedge', 'wall'].map((s) => ({ group: 'walls', name: `yard ${s}`, src: `${P}real/walls.js`, gap: 3, make: (c, x, z) => c.piece({ kind: 'fence', style: s, x, z, a: [x - 2.5, z], b: [x + 2.5, z] }) })),
 
   ...[2, 5].map((levels) => ({ group: 'buildings', name: `block, ${levels} storeys`, src: `${P}buildings.js (apartmentBlock)`, gap: 6, make: (c, x, z) => c.piece({ kind: 'block', x, z, buildingId: `bench-${levels}`, levels, pts: footprint(x, z, 9, 6) }) })),
   ...[['food', 'Bageri'], ['food', 'Café Nørre'], ['shop', 'Cykler'], ['shop', 'Genbrug'], ['school', 'Skole'], ['culture', 'Bibliotek'], ['culture', 'Boghandel'], ['everyday', 'Netto'], ['everyday', 'Kiosk']].map(([g, name], k) => ({

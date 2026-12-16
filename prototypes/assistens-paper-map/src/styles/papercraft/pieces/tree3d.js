@@ -387,7 +387,7 @@ function drawSpray(g, shape, L, v, rnd) {
   }
 }
 
-function leafTexture(shape) {
+export function leafTexture(shape) {
   if (textures[shape]) return textures[shape];
   const S = 256;
   const c = document.createElement('canvas');
@@ -661,7 +661,7 @@ ${fade ? 'vFade = aFade;' : ''}
 }
 
 /** Leaf cards lit from both sides alike: their normal is the crown's, so a card seen from behind isn't dark. */
-function leafMaterial(map) {
+export function leafMaterial(map) {
   const m = new THREE.MeshLambertMaterial({ map, alphaTest: 0.42, side: THREE.DoubleSide, vertexColors: true });
   m.onBeforeCompile = (shader) => {
     shader.fragmentShader = shader.fragmentShader.replace('#include <normal_fragment_begin>',

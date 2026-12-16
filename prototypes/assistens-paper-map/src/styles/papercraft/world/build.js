@@ -3,11 +3,10 @@
  * builds its paper piece(s) when the presenter first needs them. Prints shared by many pieces (tree variants, grave
  * plots, benches, lamps, playground kit) are made once, up front.
  */
-import * as P2 from '../../../engine/print.js';
 import { TOY, SCALE } from '../../../config.js';
-import { PALETTE as C, scaleOf, WALL_HEIGHT, HEDGE_HEIGHT, GATE_POST_SCALE } from '../settings.js';
+import { scaleOf, WALL_HEIGHT, HEDGE_HEIGHT, GATE_POST_SCALE } from '../settings.js';
 import { createPlotPrints, notableGrave } from '../pieces/graves.js';
-import { wallPaint, lidPaint, hedgePaint, placeRun, gatePost } from '../pieces/walls.js';
+import { realWall, realHedge, realFence, realGatePost } from '../pieces/real/walls.js';
 import { chapelFold } from '../pieces/chapel.js';
 import { townhouse } from '../pieces/townhouses.js';
 import { BUILDING_LOOKS } from '../../../data/building-looks.js';
@@ -26,7 +25,7 @@ import { cornerSign } from '../pieces/signs.js';
 import { playPin } from '../pieces/play-pin.js';
 import { shopfront, onFoldedFacade } from '../pieces/shopfront.js';
 import { neonSign } from '../pieces/neon.js';
-import { SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable, fencePaint } from '../pieces/kids.js';
+import { SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable } from '../pieces/kids.js';
 import { printOnce } from './popup.js';
 
 
@@ -56,17 +55,17 @@ export function createMakers(H, popup, { onCritter }) {
   const rack = printOnce(H, bikeRack());
   const pins = {}; // play-pin prints by kind, made when first needed
   const neons = {}; // neon sign prints by sign, made when first needed
-  const wallLid = lidPaint(P2.shade(C.wall, -0.08));
 
   const piece = {
     // the chapel, the cemetery office and the mausoleum from their hand-kept shapes (data/building-shapes.js), true height
     chapel: (t) => (t.shape ? shapedBuilding(H, popup, t.shape, { k: 1 })
       : popup(null, null, { node: chapelFold(H), height: 6.2, x: t.x, z: t.z, yaw: t.yaw, level: true, solid: 3.2, scale: S.chapel })),
     shed: (t) => (t.shape ? shapedBuilding(H, popup, t.shape, { k: 1 }) : shed(H, popup, t.pts, S.shed)),
+    // walls, hedges and gate posts, solid in the look of the 3D trees (pieces/real/walls.js)
     wall: (t) => (t.wall === 'hedge'
-      ? placeRun(H, popup, [t.a, t.b], { h: HEDGE.h, t: HEDGE.t, wall: hedgePaint, lid: hedgePaint })
-      : placeRun(H, popup, [t.a, t.b], { h: WALL.h, t: WALL.t, wall: wallPaint, lid: wallLid })),
-    'gate-post': (t) => gatePost(H, popup, t.x, t.z, GATE_POST_SCALE),
+      ? realHedge(H, popup, [t.a, t.b], { h: HEDGE.h, t: HEDGE.t })
+      : realWall(H, popup, [t.a, t.b], { h: WALL.h, t: WALL.t })),
+    'gate-post': (t) => realGatePost(H, popup, t.x, t.z, GATE_POST_SCALE),
     tree: () => null, // all the trees are drawn together, as instances (world/trees.js)
     grave: (t) => {
       const v = plotPrints[t.variant % plotPrints.length];
@@ -108,7 +107,12 @@ export function createMakers(H, popup, { onCritter }) {
     crossing: (t) => (t.signals ? null : stand(shared.crossingSign, {
       x: t.x + Math.cos(t.angle) * (t.length / 2 + 0.3), z: t.z + Math.sin(t.angle) * (t.length / 2 + 0.3),
     }, S.crossingSign, 0)),
-    fence: (t) => { const y = YARD[t.style] ?? YARD.fence; return placeRun(H, popup, [t.a, t.b], { h: y.h, t: y.t, wall: t.style === 'hedge' ? hedgePaint : fencePaint(t.style), lid: t.style === 'hedge' ? hedgePaint : fencePaint(t.style) }); },
+    fence: (t) => {
+      const y = YARD[t.style] ?? YARD.fence;
+      if (t.style === 'hedge') return realHedge(H, popup, [t.a, t.b], { h: y.h, t: y.t });
+      if (t.style === 'wall') return realWall(H, popup, [t.a, t.b], { h: y.h, t: y.t, colour: '#b0603f', coping: '#8a8580', kind: 'brick' });
+      return realFence(H, popup, [t.a, t.b], { h: y.h });
+    },
     // a parked car: a little paper car copied from its colour's template (from afar it is printed on the street too)
     car: () => null, // all the cars are drawn together, as instances (world/cars.js)
     // the city's lamp posts, bollards and road signs: drawn together, as instances (world/street-posts.js)

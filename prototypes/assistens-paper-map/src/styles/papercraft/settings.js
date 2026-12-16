@@ -9,8 +9,8 @@
  *   LIGHT    the harness's "golden" mood: warm low key from the left, warm brown shadow tint.
  *   LIFE     falling leaves, crows that peck and scatter, squirrels that bound away, cloud shadows.
  *   SEASONS  the above is autumn; spring, summer and winter override it (SEASON_LOOKS below).
- *   TYPES    crosses (trees), single cards (grave plots, benches, lamps, critters), prism folds (walls, hedges, gate
- *            posts, sheds), a box fold (the chapel).
+ *   TYPES    crosses (trees), single cards (grave plots, benches, lamps, critters), prism folds (sheds), a box fold (the
+ *            chapel); walls, hedges, fences and gate posts are solid, as the 3D trees are (pieces/real/walls.js).
  */
 import { ZOOMS, TOY, SCALE } from '../../config.js';
 import { SEASON } from '../../season.js';

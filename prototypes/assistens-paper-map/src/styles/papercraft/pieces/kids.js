@@ -133,13 +133,3 @@ export const picnicTable = () => P2.drawnPiece((g, ink) => {
 }, { w: 2.6, h: 0.9, name: 'picnic-table' });
 
 /** A fence's paint for placeRun: thin green-painted railings (a wall: plain brick-red render). */
-export const fencePaint = (style) => (P) => {
-  if (style === 'wall') { P.gradient('#b8664a', '#9a503a', 0.4); return; }
-  P.gradient('#3f5a44', '#2f4434', 0.4);
-  P.draw((g) => {
-    const { box } = P;
-    g.fillStyle = 'rgba(240, 236, 220, 0.55)'; // the gaps between the railings
-    const n = Math.max(2, Math.round(box.w / (box.h * 0.35)));
-    for (let k = 0; k < n; k++) g.fillRect(box.x0 + ((k + 0.25) * box.w) / n, box.y0 + box.h * 0.12, (box.w / n) * 0.5, box.h * 0.72);
-  });
-};
