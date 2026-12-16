@@ -20,7 +20,8 @@ const view = layout(only);
 
 if (prints) showPrints(view.shown);
 else window.__workbench = { H: showBench(view, { whole: !only }), view };
-showPanel();
+if (only === 'bikes' && window.__WORKBENCH_ONLY) showBikeLabCard(); // the bike lab page: a short card, not the panel
+else showPanel();
 
 /** The side panel: every group and piece (a link shows it alone) with the file its code is in. */
 function showPanel() {
@@ -31,4 +32,13 @@ function showPanel() {
   document.getElementById('panel').innerHTML = `<h1>Asset workbench</h1><p>${modes}${help}</p>`
     + GROUPS.map((g) => `<h2>${link(g.id, g.title)}</h2><ul>${CATALOGUE.filter((e) => e.group === g.id)
       .map((e) => `<li>${link(e.name, e.name)} <code>${e.src}</code></li>`).join('')}</ul>`).join('');
+}
+
+/** The bike lab's card: what to do, in place of the workbench's panel. */
+function showBikeLabCard() {
+  const panel = document.getElementById('panel');
+  panel.style.cssText = 'top: 12px; right: 12px; bottom: auto; width: 250px; border-radius: 4px; box-shadow: 0 4px 14px rgba(60,30,10,.2)';
+  panel.innerHTML = '<h1>Cykelværkstedet · Bike lab</h1><p>Five bikes to try: the bicycle, the Christiania, the long john, '
+    + 'the short john and the e-bike.</p><p><b>WASD</b> or arrows: walk · <b>E</b> get on or off<br>On a bike: ↑ pedal · ↓ brake · '
+    + '← → steer · <b>Space</b> hop<br><b>Z</b> zoom · drag to look</p>';
 }

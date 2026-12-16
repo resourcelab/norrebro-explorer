@@ -30,14 +30,18 @@ const LABEL_FONT = 'Georgia, serif';
 const CAR_TURN = 0.35; // radians: parked cars stand a little turned, so their side and top both show
 
 /** @param view from layout(): { shown, groups, spots, bounds }; whole: everything is shown (start further out) */
-export function showBench({ groups, spots, bounds }, { whole }) {
+export function showBench({ groups, spots, bounds: shownBounds }, { whole }) {
+  let bounds = shownBounds;
   const first = spots[0] ?? { x: 4, z: 0, e: {} };
   // one piece alone: a close look, nearer and lower than the game's street zoom (further back for a building)
   const single = spots.length === 1;
   const big = (first.e.gap ?? 0) >= 3;
   if (single) LENS.piece = { dist: big ? 16 : (first.e.group === 'trees' || first.e.group === 'tree-lab') ? 11 : 6, pitch: big ? 32 : 24, pitchMin: 8, pitchMax: 60, haze: [60, 160], blur: { focusBand: 1.5, ramp: 1, maxBlur: 1.5 } };
-  const zoom0 = single ? 'piece' : whole ? 'neighbourhood' : 'street';
-  const start = [first.x - 0.9 - (first.e.gap ?? 0) / 2, first.z + 1.3]; // the walker: just in front of the first piece
+  // the bike lab (only the bikes): room to ride round them, and he starts beside the first bike, ready to get on
+  const bikeLab = spots.length > 0 && spots.every((s) => s.e.group === 'bikes');
+  if (bikeLab) bounds = { x0: bounds.x0 - 14, x1: bounds.x1 + 14, z0: bounds.z0 - 12, z1: bounds.z1 + 12 };
+  const zoom0 = single ? 'piece' : whole ? 'neighbourhood' : bikeLab ? 'close' : 'street';
+  const start = bikeLab ? [first.x - 0.4, first.z + 0.7] : [first.x - 0.9 - (first.e.gap ?? 0) / 2, first.z + 1.3]; // the walker: just in front of the first piece
 
   const H = createEngine({
     ground: PALETTE.ground,
@@ -67,7 +71,7 @@ export function showBench({ groups, spots, bounds }, { whole }) {
   const ctx = makeContext(H);
   const person = single && first.e.group === 'people' ? first.e.id : null;
   const lab = ['tree-lab', 'restyle', 'restyle-ground'].includes(first.e.group) || first.e.group?.startsWith('species-'); // the tree lab: walk as the new 3D person among the 3D trees
-  const doll = lab ? createPerson3d('kid') : createWalker(H, person ?? 'local');
+  const doll = lab || bikeLab ? createPerson3d('kid') : createWalker(H, person ?? 'local');
   const at = person ? [first.x, first.z] : start;
   // his popup holds a rig (the harness turns and tips it) with an inner group that leans with a bike he rides
   const rig = new H.THREE.Group();

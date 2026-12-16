@@ -1,6 +1,6 @@
 /**
- * Riding on the workbench: walk the walker to a bike, press E to get on, ride it (↑ pedal, ↓ brake, ← → steer), E to
- * get off. The bikes are the paper models of pieces/bikes3d.js, parked as pieces; getting on moves the model into the
+ * Riding on the workbench: walk the walker to a bike, press E to get on, ride it (↑ pedal, ↓ brake, ← → steer, Space
+ * hop), E to get off. The bikes are the paper models of pieces/bikes3d.js, parked as pieces; getting on moves the model into the
  * walker's own popup, under him, and the ride drives the harness (H.drive) until he gets off and walks on his own again.
  *
  * The ride is a bicycle's: the heading turns by speed × tan(steering) over the wheelbase; the town bike leans into the
@@ -12,7 +12,8 @@ import { WALK } from '../config.js';
 
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
 const REACH = 1.1; // units: how near a bike he must stand to get on
-const KMH = 5 / WALK.speed; // km/h per unit/s: walking speed is about 5 km/h
+const KMH = 5 / WALK.speed;
+const HOP = { height: 0.16, time: 0.45 }; // a bunny hop: units up, seconds in the air (the game's bike: config MOVE_MODES) // km/h per unit/s: walking speed is about 5 km/h
 
 /**
  * @param H the harness
@@ -50,7 +51,7 @@ export function attachRide(H, rider, bikes) {
 
   function mount(b) {
     const g = b.hinge.group;
-    on = { bike: b, v: 0, steer: 0, roll: 0, x: g.position.x, z: g.position.z, heading: g.rotation.y };
+    on = { bike: b, v: 0, steer: 0, roll: 0, hop: -1, x: g.position.x, z: g.position.z, heading: g.rotation.y };
     // the bike goes under him, in his own popup (already at the walker's scale: the model's own popup scale is put by)
     b.parked = { parent: b.model.parent, position: b.model.position.clone(), rotation: b.model.rotation.clone(), scale: b.model.scale.clone() };
     inner.add(b.model);
@@ -79,6 +80,8 @@ export function attachRide(H, rider, bikes) {
     b.model.userData.steer.rotation.y = 0;
     if (b.model.userData.handlebar) b.model.userData.handlebar.rotation.y = 0;
     inner.rotation.z = 0;
+    inner.rotation.x = 0;
+    inner.position.y = 0;
     doll.position.set(0, 0, 0);
     if (doll.userData.rest) doll.userData.rest();
     else for (const l of [...limbs.legs, ...limbs.arms]) l.rotation.x = 0;
@@ -104,6 +107,11 @@ export function attachRide(H, rider, bikes) {
     if (e.code === 'KeyE' && !e.repeat) {
       if (on) dismount();
       else { const b = nearest(); if (b) mount(b); else say('Walk up to a bike, then press <b>E</b>'); }
+      return;
+    }
+    if (e.code === 'Space') {
+      e.preventDefault();
+      if (on && on.hop < 0) on.hop = 0; // up he goes, bike and all
       return;
     }
     if (KEYS[e.code]) keys.add(KEYS[e.code]);
@@ -151,8 +159,16 @@ export function attachRide(H, rider, bikes) {
     const lean = u.leans ? -Math.atan((on.v * on.v * Math.tan(on.steer)) / (R.turnBase * 30)) : 0;
     on.roll += (Math.max(-0.4, Math.min(0.4, lean)) - on.roll) * Math.min(1, dt * 5);
     inner.rotation.z = on.roll;
+    // a hop: up and down in a parabola, the front wheel lifting first and landing last
+    if (on.hop >= 0) {
+      on.hop += dt / HOP.time;
+      const k = Math.min(1, on.hop);
+      inner.position.y = (4 * HOP.height * k * (1 - k)) / scale;
+      inner.rotation.x = -0.28 * Math.sin(Math.PI * Math.min(1, k * 1.4));
+      if (on.hop >= 1) { on.hop = -1; inner.position.y = 0; inner.rotation.x = 0; }
+    }
     H.drive({ x: on.x, z: on.z, heading: on.heading, maxSpeed: R.speed });
-    say(`<b>${R.name[1]}</b> · <i>${R.name[0]}</i> &nbsp; ${Math.round(Math.abs(on.v) * KMH)} km/h<br>↑ pedal · ↓ brake · ← → steer · <b>E</b> get off`);
+    say(`<b>${R.name[1]}</b> · <i>${R.name[0]}</i> &nbsp; ${Math.round(Math.abs(on.v) * KMH)} km/h<br>↑ pedal · ↓ brake · ← → steer · <b>Space</b> hop · <b>E</b> get off`);
   });
   return { get riding() { return on?.bike.kind ?? null; } };
 }

@@ -4,6 +4,7 @@
 //   dist/assistens-kirkegaard-paper-walk.html   the same page with every tile baked in: one file, double-click to play
 //                      offline (bigger, as it carries the whole area; the hosted game only fetches what is near)
 //   dist/workbench.html  the asset workbench (src/workbench/): every paper piece on its own, one file
+//   dist/bike-lab.html   the workbench with only the bikes: walk up to one, press E, ride
 //   dist/tree-lab.html   the same, opening on the tree lab (the new 3D trees)
 //
 //   npm install && npm run build      (prebuild packs the world first)
@@ -63,5 +64,7 @@ const benchHtml = readFileSync(join(root, 'src', 'workbench', 'index.html'), 'ut
 writeFileSync(join(DIST, 'workbench.html'), benchHtml);
 // the tree lab: the workbench opening on the new 3D trees
 writeFileSync(join(DIST, 'tree-lab.html'), benchHtml.replace('<script type="module">', () => '<script>window.__WORKBENCH_ONLY = \'restyle,restyle-ground,tree-lab,species-autumn,species-summer,species-winter\';</script>\n<script type="module">'));
+// the bike lab: the workbench with only the bikes, to ride and test them
+writeFileSync(join(DIST, 'bike-lab.html'), benchHtml.replace('<script type="module">', () => '<script>window.__WORKBENCH_ONLY = \'bikes\';</script>\n<script type="module">'));
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 console.log(`built dist/index.html (${kb(html.length)}) with dist/world/, and dist/${OFFLINE} (${kb(offline.length)}, offline)`);
