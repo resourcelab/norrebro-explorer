@@ -8,7 +8,7 @@ export const COLOURS = {
   tree: {
     linden: '#9cbf5a', maple: '#b7c25a', chestnut: '#7fa84e', oak: '#86a34c', plane: '#9db45e', beech: '#8fae55', elm: '#95b856',
     ash: '#a8c46a', hornbeam: '#93b252', robinia: '#b9cc72', walnut: '#7f9c4a', willow: '#a9c27a', ginkgo: '#c9cf5a',
-    poplar: '#a6b85e', birch: '#c2d27e', fruit: '#b4b866', cherry: '#d3a3a0', rowan: '#c09a5a',
+    poplar: '#a6b85e', birch: '#c2d27e', fruit: '#b4b866', cherry: '#d3a3a0', rowan: '#c09a5a', plum: '#7a3a44', redmaple: '#8c3a2c', copperbeech: '#8e4a36',
     pine: '#4f7a5a', spruce: '#3f6a4c', thuja: '#5f8048', yew: '#4f7a4f',
   },
   cars: ['#f1efe8', '#c9cbcc', '#8d9196', '#2f3236', '#2c4a6e', '#b33a2c', '#8fb3c9', '#4f6b4c', '#e8e2d0'],

@@ -33,6 +33,9 @@ export const TREE_LOOK = {
   fruit: { leaf: '#b08a3e' },
   cherry: { leaf: '#c4532f' },
   rowan: { leaf: '#d0632c', berry: '#c8261b' },
+  plum: { leaf: '#a33c4e', berry: '#5a2232' }, // the blood plum's leaves are red-purple from spring to fall
+  redmaple: { leaf: '#b0452f' },
+  copperbeech: { leaf: '#b8592e' },
   pine: { leaf: '#4e6b52', conifer: true, tiers: 5 },
   spruce: { leaf: '#3f5b45', conifer: true, tiers: 6 },
   thuja: { leaf: '#5f7646', conifer: true, tiers: 6 },
@@ -50,6 +53,7 @@ export const TREE_SEASONS = {
     willow: { leaf: '#c2d77e' }, ginkgo: { leaf: '#b9d46a' }, poplar: { leaf: '#9fc25c' },
     birch: { leaf: '#b8d46c', trunk: '#ece6da' }, fruit: { leaf: '#f4efe8', berry: '#ffffff', bloom: 14 },
     cherry: { leaf: '#f2bfcd', berry: '#fbe3ea', bloom: 16 }, rowan: { leaf: '#9cc25a', berry: '#f6efe0', bloom: 8 },
+    plum: { leaf: '#93405a', berry: '#f3c6d3', bloom: 14 }, redmaple: { leaf: '#9a3446' }, copperbeech: { leaf: '#a04a4e' },
   },
   summer: {
     linden: SUMMER('#6f9445'), maple: SUMMER('#5f8a3e'), chestnut: SUMMER('#567f37'), oak: SUMMER('#5d7f3a'),
@@ -57,6 +61,7 @@ export const TREE_SEASONS = {
     hornbeam: SUMMER('#5e8540'), robinia: SUMMER('#86a552'), walnut: SUMMER('#62843f'), willow: SUMMER('#8aa660'),
     ginkgo: SUMMER('#7ea04a'), poplar: SUMMER('#6b9046'), birch: { leaf: '#7fa24e', trunk: '#ece6da' },
     fruit: { leaf: '#5f8a3e', berry: '#d8482c' }, cherry: { leaf: '#5b8640', berry: '#b3161b' }, rowan: { leaf: '#62893f', berry: '#e0662a' },
+    plum: { leaf: '#86354d', berry: '#4a1a2c' }, redmaple: { leaf: '#87303f' }, copperbeech: { leaf: '#8a4040' },
   },
   autumn: {},
   winter: { yew: { leaf: '#46604a' } }, // the yew a shade darker against the snow

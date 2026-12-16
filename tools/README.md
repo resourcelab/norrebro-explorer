@@ -49,3 +49,16 @@ node tools/buildings/import.mjs data/raw/<date>-kk-buildings.json && node tools/
 Four steps, each writing one file in `data/world/buildings/`: the city's buildings in the world frame, matched to the
 game's footprints, a record per footprint (gutter and ridge heights, roof, storeys, materials, preservation tier), and
 the worklist of notable buildings. How to fetch the input, and what comes next: `docs/building-data.md`.
+
+## sites/red-square.mjs: Superkilen's Red Square → site data
+
+```sh
+node tools/sites/red-square.mjs data/raw/2026-12-16-red-square-kk.json data/raw/2026-12-16-red-square-osm.json
+```
+
+Reads the two extracts cut to Den Røde Plads (the city's park register from KBH Kort's WFS: surfaces, grass and beds,
+trees, benches, bins, bollards, posts, bike racks, play and fitness pieces; and OpenStreetMap: the outline, the boxing
+ring, the skate area, the swings, the round bench, the cycle path) and writes
+`prototypes/assistens-paper-map/src/data/sites/red-square.js`, all as longitude and latitude, so moving the map frame
+needs no rerun. Trees the register lists twice are kept once. What no map has (the neon signs, the sound system) is
+placed by hand in the game's site, `core/sites/red-square/map.js`.

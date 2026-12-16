@@ -27,7 +27,7 @@ export const KIND_CATEGORY = {
   'picnic-table': 'prop', flagpole: 'prop', 'street-lamp': 'prop',
   bollard: 'barrier',
   critter: 'animal',
-  'corner-sign': 'sign', fingerpost: 'sign', 'play-pin': 'sign', 'traffic-light': 'sign', 'bus-stop': 'sign', 'road-sign': 'sign',
+  'corner-sign': 'sign', fingerpost: 'sign', 'play-pin': 'sign', 'traffic-light': 'sign', 'bus-stop': 'sign', 'road-sign': 'sign', 'neon-sign': 'sign',
   crossing: 'marking',
   car: 'vehicle', bike: 'vehicle',
   shopfront: 'place',

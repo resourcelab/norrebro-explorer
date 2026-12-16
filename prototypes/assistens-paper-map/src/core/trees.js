@@ -33,6 +33,10 @@ export const SPECIES = {
   birch: { height: 15, crown: 0.45, pace: 12, trunk: 0.02, shape: 'slender', label: 'Birk · Birch' },
   fruit: { height: 6, crown: 0.95, pace: 12, trunk: 0.05, shape: 'small', label: 'Frugttræ · Fruit tree' },
   cherry: { height: 7, crown: 0.95, pace: 12, trunk: 0.045, shape: 'small', label: 'Kirsebær · Cherry' },
+  // the red-leaved trees Superkilen's Red Square is planted with (core/sites/red-square/): purple-red all summer
+  plum: { height: 7, crown: 0.95, pace: 12, trunk: 0.045, shape: 'small', label: 'Blodblomme · Purple-leaf plum' },
+  redmaple: { height: 13, crown: 0.72, pace: 18, trunk: 0.032, shape: 'round', label: 'Rødbladet løn · Crimson King maple' },
+  copperbeech: { height: 18, crown: 0.78, pace: 35, trunk: 0.03, shape: 'broad', label: 'Blodbøg · Copper beech' },
   rowan: { height: 8, crown: 0.75, pace: 12, trunk: 0.035, shape: 'small', label: 'Røn · Rowan' },
   pine: { height: 14, crown: 0.5, pace: 22, trunk: 0.025, shape: 'cone', label: 'Fyr · Pine' },
   spruce: { height: 16, crown: 0.42, pace: 20, trunk: 0.022, low: true, shape: 'cone', label: 'Gran · Spruce' },

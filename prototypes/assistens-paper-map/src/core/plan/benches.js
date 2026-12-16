@@ -13,12 +13,12 @@
  *                          the pavement in front of it free, as benches at a facade do
  *   benchRun(x, z, facing) the bench's solid part: a band along its length (core/colliders.js runs)
  */
-import { SCALE, TOY } from '../../config.js';
 import { segmentDistance } from '../map/math.js';
 import { ROADS } from './street.js';
 
-const P = TOY.person * SCALE; // a metre of something people use, in units
-export const BENCH = { length: 1.8 * P, depth: 0.62 * P };
+import { BENCH, benchRun } from './bench-size.js';
+
+export { BENCH, benchRun };
 const BACK_REACH = [0.3, 0.55, 0.85]; // units behind a bench where a wall counts as its back
 const WATER_REACH = 6; // units
 const WAY_REACH = 5; // units
@@ -98,12 +98,4 @@ function snapToWay(t, x, z, facing) {
   const toWay = headingOf(way.nx, way.nz);
   const diff = Math.atan2(Math.sin(toWay - facing), Math.cos(toWay - facing));
   return Math.abs(diff) < 0.8 ? toWay : facing;
-}
-
-/** The bench's solid part: a band along its length, a little in from the ends (core/colliders.js runs). */
-export function benchRun(x, z, facing) {
-  const [ax, az] = [Math.cos(facing), -Math.sin(facing)]; // along the bench: square to its facing
-  const half = BENCH.depth / 2;
-  const e = Math.max(0, BENCH.length / 2 - half) * 0.6; // its ends a little inside the planks: he squeezes past them
-  return { a: [x - ax * e, z - az * e], b: [x + ax * e, z + az * e], half };
 }

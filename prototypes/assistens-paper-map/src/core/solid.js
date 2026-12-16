@@ -17,7 +17,9 @@ export const SOLID = {
   /** Play equipment by kind: roughly half its footprint, so you walk between the pieces, not through them. */
   kit: { swings: 1.2, basketswing: 1.1, slide: 1.1, climber: 1.0, sandpit: 0.0, springy: 0.25, seesaw: 0.7, roundabout: 0.6, playhouse: 0.6,
     // the neighbourhood's own (data/signature-playgrounds.js); the rubber hills you walk over
-    'plane-nose': 0.9, 'plane-wing': 0.6, 'plane-tail': 0.7, galleon: 1.4, hill: 0, tent: 0.25 },
+    'plane-nose': 0.9, 'plane-wing': 0.6, 'plane-tail': 0.7, galleon: 1.4, hill: 0, tent: 0.25,
+    // Superkilen's Red Square (core/sites/red-square/)
+    elephant: 0.7, fitness: 0.3, 'boxing-ring': 0.75, 'sound-system': 0.4 },
 };
 
 /**
@@ -31,6 +33,7 @@ export const KIT_BOX = {
   playhouse: [-0.45, 0.45, -0.44, 0.45], roundabout: [-0.45, 0.45, -0.45, 0.45], tent: [-0.97, 0.97, -0.84, 0.84],
   'plane-nose': [-0.29, 1.94, -1.41, 0.31], 'plane-wing': [0.2, 0.87, -1.2, -0.41], 'plane-tail': [-1.55, 0.05, -0.92, 0.59],
   galleon: [-1.09, 0.92, -2.01, 2.04],
+  elephant: [-0.3, 0.3, -0.85, 0.95], fitness: [-0.3, 0.3, -0.05, 0.3], 'boxing-ring': [-0.7, 0.7, -0.7, 0.7], 'sound-system': [-0.32, 0.42, -0.16, 0.16],
 };
 const KIT_INSET = 0.88; // of the drawn frame: legs splay, a roof overhangs; he may brush them
 

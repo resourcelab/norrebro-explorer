@@ -298,9 +298,10 @@ swap things in and out.
 - **Each tile plans itself.** The neighbourhood's rules (`core/plan/neighbourhood.js`: blocks, street trees,
   playgrounds, racks, benches, corner signs) read only the tile they plan, with the tile's own random stream, so a
   tile always comes out the same, whatever is loaded round it. A thing belongs to the tile it stands on.
-- **Sites.** A place with a hand-kept plan in more detail than the tiles, laid over them: today only Assistens
-  Kirkegård (`core/sites/assistens/`: walls with gates, path kinds, notable graves, the chapel). Most of Nørrebro needs
-  no site; the tiles are enough.
+- **Sites.** A place with a hand-kept plan in more detail than the tiles, laid over them: Assistens
+  Kirkegård (`core/sites/assistens/`: walls with gates, path kinds, notable graves, the chapel) and Superkilen's Red
+  Square (`core/sites/red-square/`: its surfaces, red trees, furniture and the kit from round the world, where the city's
+  park register and OpenStreetMap put them). Most of Nørrebro needs no site; the tiles are enough.
 - **Always there.** Churches, flags, fingerposts and the play places' signs are made from the overview, so they stand
   whatever is loaded.
 
@@ -312,6 +313,7 @@ src/
 │                            and areaOf(id): a neighbourhood's play area and start in units
 ├── data/                    hand-kept data, no logic
 │   ├── sites/assistens.js   the cemetery from OpenStreetMap: outline, paths, walls, gates, trees, benches, graves
+│   ├── sites/red-square.js  Superkilen's Red Square (tools/sites/red-square.mjs): surfaces, trees, furniture, kit
 │   ├── landmarks.js         churches, flags and far places to steer by (longitude, latitude); point playgrounds
 │   ├── places.js            what to call shops and other places, by type (Danish · English)
 │   ├── neighbourhoods.js    each neighbourhood's play area and start (metres); ?area=<id>
@@ -327,7 +329,8 @@ src/
 │   │                        play (equipment, schoolyards, pitches), barriers (every mapped fence, hedge and wall),
 │   │                        street (furniture, crossings), parking, shops, walkway (keeps sidewalks and cycle
 │   │                        tracks clear); and for the whole map, wayfinding (fingerposts, cycle routes)
-│   ├── sites/               places with their own plan, laid over the tiles: assistens/ (map, plan, things)
+│   ├── sites/               places with their own plan, laid over the tiles: assistens/ (map, plan, things),
+│   │                        red-square/ (Superkilen's Red Square: map, and the plan and things in index.js)
 │   ├── world.js             the world as things (the contract with the styles): per tile, per site, always there
 │   ├── kinds.js             every kind of thing and its category (a style draws unknown kinds by category)
 │   ├── solid.js             how close the walker may come to each kind of thing

@@ -6,8 +6,9 @@
  * To add one: a folder here with the same shape as assistens/, its data in src/data/sites/, and a line in SITES.
  */
 import { assistens } from './assistens/index.js';
+import { redSquare } from './red-square/index.js';
 
-export const SITES = [assistens];
+export const SITES = [assistens, redSquare];
 
 /** The site at (x, z), or null. */
 export const siteAt = (x, z) => SITES.find((s) => s.inside(x, z)) ?? null;

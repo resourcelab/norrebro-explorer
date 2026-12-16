@@ -56,6 +56,7 @@ export const TOY = {
     crossingSign: 2.2 * PERSON,
     bin: 1.0 * PERSON,
     picnic: 0.8 * PERSON,
+    neonSign: 6, // the Red Square's neon signs, high on their poles: built, true height
     flagpole: 10, // a school's flagpole: built, so true height
     fence: 1.2, // fences, hedges and walls round playgrounds and yards: built, true height
     yardHedge: 1.6,

@@ -9,6 +9,9 @@ Map data © OpenStreetMap contributors, [ODbL 1.0](https://opendatacommons.org/l
 OpenStreetMap extracts as downloaded, named by date and area, e.g. `2026-11-23-inner-norrebro-osm.json`: the
 OpenStreetMap API's `map.json` for bbox 12.536, 55.6835, 12.566, 55.7025 (lon/lat), fetched as twelve pieces and merged.
 
+`2026-12-16-red-square-kk.json` and `2026-12-16-red-square-osm.json`: everything the city's park register (KBH Kort WFS,
+CC BY 4.0) and OpenStreetMap (ODbL) have inside Superkilen's Red Square, for `tools/sites/red-square.mjs`.
+
 ## world/
 
 The area cut into square tiles by `tools/import-osm.mjs`. Format `norrebro-explorer/world@1`:

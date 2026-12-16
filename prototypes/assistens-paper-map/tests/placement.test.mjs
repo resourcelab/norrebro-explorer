@@ -54,7 +54,7 @@ test('playgrounds get equipment by their size, inside them, and mapped equipment
   const tiles = game.map.tiles();
   const playgrounds = tiles.flatMap((t) => t.plan.playgrounds);
   const yards = game.map.features('areas').filter((a) => a.kind === 'schoolyard');
-  const kit = ofKind('playground');
+  const kit = ofKind('playground').filter((k) => !k.site); // (a site's own kit is its own: tests/red-square.test.mjs)
   // filled-in pieces stand in a playground or yard; mapped ones stand where they are mapped, wherever that is
   for (const k of kit.filter((x) => !x.mapped)) assert.ok([...playgrounds, ...yards].some((p) => near(k, p.pts, 2)), `${k.id} (${k.equipment}) is in a playground or yard`);
   const pitches = game.map.features('areas').filter((a) => a.kind === 'pitch');

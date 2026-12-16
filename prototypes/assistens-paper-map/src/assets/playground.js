@@ -23,6 +23,8 @@ const HULL = '#5b3a22'; // the galleon's old dark wood
 const RUBBER = '#d9b981'; // Guldberg's hills: sand-coloured safety rubber
 const TENT = '#f3f0e8';
 const STEEL = '#b9bdc0';
+const ELEPHANT = '#a9a59d'; // the Chernobyl elephant: grey
+const RING_FLOOR = '#3f6fa8';
 
 // poles are drawn thicker than life (poleWiden), so the frames read at the game's distance
 const PROFILE = { res: 0.6, edge: 0.012, thickness: 0.02, hi: 0.18, lo: -0.04, poleWiden: 1.5, poleShade: -0.08, poleLength: 4, merge: true };
@@ -214,6 +216,51 @@ export const PLAYGROUND = {
       ];
     }),
     pole([0, 0, 0], [0, 1.45, 0], 0.04, STEEL),
+  ]),
+
+  // ---- Superkilen's Red Square (core/sites/red-square/): the things brought from round the world --------------------
+  // the elephant slide from Chernobyl: a grey elephant whose trunk is the slide, a ladder up its back
+  elephant: model([
+    tube([[-0.55, 0.2, 0.22, 0.5], [-0.3, 0.3, 0.32, 0.52], [0.15, 0.3, 0.34, 0.54], [0.42, 0.22, 0.28, 0.6]], ELEPHANT, { cap: true, shade: -0.12 }),
+    tube([[0.4, 0.2, 0.22, 0.74], [0.62, 0.16, 0.2, 0.74]], ELEPHANT, { cap: true }), // the head
+    ...[-1, 1].map((s) => plain(ellipse(0.17, 0.2), shade(ELEPHANT, -0.18), [s * 0.2, 0.68, 0.48], s * 0.5)), // the ears
+    ...[[-0.15, -0.38], [0.15, -0.38], [-0.15, 0.28], [0.15, 0.28]].map(([x, z]) => pole([x, 0, z], [x, 0.42, z], 0.12, ELEPHANT)), // the legs
+    ...[-1, 1].map((s) => flat(circle(0.03, 8), '#2a2622', [s * 0.15, 0.78, 0.74])), // the eyes
+    // the trunk: the slide, down to the ground in front
+    { group: [
+      flat(rect(0.2, 0.86), shade(ELEPHANT, 0.08), [0, 0, 0], { tilt: Math.PI }),
+      ...[-1, 1].map((s) => plain([[0, 0], [0.86, 0], [0.86, 0.06], [0, 0.07]], shade(ELEPHANT, -0.1), [s * 0.1, 0, 0], -Math.PI / 2)),
+    ], at: [0, 0.66, 0.72], rotate: [0.8, 0, 0] },
+    pole([-0.1, 0, -0.85], [-0.1, 0.62, -0.5], 0.035, IRON), // the ladder up its back
+    pole([0.1, 0, -0.85], [0.1, 0.62, -0.5], 0.035, IRON),
+    ...[1, 2, 3, 4].map((k) => { const f = k / 5; return pole([-0.1, 0.62 * f, -0.85 + 0.35 * f], [0.1, 0.62 * f, -0.85 + 0.35 * f], 0.025, IRON); }),
+  ]),
+  // an outdoor gym station: a pull-up bar on two posts, and a low bar for dips
+  fitness: model([
+    pole([-0.28, 0, 0], [-0.28, 0.5, 0], 0.06, STEEL), pole([0.28, 0, 0], [0.28, 0.5, 0], 0.06, STEEL),
+    pole([-0.3, 0.48, 0], [0.3, 0.48, 0], 0.04, IRON),
+    pole([-0.1, 0, 0.22], [-0.1, 0.24, 0.22], 0.05, STEEL), pole([0.1, 0, 0.22], [0.1, 0.24, 0.22], 0.05, STEEL),
+    pole([-0.1, 0.24, 0.12], [-0.1, 0.24, 0.32], 0.035, IRON), pole([0.1, 0.24, 0.12], [0.1, 0.24, 0.32], 0.035, IRON),
+  ]),
+  // the Thai boxing ring: a raised blue floor, red and blue corner posts, three white ropes
+  'boxing-ring': model([
+    flat(rect(1.3, 1.3, -0.65), RING_FLOOR, [0, 0.1, 0]),
+    ...[[0, 0.65, 0], [0, -0.65, 0], [0.65, 0, Math.PI / 2], [-0.65, 0, Math.PI / 2]].map(([x, z, ry]) => plain(rect(1.32, 0.1), shade(RING_FLOOR, -0.3), [x, 0, z], ry)),
+    ...[[-1, -1, RED], [1, -1, BLUE], [1, 1, RED], [-1, 1, BLUE]].map(([sx, sz, c]) => pole([sx * 0.62, 0, sz * 0.62], [sx * 0.62, 0.5, sz * 0.62], 0.06, c)),
+    ...[0.22, 0.33, 0.44].flatMap((y) => [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]
+      .map(([ax, az, bx, bz]) => pole([ax * 0.62, y, az * 0.62], [bx * 0.62, y, bz * 0.62], 0.018, '#f4f1ea'))),
+  ]),
+  // the Jamaican sound system: a wall of speaker boxes, their cones painted on
+  'sound-system': model([
+    ...[[-0.3, 0, 0.34], [0.06, 0, 0.34], [-0.25, 0.32, 0.3], [0.05, 0.32, 0.3], [-0.1, 0.6, 0.24]].flatMap(([x, y, w]) => [
+      plain(rect(w, w - 0.02), '#2b2826', [x + w / 2, y, 0.15]),
+      plain(rect(w, w - 0.02), '#24211f', [x + w / 2, y, -0.15], Math.PI),
+      plain(rect(0.3, w - 0.02), '#3a3532', [x, y, 0], -Math.PI / 2),
+      plain(rect(0.3, w - 0.02), '#3a3532', [x + w, y, 0], Math.PI / 2),
+      flat(rect(w, 0.3, -0.15), '#4a4440', [x + w / 2, y + w - 0.02, 0]),
+      { panel: { plain: circle(w * 0.32, 14).map(([a, b]) => [a, b + w * 0.48]), c: '#8c8780' }, at: [x + w / 2, y, 0.152] },
+      { panel: { plain: circle(w * 0.12, 10).map(([a, b]) => [a, b + w * 0.48]), c: '#d9c24a' }, at: [x + w / 2, y, 0.154] },
+    ]),
   ]),
 };
 

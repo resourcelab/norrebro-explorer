@@ -24,6 +24,12 @@ Short list of the pipelines that bring the real Nørrebro into the game. Tick th
 - [x] Expand the map north-west: Nørrebroparken whole and Den Grønne Sti up to Superkilen's octopus playground
 - [ ] Expand further: run every pipeline on the next tiles out
 
+## Places in detail (sites: prototypes/assistens-paper-map/src/core/sites/)
+- [x] Superkilen's Red Square: real surfaces (four-shade red clinker in herringbone), its red-leaved trees, benches,
+  bins, racks, the boxing ring, swings, elephant slide, climbing frame, outdoor gym, sound system and neon signs
+- [ ] Superkilen's Black Market and Green Park
+- [ ] Nørrebrohallen beside the Red Square lies flat in the far views: check why it doesn't stand
+
 ## Speed
 - [x] Load the map in pieces; start-up from 6.5 s to about 3.4 s
 - [ ] Re-run tools/speed-check.py after each pipeline lands

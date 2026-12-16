@@ -254,3 +254,8 @@ export const TREE_FORMS = {
     bark: { colour: '#8a5440', pattern: 'scaly', furrows: 28, plates: 0.5 },
   },
 };
+// the red-leaved trees of Superkilen's Red Square grow as their green cousins do: a purple-leaf plum as a cherry, the
+// Crimson King as a Norway maple, the copper beech as a beech (only their leaves differ: assets/trees.js)
+TREE_FORMS.plum = { ...TREE_FORMS.cherry, bark: { colour: '#5a3a36', pattern: 'cherry' } };
+TREE_FORMS.redmaple = TREE_FORMS.maple;
+TREE_FORMS.copperbeech = TREE_FORMS.beech;

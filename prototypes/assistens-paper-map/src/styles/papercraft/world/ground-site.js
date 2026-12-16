@@ -28,7 +28,21 @@ const LEAVES_PER_TREE = LITTER.perTree;
 const COARSE_PPU = 40; // below this many pixels per unit, leaves thin out (the detail squares print at 56)
 const LAWN_DRIFT_MARKS = 26000;
 /** Fill for each kind of site area; lawns (cemetery, park) also get washes, plot beds and leaves. */
-const AREA_FILL = { cemetery: C.lawn, park: C.lawn, forecourt: '#ddd2b8' };
+const AREA_FILL = {
+  cemetery: C.lawn, park: C.lawn, forecourt: '#ddd2b8',
+  // Superkilen's Red Square (core/sites/red-square/): its surfaces, all shades of red but the concrete and the green
+  clinker: '#7e2e28', // the grout between the bricks; the bricks themselves are printed over it (printHerringbone)
+  'red-asphalt': '#9a3a32', concrete: '#c8c2b6', pavers: '#b4a89a', rubber: '#b4463b', ramp: '#bdb8ae',
+  grass: C.lawn, bed: '#5a7440', 'bench-deck': '#8d6a48',
+};
+/** The red clinker's four shades (the 2018 renovation mixed four, at random). */
+const CLINKER = ['#b8473b', '#a63c33', '#c65a4b', '#94352e'];
+const BRICK = 0.09; // units: a brick's width (its length twice that), larger than life so the pattern reads
+const HERRINGBONE_PPU = 26; // below this many pixels per unit, the bricks are a speckle of their shades
+/** Grit scattered on a surface: [colours, marks per square unit]. */
+const GRIT = { 'red-asphalt': [['#7d2c26', '#b65046'], 30], rubber: [['#8e3029', '#d0604f', '#3a2a28'], 60], concrete: [['#aaa498', '#e2ddd2'], 12], bed: [['#3f5a2e', '#7a9650', '#6f8c4a'], 40] };
+/** A path's colour by its surface. */
+const PATH_FILL = { asphalt: C.asphalt, 'red-asphalt': '#8a3229' };
 const LAWNS = new Set(['cemetery', 'park']);
 
 /** Whether a point (with a margin, units) reaches the square being printed: always, for the whole sheet. */
@@ -56,10 +70,92 @@ export function printSiteGround(k, site, plan = {}) {
     g.restore();
   }
 
+  // surfaces that lie under the paths (a square's paving), then the paths, then the other areas over them (the chapel's
+  // cobbled forecourt, a square's grass and beds)
+  const surface = (area) => {
+    if (!reachesArea(k, area.pts)) return;
+    torn(area.pts, AREA_FILL[area.kind] ?? C.path);
+    if (area.kind === 'clinker') printHerringbone(k, area.pts);
+    else if (GRIT[area.kind]) printGrit(k, area.pts, ...GRIT[area.kind]);
+  };
+  for (const area of areas.filter((a) => !LAWNS.has(a.kind) && a.layer === 'under')) surface(area);
   printPaths(k, paths, leaf);
+  for (const area of areas.filter((a) => !LAWNS.has(a.kind) && a.layer !== 'under')) surface(area);
+}
 
-  // the other areas (the chapel's cobbled forecourt) on top of the paths
-  for (const area of areas.filter((a) => !LAWNS.has(a.kind))) torn(area.pts, AREA_FILL[area.kind] ?? C.path);
+/** Whether any of an area's bounding box reaches the square being printed. */
+function reachesArea(k, pts) {
+  if (!k.rect) return true;
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, z] of pts) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  return x1 > k.rect.x0 && x0 < k.rect.x1 && z1 > k.rect.z0 && z0 < k.rect.z1;
+}
+
+/** Clip to an area, run draw(x0, z0, x1, z1) over the part of it in the square being printed, unclip. */
+function inArea({ g, X, Z, rect }, pts, draw) {
+  let [x0, z0, x1, z1] = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, z] of pts) { x0 = Math.min(x0, x); z0 = Math.min(z0, z); x1 = Math.max(x1, x); z1 = Math.max(z1, z); }
+  if (rect) [x0, z0, x1, z1] = [Math.max(x0, rect.x0), Math.max(z0, rect.z0), Math.min(x1, rect.x1), Math.min(z1, rect.z1)];
+  if (x1 <= x0 || z1 <= z0) return;
+  g.save();
+  g.beginPath();
+  pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z))));
+  g.closePath();
+  g.clip();
+  draw(x0, z0, x1, z1);
+  g.restore();
+}
+
+/**
+ * Clinker in herringbone: bricks twice as long as wide, in staircases of one lying and one standing brick, each brick
+ * one of the four shades. Every brick's place and shade come from its world position, so squares printed apart meet.
+ * The lattice: staircase s, step k: a lying brick at (k + 2s, k - 2s) and a standing one just below it, in brick widths.
+ */
+function printHerringbone(k, pts) {
+  const { g, ppu, X, Z } = k;
+  inArea(k, pts, (x0, z0, x1, z1) => {
+    if (ppu < HERRINGBONE_PPU) { // far off: a speckle of the four shades
+      const r = streamAt(x0, z0, 7);
+      const n = Math.min(40000, (x1 - x0) * (z1 - z0) * ppu * ppu * 0.02);
+      for (let i = 0; i < n; i++) {
+        g.fillStyle = CLINKER[Math.floor(r() * 4)];
+        const [x, z] = [x0 + r() * (x1 - x0), z0 + r() * (z1 - z0)];
+        g.fillRect(X(x), Z(z), BRICK * 2 * ppu, BRICK * ppu);
+      }
+      return;
+    }
+    const [a0, a1, b0, b1] = [Math.floor(x0 / BRICK) - 2, Math.ceil(x1 / BRICK) + 2, Math.floor(z0 / BRICK) - 3, Math.ceil(z1 / BRICK) + 2];
+    const gap = Math.max(0.6, BRICK * ppu * 0.08); // the grout, in pixels
+    const w = BRICK * ppu;
+    const brick = (a, b, wide, long) => {
+      if (a > a1 || a + 2 < a0 || b > b1 || b + 2 < b0) return;
+      const h = ((a * 73856093) ^ (b * 19349663) ^ (long ? 83492791 : 0)) >>> 0;
+      g.fillStyle = CLINKER[h % 4];
+      g.fillRect(X(a * BRICK) + gap / 2, Z(b * BRICK) + gap / 2, wide * w - gap, (long ? 2 : 1) * w - gap);
+    };
+    for (let s = Math.floor((a0 - b1) / 4) - 1; s <= Math.ceil((a1 - b0) / 4) + 1; s++) {
+      for (let kk = Math.floor((a0 + b0) / 2) - 2; kk <= Math.ceil((a1 + b1) / 2) + 2; kk++) {
+        const [a, b] = [kk + 2 * s, kk - 2 * s];
+        brick(a, b, 2, false); // lying: two widths across, one down
+        brick(a, b + 1, 1, true); // standing: one across, two down
+      }
+    }
+  });
+}
+
+/** Grit on a surface: small marks of its colours, seeded by where the area starts. */
+function printGrit(k, pts, colours, perUnit) {
+  const { g, ppu, X, Z } = k;
+  inArea(k, pts, (x0, z0, x1, z1) => {
+    const r = streamAt(x0, z0, 11);
+    const n = Math.min(30000, (x1 - x0) * (z1 - z0) * perUnit * Math.min(1, ppu / COARSE_PPU));
+    for (let i = 0; i < n; i++) {
+      g.fillStyle = P2.rgba(colours[Math.floor(r() * colours.length)], 0.7);
+      g.beginPath();
+      g.arc(X(x0 + r() * (x1 - x0)), Z(z0 + r() * (z1 - z0)), (0.02 + r() * 0.03) * ppu, 0, 2 * Math.PI);
+      g.fill();
+    }
+  });
 }
 
 /** leaf(px, py, size): a leaf, petal or snow hollow of the season (a tilted ellipse) at canvas pixels. */
@@ -132,8 +228,8 @@ function printLeaves({ g, ppu, X, Z, rnd, drifts }, trees, leaf) {
 /** Paths: a darker verge, the torn gravel or asphalt strip, a worn pale centre, then grit and a few leaves. */
 function printPaths(k, PATHS, leaf) {
   const { g, ppu, X, Z, torn, bandOf, line } = k;
-  for (const p of PATHS) torn(bandOf(p.pts, p.half + 0.12), P2.rgba(P2.shade(C.lawn, -0.12), 0.5), 'rgba(0,0,0,0)');
-  for (const p of PATHS) torn(bandOf(p.pts, p.half), p.surface === 'asphalt' ? C.asphalt : C.path);
+  for (const p of PATHS) torn(bandOf(p.pts, p.half + 0.12), P2.rgba(P2.shade(p.surface === 'red-asphalt' ? '#7e2e28' : C.lawn, -0.12), 0.5), 'rgba(0,0,0,0)');
+  for (const p of PATHS) torn(bandOf(p.pts, p.half), PATH_FILL[p.surface] ?? C.path);
   for (const p of PATHS) line(p.pts, p.half * 0.7, P2.rgba('#fbf3df', 0.35));
   for (const p of PATHS) {
     for (let i = 0; i < p.pts.length - 1; i++) {

@@ -25,6 +25,7 @@ import { shapedBuilding } from '../pieces/architecture.js';
 import { cornerSign } from '../pieces/signs.js';
 import { playPin } from '../pieces/play-pin.js';
 import { shopfront, onFoldedFacade } from '../pieces/shopfront.js';
+import { neonSign } from '../pieces/neon.js';
 import { SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable, fencePaint } from '../pieces/kids.js';
 import { printOnce } from './popup.js';
 
@@ -32,7 +33,7 @@ import { printOnce } from './popup.js';
 const WALL = { h: WALL_HEIGHT, t: 0.5 };
 const HEDGE = { h: HEDGE_HEIGHT, t: 0.6 };
 const S = Object.fromEntries(['bench', 'bikeRack', 'tap', 'lamp', 'sign', 'fingerpost', 'grave', 'notableGrave', 'playground', 'critter', 'tree', 'shed', 'chapel',
-  'goal', 'hoop', 'table', 'ramp', 'flagpole', 'trafficLight', 'busStop', 'crossingSign', 'bin', 'picnic'].map((k) => [k, scaleOf(k)]));
+  'goal', 'hoop', 'table', 'ramp', 'flagpole', 'trafficLight', 'busStop', 'crossingSign', 'bin', 'picnic', 'neonSign'].map((k) => [k, scaleOf(k)]));
 /** Fences, hedges and walls round playgrounds and yards: true height (units) and thickness. */
 const YARD = { fence: { h: TOY.heights.fence * SCALE, t: 0.08 }, hedge: { h: TOY.heights.yardHedge * SCALE, t: 0.3 }, wall: { h: TOY.heights.yardWall * SCALE, t: 0.2 } };
 /** Kinds that are constructions (folds): hidden at once when far, not folded flat. */
@@ -54,6 +55,7 @@ export function createMakers(H, popup, { onCritter }) {
   const stand = (p, t, scale, yaw = t.yaw ?? 0) => popup(p.pts, null, { x: t.x, z: t.z, materials: p.mat, scale, yaw });
   const rack = printOnce(H, bikeRack());
   const pins = {}; // play-pin prints by kind, made when first needed
+  const neons = {}; // neon sign prints by sign, made when first needed
   const wallLid = lidPaint(P2.shade(C.wall, -0.08));
 
   const piece = {
@@ -99,6 +101,8 @@ export function createMakers(H, popup, { onCritter }) {
     'traffic-light': (t) => stand(shared.trafficLight, t, S.trafficLight, 0),
     'bus-stop': (t) => stand(shared.busStop, t, S.busStop),
     bin: (t) => stand(shared.bin, t, S.bin, 0),
+    // a neon sign high on its pole (the Red Square's): one print per sign, turned to face the camera a little
+    'neon-sign': (t) => stand((neons[t.sign] ??= printOnce(H, neonSign(t.sign))), t, S.neonSign, t.yaw ?? 0),
     'picnic-table': (t) => stand(shared.picnicTable, t, S.picnic),
     // a crossing is paint, printed on the ground (ground-neighbourhood.js); without lights it gets a blue sign at the kerb
     crossing: (t) => (t.signals ? null : stand(shared.crossingSign, {
