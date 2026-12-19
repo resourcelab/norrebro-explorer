@@ -3,12 +3,13 @@
  * broadcast and forgotten: nothing is written to history. SQLite is initialised so the class runs on the Workers Free
  * plan (new_sqlite_classes); the table stays empty of player data.
  *
- * Hibernation: each socket's attachment is { id, name, character, pose, at, lastPoseAt }, restored in the constructor.
+ * Hibernation: each socket's attachment is { id, name, character, pose, at, lastPoseAt, lastNameAt, lastRoundAt, joined }.
  */
 import { DurableObject } from 'cloudflare:workers';
-import { CAP, STALE_MS, cleanName, cleanCharacter, parseMessage, poseAllowed } from './protocol.js';
+import { CAP, STALE_MS, cleanName, cleanCharacter, parseMessage, poseAllowed, nameAllowed, roundAllowed } from './protocol.js';
 
 const json = (o) => JSON.stringify(o);
+const isWs = (request) => request.headers.get('Upgrade')?.toLowerCase() === 'websocket';
 
 export class RoomDO extends DurableObject {
   constructor(ctx, env) {
@@ -21,7 +22,6 @@ export class RoomDO extends DurableObject {
         )
       `);
     });
-    this.ctx.setWebSocketAutoResponse(new WebSocketRequestResponsePair('ping', 'pong'));
   }
 
   /** How many sockets are in the room (the lobby uses this to overflow to the next public room). */
@@ -50,13 +50,13 @@ export class RoomDO extends DurableObject {
     const out = [];
     for (const ws of this.ctx.getWebSockets()) {
       const s = this.session(ws);
-      if (s?.id) out.push({ id: s.id, name: s.name, character: s.character, pose: s.pose ?? null });
+      if (s?.joined) out.push({ id: s.id, name: s.name, character: s.character, pose: s.pose ?? null });
     }
     return out;
   }
 
   async fetch(request) {
-    if (request.headers.get('Upgrade') !== 'websocket') {
+    if (!isWs(request)) {
       return Response.json({ count: this.count(), cap: CAP });
     }
     if (this.count() >= CAP) return new Response('room full', { status: 409 });
@@ -65,7 +65,10 @@ export class RoomDO extends DurableObject {
     const [client, server] = Object.values(pair);
     this.ctx.acceptWebSocket(server);
     const id = crypto.randomUUID();
-    server.serializeAttachment({ id, name: 'Walker', character: 'local', pose: null, at: Date.now(), lastPoseAt: 0, joined: false });
+    server.serializeAttachment({
+      id, name: 'Walker', character: 'local', pose: null, at: Date.now(),
+      lastPoseAt: 0, lastNameAt: 0, lastRoundAt: 0, joined: false,
+    });
     await this.arm();
     return new Response(null, { status: 101, webSocket: client });
   }
@@ -100,6 +103,17 @@ export class RoomDO extends DurableObject {
 
     if (!session.joined) return;
 
+    if (msg.t === 'name') {
+      if (!nameAllowed(now, session.lastNameAt)) return;
+      session.name = cleanName(msg.name);
+      session.lastNameAt = now;
+      session.at = now;
+      if (session.pose) session.pose = { ...session.pose, name: session.name };
+      ws.serializeAttachment(session);
+      this.broadcast(ws, { t: 'name', id: session.id, name: session.name });
+      return;
+    }
+
     if (msg.t === 'pose') {
       if (!poseAllowed(now, session.lastPoseAt)) return;
       const pose = { x: msg.x, z: msg.z, y: msg.y, heading: msg.heading, speed: msg.speed, mode: msg.mode, activity: msg.activity, character: msg.character, name: session.name };
@@ -113,6 +127,8 @@ export class RoomDO extends DurableObject {
     }
 
     if (msg.t === 'round') {
+      if (!roundAllowed(now, session.lastRoundAt)) return;
+      session.lastRoundAt = now;
       session.at = now;
       ws.serializeAttachment(session);
       this.broadcast(ws, { t: 'round', id: session.id, homeId: msg.homeId, fromId: msg.fromId });
@@ -131,10 +147,11 @@ export class RoomDO extends DurableObject {
 
   drop(ws) {
     const session = this.session(ws);
-      if (session?.joined) {
-        const count = this.live().filter((s) => s !== ws).length;
-        this.broadcast(ws, { t: 'leave', id: session.id, count });
-      }
+    if (!session?.joined) return;
+    session.joined = false;
+    try { ws.serializeAttachment(session); } catch { /* already gone */ }
+    const count = this.live().filter((s) => s !== ws).length;
+    this.broadcast(ws, { t: 'leave', id: session.id, count });
   }
 
   async alarm() {
@@ -150,6 +167,7 @@ export class RoomDO extends DurableObject {
   }
 
   async arm() {
-    await this.ctx.storage.setAlarm(Date.now() + 4000);
+    if (await this.ctx.storage.getAlarm()) return;
+    await this.ctx.storage.setAlarm(Date.now() + STALE_MS);
   }
 }

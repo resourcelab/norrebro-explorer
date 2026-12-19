@@ -40,7 +40,7 @@ import { createWalker, portrait } from './pieces/walker.js';
 import { personPortrait } from './pieces/person3d.js';
 import { LOOKS } from '../../assets/people.js';
 import { cyclist } from './pieces/street.js';
-import { createNameplate } from './world/nameplate.js';
+import { createNameplate, disposeNameplate } from './world/nameplate.js';
 
 const RIDER_LOOKS = 5;
 /** The printed ground sheet: the play area plus this margin (units) of the overview, so the map view never shows bare paper. */
@@ -200,6 +200,24 @@ export function createPapercraftStyle(game) {
       const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
       const clampA = (v, a) => Math.max(-a, Math.min(a, v));
       const FOLLOW = 12; // 1/s: how quickly a walker catches up with the latest snapshot
+      /** Take a departed (or swapped) walker out of the scene and free its GPU resources. */
+      const disposeOther = (w) => {
+        if (!w) return;
+        disposeNameplate(w.plate);
+        w.hinge.group.removeFromParent();
+        const i = H.hinges.indexOf(w.hinge);
+        if (i >= 0) H.hinges.splice(i, 1);
+        w.hinge.group.traverse((o) => {
+          if (o.isSprite) { o.material?.map?.dispose(); o.material?.dispose(); return; }
+          if (!o.isMesh) return;
+          if (!o.geometry?.userData?.shared) o.geometry?.dispose();
+          for (const m of [].concat(o.material ?? [])) {
+            if (!m || m.userData?.shared) continue;
+            for (const k of ['map', 'emissiveMap']) m[k]?.dispose();
+            m.dispose();
+          }
+        });
+      };
       drawOthers = (dt) => {
         const here = new Set();
         const k = 1 - Math.exp(-Math.max(dt, 0) * FOLLOW);
@@ -207,7 +225,7 @@ export function createPapercraftStyle(game) {
           here.add(o.id);
           let w = othersShown.get(o.id);
           if (!w || w.character !== o.character) {
-            if (w) w.hinge.group.visible = false;
+            if (w) disposeOther(w);
             const holder = new H.THREE.Group();
             const inner = new H.THREE.Group(); // leans with a bike
             holder.add(inner);
@@ -222,7 +240,7 @@ export function createPapercraftStyle(game) {
             othersShown.set(o.id, w);
           }
           if ((o.name ?? '') !== w.name) {
-            if (w.plate) w.holder.remove(w.plate);
+            disposeNameplate(w.plate);
             w.plate = createNameplate(H, o.name);
             if (w.plate) w.holder.add(w.plate);
             w.name = o.name ?? '';
@@ -245,7 +263,7 @@ export function createPapercraftStyle(game) {
           if (bike) w.seat.ride({ moved, pedalling: o.speed > 0.3, steer: clampA(turning * 0.3, 0.5), lean: MOVE_MODES[bike]?.leans ? -clampA(turning * o.speed * 0.025, 0.22) : 0, dt });
           else w.doll.userData.stride?.(w.walked, o.speed > 0.05 ? 1 : 0);
         }
-        for (const [id, w] of othersShown) if (!here.has(id)) { w.hinge.group.visible = false; othersShown.delete(id); }
+        for (const [id, w] of othersShown) if (!here.has(id)) { disposeOther(w); othersShown.delete(id); }
       };
 
       if (!H.flags.TEST) startLife(H, creatures);

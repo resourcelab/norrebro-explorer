@@ -8,6 +8,8 @@
 export const CAP = 20; // players in one room
 export const NAME_MAX = 24;
 export const POSE_MIN_MS = 80; // ~10 Hz: a pose sooner than this is dropped
+export const NAME_MIN_MS = 1000; // renames at most once a second
+export const ROUND_MIN_MS = 1000; // shared-round broadcasts at most once a second
 export const STALE_MS = 20_000; // no pose or heartbeat: the player is gone
 export const MSG_MAX = 512; // bytes
 export const PUBLIC_PREFIX = 'norrebro-';
@@ -86,6 +88,7 @@ export function parseMessage(raw) {
     const pose = cleanPose(msg);
     return pose ? { t: 'pose', ...pose } : null;
   }
+  if (msg.t === 'name') return { t: 'name', name: cleanName(msg.name) };
   if (msg.t === 'round') {
     const round = cleanRound(msg);
     return round ? { t: 'round', ...round } : null;
@@ -96,6 +99,8 @@ export function parseMessage(raw) {
 
 /** True if this pose should be accepted, given the last accepted time (ms). */
 export const poseAllowed = (now, lastPoseAt) => !lastPoseAt || now - lastPoseAt >= POSE_MIN_MS;
+export const nameAllowed = (now, lastNameAt) => !lastNameAt || now - lastNameAt >= NAME_MIN_MS;
+export const roundAllowed = (now, lastRoundAt) => !lastRoundAt || now - lastRoundAt >= ROUND_MIN_MS;
 
 /** The next public room to try: norrebro-1, norrebro-2, … */
 export const publicRoom = (n) => `${PUBLIC_PREFIX}${n}`;

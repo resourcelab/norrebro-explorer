@@ -30,6 +30,14 @@ export function createNameplate(H, text) {
   return spr;
 }
 
+/** Free a nameplate's canvas texture and sprite material. */
+export function disposeNameplate(spr) {
+  if (!spr) return;
+  spr.material?.map?.dispose();
+  spr.material?.dispose();
+  spr.removeFromParent();
+}
+
 function roundRect(g, x, y, w, h, r) {
   g.beginPath();
   g.moveTo(x + r, y);

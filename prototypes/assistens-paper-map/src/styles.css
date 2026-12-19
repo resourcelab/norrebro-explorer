@@ -291,7 +291,7 @@ body.intro-open .touch-pad, body.round-card-open .touch-pad { opacity: 0; pointe
    and the zoom / sound buttons bottom right */
 @media (max-width: 760px) {
   .minimap { top: 116px; bottom: auto; right: 12px; --s: .6; transform-origin: top right; }
-  .street-sign { top: 70px; bottom: auto; left: 12px; font-size: 15px; }
+  .street-sign { top: 86px; bottom: auto; left: 12px; font-size: 15px; }
   .mp-chip { top: 52px; }
   .zoom-button { right: 14px; bottom: 26px; }
   .sound-button { right: 14px; bottom: 70px; }
