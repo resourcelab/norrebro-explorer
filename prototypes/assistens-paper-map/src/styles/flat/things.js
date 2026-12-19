@@ -87,6 +87,7 @@ export function drawThing(p, t) {
       g.stroke();
       break;
     case 'bin': dot(t.x, t.z, 0.18, '#2f5a3a'); break;
+    case 'fixture': dot(t.x, t.z, 0.22, t.model === 'palm' ? '#4f7a3a' : /fountain|rain/.test(t.model) ? '#6fa4c0' : '#7f7c78'); break;
     case 'neon-sign': dot(t.x, t.z, 0.2, '#2a2530'); dot(t.x, t.z, 0.1, '#ff4a5a'); break;
     case 'picnic-table': g.fillStyle = COLOURS.bench; turnedRect(t.x, t.z, -(t.yaw ?? 0), 0.9, 0.6); break;
     case 'bus-stop': g.fillStyle = '#f5c400'; g.fillRect(sx(t.x) - 0.3 * ppu, sz(t.z) - 0.3 * ppu, 0.6 * ppu, 0.6 * ppu); break;

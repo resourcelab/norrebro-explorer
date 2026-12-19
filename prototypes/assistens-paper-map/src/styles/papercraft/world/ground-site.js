@@ -34,13 +34,16 @@ const AREA_FILL = {
   clinker: '#7e2e28', // the grout between the bricks; the bricks themselves are printed over it (printHerringbone)
   'red-asphalt': '#9a3a32', concrete: '#c8c2b6', pavers: '#b4a89a', rubber: '#b4463b', ramp: '#bdb8ae',
   grass: C.lawn, bed: '#5a7440', 'bench-deck': '#8d6a48',
+  // the squares (core/sites/squares/): the city register's surfaces
+  asphalt: '#6b6a68', setts: '#9a958c', gravel: '#d2c3a0', woodchip: '#8a6a48', grate: '#4a4a48', steps: '#b8b0a2',
+  pool: '#6fa4c0', shrubs: '#4d6a3a', 'black-asphalt': '#2a2a2c',
 };
 /** The red clinker's four shades (the 2018 renovation mixed four, at random). */
 const CLINKER = ['#b8473b', '#a63c33', '#c65a4b', '#94352e'];
 const BRICK = 0.09; // units: a brick's width (its length twice that), larger than life so the pattern reads
 const HERRINGBONE_PPU = 26; // below this many pixels per unit, the bricks are a speckle of their shades
 /** Grit scattered on a surface: [colours, marks per square unit]. */
-const GRIT = { 'red-asphalt': [['#7d2c26', '#b65046'], 30], rubber: [['#8e3029', '#d0604f', '#3a2a28'], 60], concrete: [['#aaa498', '#e2ddd2'], 12], bed: [['#3f5a2e', '#7a9650', '#6f8c4a'], 40] };
+const GRIT = { asphalt: [['#585755', '#807e7a'], 24], setts: [['#7f7a72', '#b2ada3'], 70], gravel: [['#b8a682', '#e4d8bc', '#9c8b68'], 90], woodchip: [['#6a4c30', '#a8845a'], 80], shrubs: [['#3a5530', '#5f8048', '#6f9050'], 70], steps: [['#9a9284'], 20], 'red-asphalt': [['#7d2c26', '#b65046'], 30], rubber: [['#8e3029', '#d0604f', '#3a2a28'], 60], concrete: [['#aaa498', '#e2ddd2'], 12], bed: [['#3f5a2e', '#7a9650', '#6f8c4a'], 40] };
 /** A path's colour by its surface. */
 const PATH_FILL = { asphalt: C.asphalt, 'red-asphalt': '#8a3229' };
 const LAWNS = new Set(['cemetery', 'park']);
@@ -76,6 +79,7 @@ export function printSiteGround(k, site, plan = {}) {
     if (!reachesArea(k, area.pts)) return;
     torn(area.pts, AREA_FILL[area.kind] ?? C.path);
     if (area.kind === 'clinker') printHerringbone(k, area.pts);
+    else if (area.kind === 'black-asphalt') printBlackLines(k, area.pts);
     else if (GRIT[area.kind]) printGrit(k, area.pts, ...GRIT[area.kind]);
   };
   for (const area of areas.filter((a) => !LAWNS.has(a.kind) && a.layer === 'under')) surface(area);
@@ -139,6 +143,26 @@ function printHerringbone(k, pts) {
         brick(a, b, 2, false); // lying: two widths across, one down
         brick(a, b + 1, 1, true); // standing: one across, two down
       }
+    }
+  });
+}
+
+/** Superkilen's Black Square: white lines curving across the black asphalt, the same line wherever it is printed. */
+function printBlackLines(k, pts) {
+  const { g, ppu, X, Z } = k;
+  inArea(k, pts, (x0, z0, x1, z1) => {
+    g.strokeStyle = '#f2f0ea';
+    g.lineWidth = Math.max(1, 0.06 * ppu);
+    const STEP = 0.55; // units between the lines
+    for (let c = Math.floor((x0 + z0) / STEP) - 4; c <= Math.ceil((x1 + z1) / STEP) + 4; c++) {
+      g.beginPath();
+      for (let s = -2; s <= 2 + (x1 - x0) + (z1 - z0); s += 0.25) {
+        const u = x0 + s;
+        const x = u;
+        const z = c * STEP - u + Math.sin(u * 0.35 + c * 0.2) * 0.9; // diagonal bands that wave
+        if (s === -2) g.moveTo(X(x), Z(z)); else g.lineTo(X(x), Z(z));
+      }
+      g.stroke();
     }
   });
 }

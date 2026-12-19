@@ -4,7 +4,7 @@
  */
 import { CYCLE_TRACK } from '../world/features.js';
 import { SCALE } from '../../config.js';
-import { siteAt, siteEdgeDistance } from '../sites/index.js';
+import { siteHolds, siteEdgeDistance } from '../sites/index.js';
 
 /** The streets cyclists ride (back and forth along each mapped stretch). */
 const CYCLE_STREETS = new Set(['Nørrebrogade', 'Jagtvej', 'Kapelvej', 'Guldbergsgade']);
@@ -13,7 +13,7 @@ const CYCLE_STREETS = new Set(['Nørrebrogade', 'Jagtvej', 'Kapelvej', 'Guldberg
  * @param world { overview, overviewIndex, inRegion }
  */
 export function createWayfinding({ overview, overviewIndex, inRegion }) {
-  const free = (x, z, r) => inRegion(x, z) && !siteAt(x, z) && !overviewIndex.buildingAt(x, z, r) && siteEdgeDistance(x, z) > 1.2;
+  const free = (x, z, r) => inRegion(x, z) && !siteHolds(x, z, 'street') && !overviewIndex.buildingAt(x, z, r) && siteEdgeDistance(x, z) > 1.2;
 
   /** The nearest free pavement spot to (x, z), searching outward; null if none within `reach` units. */
   function freeSpotNear(x, z, reach = 12) {

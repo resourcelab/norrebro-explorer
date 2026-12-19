@@ -15,7 +15,7 @@
 import { polylineDistance, segmentIntersection, segmentDistance, centroid, inPolygon, signedArea } from '../map/math.js';
 import { lonLatToUnits, unitsOf } from '../geo.js';
 import { PLAYGROUND_POINTS } from '../../data/landmarks.js';
-import { siteAt, siteEdgeDistance } from '../sites/index.js';
+import { siteHolds, siteEdgeDistance } from '../sites/index.js';
 import { axisOf } from '../world/features.js';
 import { toPavement, roadAt, onRoad, trackBeside } from './street.js';
 import { guessSpecies, treeSize, SPECIES } from '../trees.js';
@@ -31,7 +31,8 @@ const inReach = ({ reach }, x, z) => x >= reach.x0 && x <= reach.x1 && z >= reac
  * Free ground outside the sites: within the tile's reach, in the play area, not in a building (with margin r) nor water, clear
  * of site walls. Outside its reach a tile can't see the ground, so nothing is put there.
  */
-export const freeGround = (t, x, z, r = 0.6) => inReach(t.tile, x, z) && t.inRegion(x, z) && !siteAt(x, z) && !t.tile.index.buildingAt(x, z, r) && !t.tile.index.inWater(x, z) && siteEdgeDistance(x, z) > 1.2;
+/** Ground a tile may put a thing on; `use` 'street' for a lamp, sign or the like, which an open site (a square) leaves to the tiles. */
+export const freeGround = (t, x, z, r = 0.6, use = 'furniture') => inReach(t.tile, x, z) && t.inRegion(x, z) && !siteHolds(x, z, use) && !t.tile.index.buildingAt(x, z, r) && !t.tile.index.inWater(x, z) && siteEdgeDistance(x, z) > 1.2;
 
 /**
  * The street and park trees where they stand, each its own species and size (Copenhagen's register, else
@@ -161,7 +162,7 @@ export function planCornerSigns(t) {
   // its own are kept. Neighbouring tiles see the same corners round their shared edge, so they space them the same way.
   const signs = [];
   for (const c of namedJunctions(t.tile.streets)) {
-    if (!inReach(t.tile, c.x, c.z) || !t.inRegion(c.x, c.z) || siteAt(c.x, c.z)) continue;
+    if (!inReach(t.tile, c.x, c.z) || !t.inRegion(c.x, c.z) || siteHolds(c.x, c.z, 'street')) continue;
     const [sa, sb] = c.streets;
     const a = directionNear(sa, c.x, c.z);
     const b = directionNear(sb, c.x, c.z);
@@ -172,7 +173,7 @@ export function planCornerSigns(t) {
     const options = [];
     for (const i of [-1, 1]) for (const j of [-1, 1]) options.push([c.x + b[0] * tb * i + a[0] * ta * j, c.z + b[1] * tb * i + a[1] * ta * j]);
     options.sort((p, q) => q[1] - p[1]); // the corner nearest the camera first
-    const spot = options.find(([x, z]) => freeGround(t, x, z, 0.3) && t.tile.index.streetDistance(x, z) > -0.1);
+    const spot = options.find(([x, z]) => freeGround(t, x, z, 0.3, 'street') && t.tile.index.streetDistance(x, z) > -0.1);
     if (!spot || signs.some((g) => Math.hypot(g.x - spot[0], g.z - spot[1]) < SIGN_SPACING)) continue;
     signs.push({ x: spot[0], z: spot[1], names: [...c.names].sort().slice(0, 2), own: owns(t.tile, c.x, c.z) });
   }

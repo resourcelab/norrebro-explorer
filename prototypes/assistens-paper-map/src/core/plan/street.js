@@ -83,7 +83,7 @@ export function onCarriageway(t, x, z) {
  * (x, z), or the nearest pavement spot to it if it lies on a road's drawn width: straight out from the road, to the
  * side it was mapped on. Returns [x, z] or null when there is no free ground close enough.
  */
-export function toPavement(t, x, z, room = 0.3) {
+export function toPavement(t, x, z, room = 0.3, use = 'furniture') {
   let [px, pz] = [x, z];
   for (let pass = 0; pass < 3; pass++) {
     const road = roadAt(t, px, pz);
@@ -99,7 +99,7 @@ export function toPavement(t, x, z, room = 0.3) {
   if (Math.hypot(px - x, pz - z) > MOVE_REACH) return null;
   const road = roadAt(t, px, pz);
   if (road && road.d < KERB * 0.5) return null; // a narrow island between two roads
-  return freeGround(t, px, pz, room) ? [px, pz] : null;
+  return freeGround(t, px, pz, room, use) ? [px, pz] : null;
 }
 
 /**
@@ -128,8 +128,9 @@ export function planStreetFurniture(t) {
       }
       return;
     }
-    const asIs = reg && freeGround(t, x, z, 0.05) && (!road || road.s.fitted) && !onRoad(t.tile.index, x, z);
-    const spot = asIs ? [x, z] : toPavement(t, x, z, kind === 'bus-stop' ? 0.5 : 0.3);
+    const use = kind === 'bus-stop' || kind === 'lamp' ? 'street' : 'furniture';
+    const asIs = reg && freeGround(t, x, z, 0.05, use) && (!road || road.s.fitted) && !onRoad(t.tile.index, x, z);
+    const spot = asIs ? [x, z] : toPavement(t, x, z, kind === 'bus-stop' ? 0.5 : 0.3, use);
     if (!spot || (!asIs && out[kind].some((q) => Math.hypot(q.x - spot[0], q.z - spot[1]) < SPACING[kind]))) return;
     if (kind === 'bench') {
       const b = asIs ? { x, z, facing: benchFacing(t, x, z) } : benchPlace(t, ...spot);
@@ -172,8 +173,8 @@ export function planRegisterPoints(t) {
     const road = roadAt(t, x, z);
     // (on a cycle track, the game's track being a little wider than the city's: out onto the pavement, by the kerb)
     const onTrack = road && road.d < 0 && road.d >= -trackBeside(road, x, z);
-    if (freeGround(t, x, z, 0.03) && (!road || road.s.fitted) && !onTrack && !onRoad(t.tile.index, x, z)) return [x, z];
-    return toPavement(t, x, z, room);
+    if (freeGround(t, x, z, 0.03, 'street') && (!road || road.s.fitted) && !onTrack && !onRoad(t.tile.index, x, z)) return [x, z];
+    return toPavement(t, x, z, room, 'street');
   };
   for (const [x, z] of street.lamps) {
     const spot = spotFor(x, z, 0.2);
@@ -260,7 +261,7 @@ export function planCrossings(t) {
     const half = road.s.half;
     if (out.some((c) => Math.hypot(c.x - cx, c.z - cz) < half * 2.2)) continue; // the other half of a mapped pair
     const signals = kind === 'crossing:traffic_signals';
-    const lights = signals ? [-1, 1].map((k) => toPavement(t, cx + nx * k * (half + 0.3), cz + nz * k * (half + 0.3), 0.1)).filter(Boolean) : [];
+    const lights = signals ? [-1, 1].map((k) => toPavement(t, cx + nx * k * (half + 0.3), cz + nz * k * (half + 0.3), 0.1, 'street')).filter(Boolean) : [];
     out.push({ x: cx, z: cz, angle: Math.atan2(nz, nx), length: half * 2, along: Math.atan2(uz, ux), signals, lights });
   }
   return out;

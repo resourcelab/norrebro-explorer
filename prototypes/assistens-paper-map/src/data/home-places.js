@@ -21,7 +21,7 @@ export const HOME_PLACES = [
   { id: 'legepladsen', name: 'Ved den store legeplads', en: 'by the big playground', kind: 'playground', lonLat: [12.55358, 55.692601] },
   // down Nørrebrogade to the lakes
   { id: 'blaagaards-plads', name: 'På Blågårds Plads', en: 'on Blågårds Plads', kind: 'park', lonLat: [12.557256, 55.686552] },
-  { id: 'sankt-hans-torv', name: 'På Sankt Hans Torv', en: 'on Sankt Hans Torv', kind: 'park', lonLat: [12.560682, 55.690793] },
+  { id: 'sankt-hans-torv', name: 'På Sankt Hans Torv', en: 'on Sankt Hans Torv', kind: 'park', lonLat: [12.56064, 55.690709] }, // south of Huset, der regner (the rain house at the square's middle)
   { id: 'dronning-louises-bro', name: 'På Dronning Louises Bro', en: 'on Dronning Louises Bro, by the lakes', kind: 'park', lonLat: [12.564054, 55.686533] },
   { id: 'blaagaards-bibliotek', name: 'Ved Blågårdens Bibliotek', en: 'by the Blågården library', kind: 'school', lonLat: [12.557144, 55.686027] },
   { id: 'korsgadehallen', name: 'Ved Korsgadehallen', en: 'by the Korsgade sports hall', kind: 'playground', lonLat: [12.555755, 55.685334] },

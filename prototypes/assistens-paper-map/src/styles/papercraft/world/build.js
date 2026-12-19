@@ -7,6 +7,7 @@ import { TOY, SCALE } from '../../../config.js';
 import { scaleOf, WALL_HEIGHT, HEDGE_HEIGHT, GATE_POST_SCALE } from '../settings.js';
 import { createPlotPrints, notableGrave } from '../pieces/graves.js';
 import { realWall, realHedge, realFence, realGatePost } from '../pieces/real/walls.js';
+import { createFixtures } from '../pieces/real/fixtures.js';
 import { chapelFold } from '../pieces/chapel.js';
 import { townhouse } from '../pieces/townhouses.js';
 import { BUILDING_LOOKS } from '../../../data/building-looks.js';
@@ -55,6 +56,7 @@ export function createMakers(H, popup, { onCritter }) {
   const rack = printOnce(H, bikeRack());
   const pins = {}; // play-pin prints by kind, made when first needed
   const neons = {}; // neon sign prints by sign, made when first needed
+  const fixture = createFixtures(H, popup); // the squares' own things (pieces/real/fixtures.js)
 
   const piece = {
     // the chapel, the cemetery office and the mausoleum from their hand-kept shapes (data/building-shapes.js), true height
@@ -101,6 +103,8 @@ export function createMakers(H, popup, { onCritter }) {
     'bus-stop': (t) => stand(shared.busStop, t, S.busStop),
     bin: (t) => stand(shared.bin, t, S.bin, 0),
     // a neon sign high on its pole (the Red Square's): one print per sign, turned to face the camera a little
+    // a square's own thing: a fountain, a statue, a grill, a palm... (core/sites/squares/)
+    fixture: (t) => fixture(t),
     'neon-sign': (t) => stand((neons[t.sign] ??= printOnce(H, neonSign(t.sign))), t, S.neonSign, t.yaw ?? 0),
     'picnic-table': (t) => stand(shared.picnicTable, t, S.picnic),
     // a crossing is paint, printed on the ground (ground-neighbourhood.js); without lights it gets a blue sign at the kerb

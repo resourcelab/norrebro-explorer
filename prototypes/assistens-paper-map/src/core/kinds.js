@@ -24,7 +24,7 @@ export const KIND_CATEGORY = {
   tree: 'tree',
   grave: 'monument', 'notable-grave': 'monument',
   bench: 'prop', lamp: 'prop', tap: 'prop', 'bike-rack': 'prop', playground: 'prop', 'sport-kit': 'prop', bin: 'prop',
-  'picnic-table': 'prop', flagpole: 'prop', 'street-lamp': 'prop',
+  'picnic-table': 'prop', flagpole: 'prop', 'street-lamp': 'prop', fixture: 'prop',
   bollard: 'barrier',
   critter: 'animal',
   'corner-sign': 'sign', fingerpost: 'sign', 'play-pin': 'sign', 'traffic-light': 'sign', 'bus-stop': 'sign', 'road-sign': 'sign', 'neon-sign': 'sign',

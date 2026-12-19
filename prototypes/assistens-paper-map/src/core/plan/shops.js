@@ -12,7 +12,7 @@
  */
 import { SCALE, TOY } from '../../config.js';
 import { segmentDistance, inPolygon } from '../map/math.js';
-import { siteAt } from '../sites/index.js';
+import { siteHolds } from '../sites/index.js';
 import { PLACE_TYPES, PLACE_GROUPS, SHOP_GROUPS, NOT_A_SHOPFRONT } from '../../data/places.js';
 
 /** How wide a shopfront is (units): 8 m, a shop window and a door. */
@@ -52,7 +52,7 @@ function streetFacades(t, b) {
     const { reach } = t.tile; // beyond its reach a tile can't tell a street from a yard
     if (mx < reach.x0 + STREET_NEAR || mx > reach.x1 - STREET_NEAR || mz < reach.z0 + STREET_NEAR || mz > reach.z1 - STREET_NEAR) continue;
     const [ox, oz] = [mx + n[0] * OPEN_GROUND, mz + n[1] * OPEN_GROUND];
-    if (t.tile.index.buildingAt(ox, oz, 0) || siteAt(ox, oz)) continue; // a neighbour's wall or a courtyard
+    if (t.tile.index.buildingAt(ox, oz, 0) || siteHolds(ox, oz, 'street')) continue; // a neighbour's wall or a courtyard
     if (t.tile.index.streetDistance(mx + n[0] * 1.5, mz + n[1] * 1.5) > STREET_NEAR) continue; // a yard, not a street
     out.push({ a, b: c, n, length });
   }
@@ -73,7 +73,7 @@ export function planShopfronts(t) {
   const fronts = [];
   const pois = t.tile.pois
     .filter((p) => p.x >= reach.x0 && p.x <= reach.x1 && p.z >= reach.z0 && p.z <= reach.z1)
-    .filter((p) => SHOP_GROUPS.has(p.category) && !NOT_A_SHOPFRONT.has(p.type) && t.inRegion(p.x, p.z) && !siteAt(p.x, p.z))
+    .filter((p) => SHOP_GROUPS.has(p.category) && !NOT_A_SHOPFRONT.has(p.type) && t.inRegion(p.x, p.z) && !siteHolds(p.x, p.z, 'street'))
     .sort((p, q) => p.x - q.x || p.z - q.z || (p.name < q.name ? -1 : 1));
   for (const p of pois) {
     const b = t.tile.index.buildingAt(p.x, p.z, 0) ?? t.tile.index.buildingAt(p.x, p.z, FIND_BUILDING);

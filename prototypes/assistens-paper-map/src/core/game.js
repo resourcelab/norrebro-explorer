@@ -42,7 +42,7 @@ import { createKeepOut } from './plan/keep-out.js';
 import { createWayfinding } from './plan/wayfinding.js';
 import { describeTile, describeSite, describeLandmarks, describePlayPins } from './world.js';
 import { createPlayPlaces } from './map/play-places.js';
-import { onRoad, onCarriageway, roadAt, trackBeside } from './plan/street.js';
+import { onRoad, onCarriageway, onStreetSpace, roadAt, trackBeside } from './plan/street.js';
 import { rng } from './random.js';
 import { createColliders } from './colliders.js';
 import { createMover } from './movement.js';
@@ -149,6 +149,8 @@ export async function createGame({ loader, input = null, area = areaOf() } = {})
   function givesWay(t, tile) {
     if (t.solid && always.some((a) => a.solid && Math.hypot(a.x - t.x, a.z - t.z) < (a.solid + t.solid) * 0.85)) return true;
     if (t.tile === tile.key && !t.id.includes(`-${tile.key}-`) && !SITE_FIXED.has(t.kind)) {
+      // a square's railing that the register has along a footway leaves the path open, as a mapped fence does
+      if (t.kind === 'fence' && onStreetSpace({ tile }, t.x, t.z)) return true;
       return onRoad(tile.index, t.x, t.z) || tile.index.buildingAt(t.x, t.z, 0) !== null;
     }
     return false;

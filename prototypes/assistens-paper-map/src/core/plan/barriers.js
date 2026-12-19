@@ -2,7 +2,8 @@
  * The map's fences, hedges and walls (OpenStreetMap barriers), every one of them: cut into straight runs that stand
  * up as pieces and stop the walker, so nothing on the map is a line he can walk through unseen. A run is left open
  * where a way passes (a street, its sidewalk or cycle track, a footway: gates are rarely mapped, but a path through a
- * fence means there is one), where it would stand in a building, and outside the play area. A run belongs to the
+ * fence means there is one), where it would stand in a building, and outside the play area; a square that has the
+ * city register's hedges and walls (core/sites/squares/) stands those in place of OpenStreetMap's. A run belongs to the
  * tile its middle is in. A fence that closes in a ring with no way through it (a ball cage, a fenced pitch: their
  * openings are rarely mapped) is left open in the middle of its longest side, so what is inside can be got to and out of.
  *
@@ -10,6 +11,7 @@
  */
 import { splitRuns } from '../map/math.js';
 import { onStreetSpace } from './street.js';
+import { siteAt } from '../sites/index.js';
 
 const RUN = 3; // units: the longest straight piece a run is cut into
 const OPENING = 0.26; // units, half the opening left in a closed ring: runs are cut on a 0.25 grid, so this leaves at least 0.5 (2.5 m) clear
@@ -28,7 +30,7 @@ export function planBarriers(t) {
     const gap = door ? (x, z) => open(x, z) || Math.hypot(x - door[0], z - door[1]) < OPENING : open;
     for (const [a, c] of splitRuns(b.pts, { maxLen: RUN, gap })) {
       const [x, z] = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
-      if (owns(x, z)) out.push({ a, b: c, x, z, style, half: HALF[style] });
+      if (owns(x, z) && !siteAt(x, z)?.ownsBarriers) out.push({ a, b: c, x, z, style, half: HALF[style] }); // a square with the register's own hedges and walls draws its own
     }
   }
   return out;
