@@ -23,3 +23,8 @@ __pycache__/
 # environment files
 .env
 .env.*
+
+# Wrangler local state
+.wrangler/
+.dev.vars*
+

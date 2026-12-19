@@ -24,6 +24,7 @@ npm run dev        # http://localhost:5173/src/ (ES modules need a local server)
 npm test           # map and walking-rule tests (Node, no browser)
 node prototypes/assistens-paper-map/tools/audit.mjs   # where things stand: in buildings, on roads, overlapping
 npm run build      # dist/: index.html + world/ (hosted), and the offline assistens-kirkegaard-paper-walk.html
+npm run worker:dev # from the repo root: build, then Wrangler (the game and public rooms)
 npm run capture    # headless screenshots into docs/frames/ (needs Playwright)
 ```
 

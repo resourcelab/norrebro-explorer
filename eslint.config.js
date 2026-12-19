@@ -5,7 +5,7 @@ import globals from 'globals';
 export default [
   {
     // generated, vendored or third-party code is not linted
-    ignores: ['**/node_modules/**', '**/dist/**', '**/vendor/**', '**/src/data/**', 'docs/**'],
+    ignores: ['**/node_modules/**', '**/dist/**', '**/vendor/**', '**/src/data/**', 'docs/**', '.wrangler/**'],
   },
   js.configs.recommended,
   {
@@ -25,5 +25,16 @@ export default [
     // build and data tools run in Node
     files: ['**/tools/**', '**/scripts/**', 'eslint.config.js'],
     languageOptions: { globals: { ...globals.node } },
+  },
+  {
+    // Cloudflare Worker + Durable Object (plain JS, Workers runtime)
+    files: ['worker/**/*.js'],
+    languageOptions: {
+      globals: {
+        ...globals.worker,
+        WebSocketPair: 'readonly',
+        WebSocketRequestResponsePair: 'readonly',
+      },
+    },
   },
 ];

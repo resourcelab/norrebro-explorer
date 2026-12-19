@@ -40,6 +40,7 @@ import { createWalker, portrait } from './pieces/walker.js';
 import { personPortrait } from './pieces/person3d.js';
 import { LOOKS } from '../../assets/people.js';
 import { cyclist } from './pieces/street.js';
+import { createNameplate } from './world/nameplate.js';
 
 const RIDER_LOOKS = 5;
 /** The printed ground sheet: the play area plus this margin (units) of the overview, so the map view never shows bare paper. */
@@ -193,13 +194,15 @@ export function createPapercraftStyle(game) {
       });
 
       // other players (a shared game: game.state.others, core/players.js): a paper walker each, of their character,
-      // moved to their pose every frame, on a bike when they ride one; hidden when they leave
-      const othersShown = new Map(); // id -> { hinge, holder, doll, seat, character, walked, last, heading }
+      // eased toward their latest pose every frame, on a bike when they ride one; hidden when they leave
+      const othersShown = new Map(); // id -> { hinge, holder, doll, seat, character, walked, last, heading, x, z, y, name, plate }
       let othersBikes = null; // the bike models' maker, made when someone first rides
       const wrapA = (a) => Math.atan2(Math.sin(a), Math.cos(a));
       const clampA = (v, a) => Math.max(-a, Math.min(a, v));
+      const FOLLOW = 12; // 1/s: how quickly a walker catches up with the latest snapshot
       drawOthers = (dt) => {
         const here = new Set();
+        const k = 1 - Math.exp(-Math.max(dt, 0) * FOLLOW);
         for (const o of game.state.others) {
           here.add(o.id);
           let w = othersShown.get(o.id);
@@ -210,24 +213,35 @@ export function createPapercraftStyle(game) {
             holder.add(inner);
             const doll = createWalker(H, o.character);
             inner.add(doll);
+            const plate = createNameplate(H, o.name);
+            if (plate) holder.add(plate);
             const seat = createSeat((kind) => (othersBikes ??= createBikes3d(H))(kind), { inner, doll: () => doll });
-            w = { hinge: popup(null, null, { node: holder, height: 3.1, x: o.x, z: o.z, scale: scaleOf('walker') }), holder, doll, seat, character: o.character, walked: 0, last: [o.x, o.z], heading: o.heading };
+            w = { hinge: popup(null, null, { node: holder, height: 3.1, x: o.x, z: o.z, scale: scaleOf('walker') }), holder, doll, seat, plate, character: o.character, name: o.name ?? '', walked: 0, last: [o.x, o.z], heading: o.heading, x: o.x, z: o.z, y: o.y ?? 0 };
             w.hinge.live = true; // walks and turns every frame: never frozen
             w.hinge.set?.(1);
             othersShown.set(o.id, w);
           }
+          if ((o.name ?? '') !== w.name) {
+            if (w.plate) w.holder.remove(w.plate);
+            w.plate = createNameplate(H, o.name);
+            if (w.plate) w.holder.add(w.plate);
+            w.name = o.name ?? '';
+          }
+          w.x += (o.x - w.x) * k;
+          w.z += (o.z - w.z) * k;
+          w.y += ((o.y ?? 0) - w.y) * k;
+          w.heading += wrapA(o.heading - w.heading) * k;
           const g = w.hinge.group;
           g.visible = true;
-          const moved = Math.hypot(o.x - w.last[0], o.z - w.last[1]);
+          const moved = Math.hypot(w.x - w.last[0], w.z - w.last[1]);
           w.walked += moved;
-          w.last = [o.x, o.z];
-          g.position.set(o.x, o.y ?? 0, o.z);
-          w.holder.rotation.y = o.heading;
+          w.last = [w.x, w.z];
+          g.position.set(w.x, w.y, w.z);
+          w.holder.rotation.y = w.heading;
           // on a bike (their mode): the bike under them, its front and lean guessed from how fast they turn
           const bike = BIKES[o.mode] ? o.mode : null;
           w.seat.set(bike);
           const turning = dt > 0 ? wrapA(o.heading - w.heading) / dt : 0;
-          w.heading = o.heading;
           if (bike) w.seat.ride({ moved, pedalling: o.speed > 0.3, steer: clampA(turning * 0.3, 0.5), lean: MOVE_MODES[bike]?.leans ? -clampA(turning * o.speed * 0.025, 0.22) : 0, dt });
           else w.doll.userData.stride?.(w.walked, o.speed > 0.05 ? 1 : 0);
         }

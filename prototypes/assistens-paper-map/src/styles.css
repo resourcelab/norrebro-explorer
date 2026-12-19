@@ -161,7 +161,8 @@ body.bigmap-open .minimap { opacity: 0; pointer-events: none; transition-delay: 
 .round-card button.choice b { font-size: 18px; }
 .round-card button.choice small { font: italic 400 13px var(--serif); opacity: .85; }
 body.intro-open .grave-label, body.intro-open .place-label, body.intro-open .street-sign, body.intro-open .minimap,
-body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hint, body.intro-open .route-chip { opacity: 0 !important; pointer-events: none; }
+body.intro-open .zoom-button, body.intro-open .sound-button, body.intro-open .hint, body.intro-open .route-chip,
+body.intro-open .mp-chip { opacity: 0 !important; pointer-events: none; }
 
 /* who you walk as (characters.js): paper portraits in a row */
 .round-characters .row { display: grid; grid-template-columns: repeat(8, 1fr); gap: 8px; }
@@ -240,6 +241,22 @@ body.round-on .zoom-button { display: none; }
 
 /* the language switch (ui/lang-button.js): over everything, the menus too */
 .lang-button { position: fixed; right: 12px; top: 26px; z-index: 30; padding: 5px 10px; font-size: 13px; }
+/* public rooms (ui/multiplayer.js): a small paper chip, top left, under the credit */
+.mp-chip { position: fixed; left: 12px; top: 26px; z-index: 20; max-width: min(220px, calc(100vw - 120px)); }
+.mp-chip-btn, .mp-panel button {
+  font: 600 13px/1.2 var(--serif); color: var(--ink); background: var(--paper); cursor: pointer; user-select: none;
+  border: 0; border-radius: 3px; padding: 5px 10px; box-shadow: var(--shadow);
+}
+.mp-panel {
+  margin-top: 6px; padding: 8px; background: var(--paper); color: var(--ink); border-radius: 3px; box-shadow: var(--shadow);
+  display: flex; flex-direction: column; gap: 6px; font: 13px/1.3 var(--serif);
+}
+.mp-panel[hidden] { display: none; }
+.mp-panel input {
+  font: 14px var(--serif); color: var(--ink); background: var(--paper-hi); border: 0; border-radius: 3px; padding: 6px 8px;
+  box-shadow: inset 0 0 0 1px var(--lip); width: 100%; box-sizing: border-box;
+}
+.mp-room { margin: 0; color: var(--ink-soft); font-size: 12px; }
 .credit { pointer-events: auto; }
 .credit a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
 
@@ -275,6 +292,7 @@ body.intro-open .touch-pad, body.round-card-open .touch-pad { opacity: 0; pointe
 @media (max-width: 760px) {
   .minimap { top: 116px; bottom: auto; right: 12px; --s: .6; transform-origin: top right; }
   .street-sign { top: 70px; bottom: auto; left: 12px; font-size: 15px; }
+  .mp-chip { top: 52px; }
   .zoom-button { right: 14px; bottom: 26px; }
   .sound-button { right: 14px; bottom: 70px; }
 }
