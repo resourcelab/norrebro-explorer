@@ -71,8 +71,9 @@ home places, characters, play places) ──► src/core/  the game, no graphics
 - **Players** (`players.js`): the world is the same for everyone in the same neighbourhood (every tile plans from its
   own seed), so a shared game needs only each player's pose. `game.snapshot()` is yours (plain JSON, under 200 bytes);
   `game.applyOther(id, snapshot)` puts a classmate's in `game.state.others` (checked, dropped after 8 s of quiet), which
-  the styles draw as walkers and the minimap as blue dots. The transport (a WebSocket server, a WebRTC room) is not
-  the game's business: it only calls these two.
+  the styles draw as walkers and the minimap as blue dots. The transport is `src/net/room.js`: a same-origin
+  WebSocket to the staging Worker (`worker/`, Durable Object `RoomDO`). GitHub Pages has no Worker, so the client
+  stays solo. Only pose snapshots travel; a typed address never does.
 - `round.js` is the first **game mode**, *Find vej hjem*: home is a place you know or the pavement in front of a typed
   address (the address itself is not kept), the walk starts at another known place a level's distance away, and peeks
   (the clock stops), arrows, jaywalks and stars are counted. `round.dispose()` takes it off the game.

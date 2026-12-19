@@ -35,7 +35,9 @@ Elmegade and Sankt Hans Torv, and south down to the lakes (Peblinge Sø and Sort
 
 **Language:** Danish first; the *English / Dansk* button (top right, over the menus too) switches every text in the
 game (`src/ui/lang.js`: `t(da, en)`, or `say('dansk · English')` for the data's paired names), kept on the device.
-The page title and `<html lang>` follow it: *Find vej hjem · Nørrebro* / *Find Your Way Home · Nørrebro*.
+The first language is `?lang=en|da`, then the saved choice, then the hostname (`findvejhjem` → Danish,
+`findyourwayhome` → English), else Danish. The page title and `<html lang>` follow it: *Find vej hjem · Nørrebro* /
+*Find Your Way Home · Nørrebro*.
 
 **Walking pad:** a pad at the bottom centre (`src/ui/touch-pad.js`), on every screen: push the knob with a finger or drag it
 with the mouse the way you want to go on the screen, to the rim to run; dragging anywhere else still looks around.
@@ -77,7 +79,15 @@ still to win, a tip at the start, and *Du er næsten hjemme · Almost home* when
   in the round: only the spot on the pavement is. Next time the address field opens empty. A place you picked, the
   level, the character, the language and whether you have seen the intro are kept only in the browser
   (`localStorage`); *Glem mit valg · Forget my choice* clears the choice. An address kept by an older version is wiped
-  the next time the card opens. Nothing is sent anywhere.
+  the next time the card opens. In a public room only each walker's pose (`game.snapshot()`) is sent; a shared round
+  may name two preset landmark ids from `data/home-places.js`, never an address.
+
+## Public rooms (staging)
+
+On the Cloudflare Worker (`npm run worker:dev` from the repo root) anyone can walk the same neighbourhood. Visiting
+players join `norrebro-1`, then `norrebro-2` when a room is full (20). `?room=<code>` joins that room. The chip at
+the top left shows who is online, lets you walk solo, set a name, and copy a link. GitHub Pages and the offline file
+have no Worker, so they stay solo. Custom domains are wired later.
 - **Peek** shows the map for four seconds; the clock stops meanwhile.
 - The game logic is `src/core/round.js` (headless, tested in `tests/round.test.mjs`); the screens are `src/ui/round/`.
 
@@ -343,6 +353,7 @@ src/
 │   ├── plan/benches.js      which way a bench faces (its back to a wall, else water, else the nearest way)
 │   ├── activities.js        swings and slides: what is offered where, the motion along the kit's anchor points
 │   ├── players.js           your pose as a snapshot, other players' poses (the seam for a shared game)
+│   └── (src/net/room.js)    the public-room WebSocket client; solo if the Worker isn't there
 │   ├── finds.js             the play places a player has found
 │   ├── colliders.js         collision: the map's rules plus solid things (round ones, and runs: fences, walls,
 │   │                        parked cars), and which way is out of a thing

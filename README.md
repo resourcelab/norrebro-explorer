@@ -46,6 +46,8 @@ npm install          # installs every workspace (three.js, esbuild, ESLint)
 npm run check        # lint + tests + build, the same as CI
 npm run build        # build the prototype into its dist/ (not committed): the hosted page + tiles, and the offline file
 npm run dev -w prototypes/assistens-paper-map   # serve it, then open http://localhost:5173/src/
+npm run worker:dev   # build, then Wrangler: the game + public rooms at http://localhost:8787/
+npm run worker:deploy  # staging Worker (workers.dev); custom domains later
 ```
 
 Re-import an area from OpenStreetMap: see [`tools/README.md`](tools/README.md).
@@ -82,8 +84,8 @@ prototype for now: see `prototypes/assistens-paper-map/src/core/` and `src/style
 
 | Decision | Choice |
 |---|---|
-| Backend | Game core only, runs in the browser. No server, accounts or multiplayer. Choices are kept in the browser; a typed address is never kept. |
-| Language | Danish first, English second. Simple texts for kids, with a "more" layer for adults. |
+| Backend | Game core runs in the browser. Staging on Cloudflare Workers adds open public rooms (Durable Objects, WebSockets). A typed address is never kept and never sent. GitHub Pages stays a static solo build. |
+| Language | Danish first, English second. Hostname (`findvejhjem` / `findyourwayhome`), `?lang=`, then the saved choice. Simple texts for kids, with a "more" layer for adults. |
 | First playable area | Inner Nørrebro: the lakes to Assistens, Nørrebrogade, Sankt Hans Torv, Blågårds Plads, Elmegade (~1 km²). |
 | Styles to compare | Papercraft and a flat map run on the same game core (`?style=`); 2D illustrated and pixel art can be added as styles. |
 | Build order | Game core first (data, world, movement, journal), style chosen in parallel, then the chosen style. |

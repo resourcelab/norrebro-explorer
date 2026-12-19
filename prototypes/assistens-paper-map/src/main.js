@@ -35,6 +35,8 @@ import { attachHaveAGo } from './ui/have-a-go.js';
 import { attachJumpButton } from './ui/jump-button.js';
 import { createGuide } from './core/route.js';
 import { attachBigMap } from './ui/big-map.js';
+import { connectRoom, savedName, cleanName, roomFromSearch } from './net/room.js';
+import { attachMultiplayer } from './ui/multiplayer.js';
 
 // the world: baked into the page (the offline file), or fetched tile by tile from beside it (the hosted game, dev)
 const worldUrl = new URL(document.querySelector('meta[name=world]')?.content ?? './world/', location.href);
@@ -95,6 +97,19 @@ attachSoundButton(style);
 attachLangButton();
 attachTouchPad(game);
 attachJumpButton(game);
+
+// public rooms: same-origin Worker WebSocket; GitHub Pages and file:// stay solo. Joining never holds up the walk.
+const roomUi = { paint() {} };
+connectRoom(game, {
+  name: cleanName(savedName(), t('Vandrer', 'Walker')),
+  character: game.character ?? 'local',
+  room: roomFromSearch(),
+  onChange: () => roomUi.paint(),
+}).then((net) => {
+  attachMultiplayer(net, roomUi);
+  game.onFrame(() => net.sendPose());
+  setInterval(() => net.sendPose(), 100); // poses keep going even if a frame hitch stalls the loop
+}).catch(() => { /* solo: the walk goes on */ });
 
 // find your way home: the first screen offers it (or explore); the corner button starts a round any time
 const round = createRound(game);

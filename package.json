@@ -13,13 +13,16 @@
     "test": "npm test --workspaces --if-present",
     "lint": "eslint .",
     "check": "npm run lint && npm test && npm run build",
+    "worker:dev": "npm run build && wrangler dev",
+    "worker:deploy": "npm run build && wrangler deploy",
     "import-osm": "node tools/import-osm.mjs",
     "preview-world": "python3 tools/preview.py data/world docs/world-preview.png"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
     "eslint": "^9.17.0",
-    "globals": "^15.14.0"
+    "globals": "^15.14.0",
+    "wrangler": "^4.176.0"
   },
   "engines": {
     "node": ">=20"
