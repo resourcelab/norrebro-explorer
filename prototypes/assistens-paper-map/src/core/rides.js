@@ -1,5 +1,5 @@
 /**
- * Bikes to ride: town bikes, Christianias, long johns, short johns and e-bikes left on the pavements, one or two a tile, here and there. Walk up to one
+ * Bikes to ride: e-bikes (the most common), town bikes, Christianias, long johns and short johns left on the pavements, one or two a tile. Walk up to one
  * and the game offers it (game.state.canPlay, kind 'ride'); press E (game.play()) and he gets on, and the walker goes
  * by the bike's numbers (config.js MOVE_MODES.bike / .christiania, core/movement.js). E again and he gets off: the
  * bike stays parked where he left it, for as long as the game runs.
@@ -27,7 +27,8 @@ export const GET_OFF = { icon: '🚲', name: ['Stå af', 'Get off'], verb: ['St�
 
 const REACH = 0.8; // units: how near a bike he must stand to get on
 // what's parked, by share (one draw picks it, so the bikes stand where they always did)
-const MIX = [['christiania', 0.14], ['ebike', 0.1], ['longjohn', 0.1], ['shortjohn', 0.1]]; // the rest are town bikes
+// e-bikes are common: about every other tile has one, so one is never far off
+const MIX = [['ebike', 0.4], ['christiania', 0.12], ['longjohn', 0.09], ['shortjohn', 0.09]]; // the rest are town bikes
 const kindOf = (r) => { let a = 0; for (const [k, p] of MIX) if (r < (a += p)) return k; return 'bike'; };
 const KERB_OUT = 0.32; // units past a street's drawn edge: on the pavement, by the kerb
 const ROOM = 0.45; // units clear of anything solid
@@ -43,7 +44,7 @@ export function planParkedBikes(t, things) {
   const { rect, streets, index } = t.tile;
   const streetsHere = streets.filter((s) => ROADS.has(s.kind) && s.pts.some(([x, z]) => x >= rect.x0 - 5 && x < rect.x1 + 5 && z >= rect.z0 - 5 && z < rect.z1 + 5));
   const r = t.rnd();
-  const want = r < 0.3 ? 0 : r < 0.82 ? 1 : 2;
+  const want = r < 0.15 ? 0 : r < 0.6 ? 1 : 2;
   const out = [];
   if (!streetsHere.length) return out;
   const solids = things.filter((o) => o.solid || o.run);
