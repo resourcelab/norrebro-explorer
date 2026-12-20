@@ -10,8 +10,8 @@ export const IMAGE_SLOTS = [
   'church-brick', 'church-copper',
   'leaf-linden', 'leaf-chestnut', 'leaf-beech', 'leaf-maple', 'leaf-poplar', 'leaf-yew',
   'bark',
-  'walker-1', 'walker-2', 'walker-3',
-  'bench', 'grave', 'notable-grave', 'critter',
+  'walker-1', 'walker-2', 'walker-3', 'walker-4', 'walker-5', 'walker-6', 'walker-7',
+  'bench', 'grave', 'notable-grave', 'critter-crow', 'critter-squirrel',
   'ground-asphalt', 'ground-pavers', 'ground-cobbles', 'ground-lawn', 'ground-grit',
 ];
 
@@ -30,12 +30,17 @@ export const leafSlot = (species) => (SLOT_SET.has(`leaf-${species}`) ? `leaf-${
 export const groundSlot = (kind) => (SLOT_SET.has(`ground-${kind}`) ? `ground-${kind}` : null);
 
 /**
- * Printed walker cut-out for a character. walker-1 is the default; walker-2 / walker-3, when present, dress the
- * girl/grandma and the boy/kid/granddad. Missing variants fall back to walker-1, then to the 3D paper model.
+ * Printed walker cut-out for a character. Seven slots cover the kids, adults and seniors; granddad falls back to
+ * walker-1 when walker-7 is grandma's. A missing slot falls back to walker-1, then to the 3D paper model.
  */
 const WALKER_SLOT = {
-  local: 'walker-1', mum: 'walker-1', dad: 'walker-1',
-  girl: 'walker-2', grandma: 'walker-2',
-  boy: 'walker-3', kid: 'walker-3', granddad: 'walker-3',
+  local: 'walker-1',
+  girl: 'walker-2',
+  boy: 'walker-3',
+  kid: 'walker-4',
+  mum: 'walker-5',
+  dad: 'walker-6',
+  grandma: 'walker-7',
+  granddad: 'walker-7',
 };
 export const walkerSlot = (id) => WALKER_SLOT[id] ?? 'walker-1';

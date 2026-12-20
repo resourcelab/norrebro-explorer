@@ -45,13 +45,18 @@ Dev (`npm run dev`) serves source files and does not copy this folder; use a bui
 | `leaf-poplar` | Poplar leaf cluster | 256×256 RGBA |
 | `leaf-yew` | Yew needle cluster | 256×256 RGBA |
 | `bark` | All 3D tree trunks and branches | 128×256 |
-| `walker-1` | Default printed walker (replaces the 3D paper model) | 512×1024 RGBA |
-| `walker-2` | Girl / grandma walker, if present | 512×1024 RGBA |
-| `walker-3` | Boy / kid / granddad walker, if present | 512×1024 RGBA |
+| `walker-1` | The local (default printed walker; replaces the 3D paper model) | 512×1024 RGBA |
+| `walker-2` | Girl | 512×1024 RGBA |
+| `walker-3` | Boy | 512×1024 RGBA |
+| `walker-4` | School kid | 512×1024 RGBA |
+| `walker-5` | Mum | 512×1024 RGBA |
+| `walker-6` | Dad | 512×1024 RGBA |
+| `walker-7` | Grandma; granddad uses this slot too when it is present | 512×1024 RGBA |
 | `bench` | Printed bench cut-out (also used when a bench has a facing) | 1024×512 RGBA |
 | `grave` | Ordinary grave plot | 1024×768 RGBA |
 | `notable-grave` | Notable grave | 768×1024 RGBA |
-| `critter` | Crow and squirrel | 512×512 RGBA |
+| `critter-crow` | Crow | 512×512 RGBA |
+| `critter-squirrel` | Squirrel | 512×512 RGBA |
 | `ground-asphalt` | Close-up asphalt grain | 256×256 near-white |
 | `ground-pavers` | Close-up pavers | 128×128 near-white |
 | `ground-cobbles` | Kerb cobbles | 64×64 near-white |

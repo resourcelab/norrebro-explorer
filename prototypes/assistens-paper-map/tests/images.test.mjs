@@ -89,6 +89,35 @@ test('preloadImages fetches only manifest files and caches decoded slots', async
   delete globalThis.createImageBitmap;
 });
 
+test('a stalled manifest or image fetch times out and leaves slots null', async () => {
+  resetImages();
+  const hang = () => new Promise(() => {});
+  const t0 = Date.now();
+  await preloadImages({
+    href: 'http://localhost/index.html',
+    timeoutMs: 40,
+    fetch: hang,
+  });
+  assert.ok(Date.now() - t0 < 1000, 'manifest timeout does not hang startup');
+  assert.equal(getImage('facade-brick'), null);
+
+  resetImages();
+  globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
+  await preloadImages({
+    href: 'http://localhost/index.html',
+    timeoutMs: 40,
+    fetch: async (url) => {
+      if (String(url).endsWith('manifest.json')) {
+        return { ok: true, json: async () => ({ bark: 'img/bark.png' }) };
+      }
+      return hang();
+    },
+  });
+  assert.equal(getImage('bark'), null);
+  resetImages();
+  delete globalThis.createImageBitmap;
+});
+
 test('a failed image decode leaves that slot null', async () => {
   resetImages();
   globalThis.createImageBitmap = async () => { throw new Error('bad'); };
@@ -115,10 +144,17 @@ test('slot wiring: facades, shops, leaves, walkers and ground map onto IMAGE_SLO
   assert.equal(walkerSlot('local'), 'walker-1');
   assert.equal(walkerSlot('girl'), 'walker-2');
   assert.equal(walkerSlot('boy'), 'walker-3');
+  assert.equal(walkerSlot('kid'), 'walker-4');
+  assert.equal(walkerSlot('mum'), 'walker-5');
+  assert.equal(walkerSlot('dad'), 'walker-6');
+  assert.equal(walkerSlot('grandma'), 'walker-7');
+  assert.equal(walkerSlot('granddad'), 'walker-7');
+  for (const n of [1, 2, 3, 4, 5, 6, 7]) assert.ok(IMAGE_SLOTS.includes(`walker-${n}`), `walker-${n}`);
   for (const k of ['asphalt', 'pavers', 'cobbles', 'lawn', 'grit']) assert.equal(groundSlot(k), `ground-${k}`);
-  for (const slot of ['facade-brick', 'facade-plaster', 'shop-food', 'church-brick', 'church-copper', 'bark', 'walker-1', 'bench', 'grave', 'notable-grave', 'critter', 'ground-cobbles']) {
+  for (const slot of ['facade-brick', 'facade-plaster', 'shop-food', 'church-brick', 'church-copper', 'bark', 'walker-1', 'bench', 'grave', 'notable-grave', 'critter-crow', 'critter-squirrel', 'ground-cobbles']) {
     assert.ok(IMAGE_SLOTS.includes(slot), slot);
   }
+  assert.equal(IMAGE_SLOTS.includes('critter'), false);
 });
 
 test('papercraft pieces check getImage / image slots and keep a procedural fallback', () => {
@@ -150,7 +186,9 @@ test('papercraft pieces check getImage / image slots and keep a procedural fallb
   assert.match(files.props, /imageCutout\('bench'/);
   assert.match(files.graves, /imageCutout\('grave'/);
   assert.match(files.graves, /imageCutout\('notable-grave'/);
-  assert.match(files.critters, /imageCutout\('critter'/);
+  assert.match(files.critters, /imageCutout\('critter-crow'/);
+  assert.match(files.critters, /imageCutout\('critter-squirrel'/);
+  assert.doesNotMatch(files.critters, /imageCutout\('critter'/);
   assert.match(files.ground, /groundTile/);
   assert.match(files.ground, /multiply/);
   assert.match(files.main, /preloadImages/);

@@ -29,12 +29,12 @@ export { LOOKS }; // how each character is dressed: src/assets/people.js
 const WALKER_H = 3.1; // units at scale 1: BASE.walker in settings.js
 const WALKER_W = 1.6; // a standing figure is narrower than it is tall
 
-/** A printed cut-out when walker-1/2/3 is in assets/img/; otherwise null and the 3D paper model is built. */
+/** A printed cut-out when walker-1…7 is in assets/img/; otherwise null and the 3D paper model is built. */
 function walkerCutout(H, who) {
-  const slot = walkerSlot(who.id);
-  const img = getImage(slot) ?? getImage('walker-1');
-  if (!img) return null;
-  const piece = imageCutout(getImage(slot) ? slot : 'walker-1', { w: WALKER_W, h: WALKER_H, res: 90, name: 'walker' });
+  const preferred = walkerSlot(who.id);
+  const slot = getImage(preferred) ? preferred : 'walker-1';
+  if (!getImage(slot)) return null;
+  const piece = imageCutout(slot, { w: WALKER_W, h: WALKER_H, res: 90, name: 'walker' });
   if (!piece) return null;
   const [pts, paint] = piece;
   const card = makeCard(pts, { paint, paper: H.paper, thickness: 0.05, edgeWidth: 0.04, pxPerUnit: 64, seed: 301, back: 'mirror', folds: [] });

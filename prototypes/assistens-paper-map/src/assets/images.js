@@ -13,11 +13,29 @@ export { IMAGE_SLOTS };
 
 const cache = new Map(); // slot -> image | null
 let pending = null;
+const FETCH_MS = 4000; // a stalled manifest or image must not hold the game's first frame
 
-/** Fetch img/manifest.json; {} when it is missing, unreachable, or not an object. */
-async function readManifest(fetchFn, href) {
+/** Fetch `url`, aborting after `timeoutMs`. Throws on abort, network error, or timeout. */
+async function fetchWithTimeout(fetchFn, url, timeoutMs) {
+  const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+  let timer;
+  const timeout = new Promise((_, reject) => {
+    timer = setTimeout(() => {
+      ctrl?.abort();
+      reject(new Error('timeout'));
+    }, timeoutMs);
+  });
   try {
-    const res = await fetchFn(new URL('img/manifest.json', href));
+    return await Promise.race([fetchFn(url, ctrl ? { signal: ctrl.signal } : {}), timeout]);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Fetch img/manifest.json; {} when it is missing, unreachable, timed out, or not an object. */
+async function readManifest(fetchFn, href, timeoutMs) {
+  try {
+    const res = await fetchWithTimeout(fetchFn, new URL('img/manifest.json', href), timeoutMs);
     if (!res.ok) return {};
     const data = await res.json();
     return data && typeof data === 'object' && !Array.isArray(data) ? data : {};
@@ -45,10 +63,10 @@ async function decode(blob, url) {
   }
 }
 
-async function loadSlot(slot, path, fetchFn, href) {
+async function loadSlot(slot, path, fetchFn, href, timeoutMs) {
   try {
     const url = new URL(path, href).href;
-    const res = await fetchFn(url);
+    const res = await fetchWithTimeout(fetchFn, url, timeoutMs);
     if (!res.ok) { cache.set(slot, null); return; }
     const image = await decode(await res.blob(), url);
     cache.set(slot, image ?? null);
@@ -59,17 +77,17 @@ async function loadSlot(slot, path, fetchFn, href) {
 
 /**
  * Load every image the manifest lists. Safe to call more than once: later calls wait on the first.
- * fetchFn / href are for tests; the game uses the page's fetch and location.
+ * fetchFn / href / timeoutMs are for tests; the game uses the page's fetch and location, and a 4 s cap.
  */
-export function preloadImages({ fetch: fetchFn = globalThis.fetch, href = globalThis.location?.href ?? 'http://localhost/' } = {}) {
+export function preloadImages({ fetch: fetchFn = globalThis.fetch, href = globalThis.location?.href ?? 'http://localhost/', timeoutMs = FETCH_MS } = {}) {
   if (pending) return pending;
   pending = (async () => {
     if (typeof fetchFn !== 'function') return;
-    const manifest = await readManifest(fetchFn, href);
+    const manifest = await readManifest(fetchFn, href, timeoutMs);
     const jobs = [];
     for (const [slot, path] of Object.entries(manifest)) {
       if (!SLOT_SET.has(slot) || typeof path !== 'string' || !path) continue;
-      jobs.push(loadSlot(slot, path, fetchFn, href));
+      jobs.push(loadSlot(slot, path, fetchFn, href, timeoutMs));
     }
     await Promise.all(jobs);
   })();
