@@ -25,6 +25,8 @@ import * as P2 from '../../../engine/print.js';
 import { groundKit, hash2 } from './ground-kit.js';
 import { sideBand, offsetLine, alongEvery } from '../../../core/map/sides.js';
 import { LOOK } from '../settings.js';
+import { getImage, imageCanvas } from '../../../assets/images.js';
+import { groundSlot } from '../../../assets/image-slots.js';
 
 const DETAIL = {
   size: 10, // units: a detail square (50 m)
@@ -198,8 +200,16 @@ function tile(px, seed, fn) {
   return c;
 }
 
+/** A custom ground tile from assets/img/, or the procedural canvas. Image tiles multiply onto the ground like a print. */
+function groundTile(kind, px, procedural) {
+  const slot = groundSlot(kind);
+  const art = slot ? getImage(slot) : null;
+  if (!art) return { units: procedural.units, canvas: procedural.canvas };
+  return { units: procedural.units, canvas: imageCanvas(art, px, px), multiply: true };
+}
+
 function makePatterns() {
-  return {
+  const procedural = {
     // asphalt: fine dark and light grit, a little mottled (2 units a tile)
     asphalt: { units: 2, canvas: tile(256, 7, (g, r, n) => {
       for (let k = 0; k < 2600; k++) {
@@ -268,6 +278,13 @@ function makePatterns() {
       }
     }) },
   };
+  return {
+    asphalt: groundTile('asphalt', 256, procedural.asphalt),
+    pavers: groundTile('pavers', 128, procedural.pavers),
+    cobbles: groundTile('cobbles', 64, procedural.cobbles),
+    lawn: groundTile('lawn', 256, procedural.lawn),
+    grit: groundTile('grit', 128, procedural.grit),
+  };
 }
 
 /** Fill the current path with a pattern laid from the world's origin. */
@@ -275,10 +292,12 @@ function fillPattern(k, p, alpha = 1) {
   const pat = k.g.createPattern(p.canvas, 'repeat');
   const s = (p.units * k.ppu) / p.canvas.width;
   pat.setTransform(new DOMMatrix([s, 0, 0, s, k.X(0), k.Z(0)]));
+  if (p.multiply) k.g.globalCompositeOperation = 'multiply';
   k.g.globalAlpha = alpha;
   k.g.fillStyle = pat;
   k.g.fill();
   k.g.globalAlpha = 1;
+  if (p.multiply) k.g.globalCompositeOperation = 'source-over';
 }
 
 const trace = (k, pts) => { k.g.beginPath(); pts.forEach(([x, z], i) => (i ? k.g.lineTo(k.X(x), k.Z(z)) : k.g.moveTo(k.X(x), k.Z(z)))); k.g.closePath(); };

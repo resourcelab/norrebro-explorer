@@ -17,6 +17,7 @@ import * as esbuild from 'esbuild';
 import { readFileSync, writeFileSync, mkdirSync, rmSync, cpSync, existsSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
+import { writeImageManifest } from './image-manifest.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = join(root, 'dist');
@@ -48,6 +49,8 @@ rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 writeFileSync(OUT, html);
 cpSync(WORLD, join(DIST, 'world'), { recursive: true });
+// optional custom art: copy assets/img/<slot>.webp|.png into dist/img/ and write the manifest the game fetches
+writeImageManifest(join(root, 'assets', 'img'), join(DIST, 'img'));
 
 // the offline file: the world as one object the page reads before the game starts (core/world/loaders.js inlineLoader)
 const readJson = (path) => JSON.parse(readFileSync(join(WORLD, path), 'utf8'));

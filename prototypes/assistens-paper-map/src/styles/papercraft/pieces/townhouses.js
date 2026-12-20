@@ -21,6 +21,8 @@ import { signedArea, inPolygon } from '../../../core/map/math.js';
 import { simplifyRing } from '../../../core/map/convex.js';
 import { SCALE } from '../../../config.js';
 import { snowy } from '../settings.js';
+import { getImage, tileImageUp } from '../../../assets/images.js';
+import { facadeSlot } from '../../../assets/image-slots.js';
 
 const TRIM = '#f4efe4';
 const GLASS = '#34465a';
@@ -52,9 +54,13 @@ function facadePaint(look, levels) {
   const wall = look.wall;
   return (P) => {
     const { box } = P;
-    P.gradient(P2.shade(wall, 0.07), P2.shade(wall, -0.07), 0.35);
-    if (look.brick) P.marks('brick', { color: P2.shade(wall, -0.45), alpha: 0.26, size: 0.1, units: true });
-    if (look.plain) P.marks('stripe', { color: P2.shade(wall, -0.3), alpha: 0.2, size: 0.12, units: true, angle: Math.PI / 2 });
+    const art = getImage(facadeSlot(look));
+    if (art) P.draw((g) => tileImageUp(g, art, box)); // custom wall tile: one image tall, repeated along the strip
+    else {
+      P.gradient(P2.shade(wall, 0.07), P2.shade(wall, -0.07), 0.35);
+      if (look.brick) P.marks('brick', { color: P2.shade(wall, -0.45), alpha: 0.26, size: 0.1, units: true });
+      if (look.plain) P.marks('stripe', { color: P2.shade(wall, -0.3), alpha: 0.2, size: 0.12, units: true, angle: Math.PI / 2 });
+    }
     P.draw((g) => {
       if (look.plain) return;
       const plinth = Math.min(0.12, box.h * 0.04);
@@ -162,7 +168,12 @@ function wallPrint(H, look, levels, h0) {
     const card = makeCard([[0, 0], [w, 0], [w, h0], [0, h0]], { paint: facadePaint(look, levels), paper: H.paper, thickness: 0.06, edgeWidth: 0.05, pxPerUnit: 24, effects: 1, back: false, folds: ['bottom', 'left', 'right'], seed: wallPrints.size + 7 });
     const mats = card.material;
     for (const m of [mats[0]]) {
-      for (const t of [m.map, m.emissiveMap]) if (t) { t.wrapS = H.THREE.RepeatWrapping; t.needsUpdate = true; }
+      for (const t of [m.map, m.emissiveMap]) if (t) {
+        t.wrapS = H.THREE.RepeatWrapping;
+        t.wrapT = H.THREE.ClampToEdgeWrapping;
+        t.colorSpace = H.THREE.SRGBColorSpace;
+        t.needsUpdate = true;
+      }
     }
     wallPrints.set(key, mats);
   }

@@ -12,6 +12,9 @@ import { CATALOGUE, GROUPS } from './catalogue.js';
 import { layout } from './layout.js';
 import { showBench } from './bench3d.js';
 import { showPrints } from './prints.js';
+import { preloadImages } from '../assets/images.js';
+
+await preloadImages();
 
 const params = new URLSearchParams(location.search);
 const only = params.get('only') ?? window.__WORKBENCH_ONLY ?? null; // dist/tree-lab.html opens on the tree lab

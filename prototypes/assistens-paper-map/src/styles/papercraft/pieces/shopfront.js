@@ -8,6 +8,8 @@ import * as P2 from '../../../engine/print.js';
 import { letter, textWidth } from './lettering.js';
 import { segmentDistance, signedArea } from '../../../core/map/math.js';
 import { simplifyRing } from '../../../core/map/convex.js';
+import { getImage, drawImageUp } from '../../../assets/images.js';
+import { shopSlot } from '../../../assets/image-slots.js';
 
 const D = P2.draw2;
 /** Awning and fascia colours by group: food warm, shops teal, everyday blue, culture plum, schools green. */
@@ -123,6 +125,9 @@ export function shopfront(f) {
       g.fillStyle = ink(awning === 'plain' ? P2.shade(c.awning, -0.2) : c.awning); // the scalloped valance
       for (let i = 0; i < stripes; i++) D.ell(g, x0 + ((i + 0.5) * w) / stripes, top, w / stripes / 2, 0.035);
     }
+    // a custom overlay sits on the shop card; the fascia and the OSM name are drawn after it so the lettering stays crisp
+    const overlay = getImage(shopSlot(f.group));
+    if (overlay) drawImageUp(g, overlay, x0, 0, w, h);
     // the fascia with the name
     g.fillStyle = ink(c.fascia);
     D.rect(g, x0, h - fasciaH, w, fasciaH, 0.02);

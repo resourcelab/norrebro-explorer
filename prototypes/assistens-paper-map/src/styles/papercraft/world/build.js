@@ -28,6 +28,7 @@ import { shopfront, onFoldedFacade } from '../pieces/shopfront.js';
 import { neonSign } from '../pieces/neon.js';
 import { SPORT, flagpole, trafficLight, busStop, crossingSign, bin, picnicTable } from '../pieces/kids.js';
 import { printOnce } from './popup.js';
+import { getImage } from '../../../assets/images.js';
 
 
 const WALL = { h: WALL_HEIGHT, t: 0.5 };
@@ -75,8 +76,8 @@ export function createMakers(H, popup, { onCritter }) {
     },
     'notable-grave': (t) => popup(...notableGrave(t.index, t.tall), { x: t.x, z: t.z, scale: S.notableGrave, solid: 0.7 }),
     // the Copenhagen bench, in 3D, facing the way it really faces (core/plan/benches.js); a card where no facing is known
-    bench: (t) => (t.facing === undefined
-      ? popup(props.bench.pts, null, { x: t.x, z: t.z, materials: props.bench.mat, scale: S.bench, yaw: t.yaw ?? 0, solid: 0.5 })
+    bench: (t) => (t.facing === undefined || getImage('bench')
+      ? popup(props.bench.pts, null, { x: t.x, z: t.z, materials: props.bench.mat, scale: S.bench, yaw: t.facing ?? t.yaw ?? 0, solid: 0.5 })
       : popup(null, null, { node: bench3d(), height: 0.9, x: t.x, z: t.z, yaw: t.facing, level: true, scale: BENCH_SCALE })),
     lamp: (t) => popup(props.lamp.pts, null, { x: t.x, z: t.z, materials: props.lamp.mat, scale: S.lamp, solid: 0.2 }),
     tap: (t) => popup(...props.tap, { x: t.x, z: t.z, scale: S.tap, solid: 0.3 }),

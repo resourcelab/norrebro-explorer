@@ -11,6 +11,7 @@ import { TOY } from '../../../config.js';
 import { snowy } from '../settings.js';
 import { foldableFootprint } from './buildings.js';
 import { letter, textWidth } from './lettering.js';
+import { getImage, tileImageUp } from '../../../assets/images.js';
 
 const D = P2.draw2;
 const BRICK = '#a9503a';
@@ -26,8 +27,12 @@ const SPIRE_H = 4.4;
 
 const brickPaint = (P) => {
   const { box } = P;
-  P.gradient(P2.shade(BRICK, 0.08), P2.shade(BRICK, -0.12), 0.4);
-  P.marks('brick', { color: P2.shade(BRICK, -0.45), alpha: 0.3, size: 0.12, units: true });
+  const art = getImage('church-brick');
+  if (art) P.draw((g) => tileImageUp(g, art, box));
+  else {
+    P.gradient(P2.shade(BRICK, 0.08), P2.shade(BRICK, -0.12), 0.4);
+    P.marks('brick', { color: P2.shade(BRICK, -0.45), alpha: 0.3, size: 0.12, units: true });
+  }
   // tall arched windows along the wall
   P.draw((g) => {
     const n = Math.max(1, Math.round(box.w / 1.1));
@@ -48,9 +53,13 @@ const brickPaint = (P) => {
   });
   P.innerShade(P2.shade(BRICK, -0.6), { alpha: 0.25, blurPx: 8 });
 };
-const roofPaint = (col) => (P) => {
-  P.gradient(P2.shade(col, 0.12), P2.shade(col, -0.12), 0.5);
-  P.marks('scallop', { color: P2.shade(col, -0.35), alpha: 0.4, size: 0.2, units: true });
+const roofPaint = (col, slot) => (P) => {
+  const art = slot ? getImage(slot) : null;
+  if (art) P.draw((g) => tileImageUp(g, art, P.box));
+  else {
+    P.gradient(P2.shade(col, 0.12), P2.shade(col, -0.12), 0.5);
+    P.marks('scallop', { color: P2.shade(col, -0.35), alpha: 0.4, size: 0.2, units: true });
+  }
 };
 
 /** The nave and the tower of a church: returns both hinges. */
@@ -69,7 +78,7 @@ export function church(H, popup, c) {
   const s = TOWER_SIDE / 2;
   const [tx, tz] = c.tower;
   const tower = prismFold([[-s, s], [s, s], [s, -s], [-s, -s]], {
-    h: TOWER_H * k, roof: 'pyramid', roofH: SPIRE_H * k, paints: { wall: brickPaint, roof: roofPaint(COPPER) },
+    h: TOWER_H * k, roof: 'pyramid', roofH: SPIRE_H * k, paints: { wall: brickPaint, roof: roofPaint(COPPER, 'church-copper') },
     paper: H.paper, seed: 600 + c.id.length, print: H.cardOpts(tx, tz, 1, null, 0.7),
   });
   const towerHinge = popup(null, null, { node: tower, height: (TOWER_H + SPIRE_H) * k, x: tx, z: tz + s, yaw: 0, level: true, solid: s });

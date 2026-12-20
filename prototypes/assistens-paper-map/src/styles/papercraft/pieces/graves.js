@@ -5,6 +5,7 @@
  */
 import * as P2 from '../../../engine/print.js';
 import { PALETTE as C } from '../settings.js';
+import { imageCutout } from './cutout.js';
 
 const D = P2.draw2;
 const STONE_KINDS = ['round', 'gothic', 'cross', 'slab', 'obelisk', 'urn', 'round', 'slab'];
@@ -89,6 +90,12 @@ function plotPiece(v) {
 
 /** The shared grave plot prints: [{ pts, mat }] x PLOT_VARIANTS. */
 export function createPlotPrints(H) {
+  const custom = imageCutout('grave', { w: 2.2, h: 1.8, name: 'plot' });
+  if (custom) {
+    const [pts, paint] = custom;
+    const mat = H.printed(pts, paint, { res: 0.9 });
+    return Array.from({ length: PLOT_VARIANTS }, () => ({ pts, mat }));
+  }
   return Array.from({ length: PLOT_VARIANTS }, (_, v) => {
     const [pts, paint] = plotPiece(v);
     return { pts, mat: H.printed(pts, paint, { res: 0.9 }) };
@@ -97,6 +104,8 @@ export function createPlotPrints(H) {
 
 /** [pts, paint] of a notable grave: a stele (tall) or a broad stone on a plinth, wreaths and flowers at its foot. */
 export function notableGrave(seed, tall) {
+  const custom = imageCutout('notable-grave', { w: 2.6, h: tall ? 2.9 : 1.9, name: 'notable' });
+  if (custom) return custom;
   return P2.drawnPiece((g, ink) => {
     const r = P2.rng(seed);
     const col = ['#5f5c58', '#a3a19a', '#cdb48a', '#e3dccb'][seed % 4];

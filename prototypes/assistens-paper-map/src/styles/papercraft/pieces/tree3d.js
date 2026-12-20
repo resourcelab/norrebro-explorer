@@ -15,6 +15,8 @@ import * as THREE from 'three';
 import { TREE_FORMS } from '../../../assets/tree-forms.js';
 import { TREE_LOOK, TREE_SEASONS } from '../../../assets/trees.js';
 import { SPECIES } from '../../../core/trees.js';
+import { getImage, imageCanvas } from '../../../assets/images.js';
+import { leafSlot } from '../../../assets/image-slots.js';
 
 const TAU = Math.PI * 2;
 /**
@@ -387,8 +389,17 @@ function drawSpray(g, shape, L, v, rnd) {
   }
 }
 
-export function leafTexture(shape) {
-  if (textures[shape]) return textures[shape];
+export function leafTexture(shape, species) {
+  const slot = species ? leafSlot(species) : null;
+  const art = slot ? getImage(slot) : null;
+  const key = art ? `img|${slot}` : shape;
+  if (textures[key]) return textures[key];
+  if (art) { // custom cluster: keep the 256 px card, alphaTest and anisotropy of the procedural leaf
+    const tex = new THREE.CanvasTexture(imageCanvas(art, 256, 256));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 4;
+    return (textures[key] = tex);
+  }
   const S = 256;
   const c = document.createElement('canvas');
   c.width = c.height = S;
@@ -411,7 +422,7 @@ export function leafTexture(shape) {
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.anisotropy = 4;
-  return (textures[shape] = tex);
+  return (textures[key] = tex);
 }
 
 /**
@@ -420,8 +431,16 @@ export function leafTexture(shape) {
  * plane (peeling patches), cherry (glossy with bands of pores across), scaly (pine, spruce: irregular plates).
  */
 function barkTexture({ pattern = 'fissured', furrows = 26, plates = 0.35 }) {
-  const key = `bark|${pattern}|${furrows}|${plates}`;
+  const art = getImage('bark');
+  const key = art ? 'bark|img' : `bark|${pattern}|${furrows}|${plates}`;
   if (textures[key]) return textures[key];
+  if (art) {
+    const tex = new THREE.CanvasTexture(imageCanvas(art, 128, 256));
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = 4;
+    return (textures[key] = tex);
+  }
   const W = 128;
   const Hh = 256;
   const c = document.createElement('canvas');
@@ -688,7 +707,7 @@ export function treeTemplate({ species = 'linden', seed = 1, season = 'autumn', 
   const geometry = leafGeometry(tree, look, season);
   let leaves = null;
   if (geometry.index.count) {
-    const map = leafTexture(tree.form.leaves.shape);
+    const map = leafTexture(tree.form.leaves.shape, species);
     leaves = {
       geometry,
       material: windy(leafMaterial(map), W, phase, true, 'tree3d-leaves', fade),
