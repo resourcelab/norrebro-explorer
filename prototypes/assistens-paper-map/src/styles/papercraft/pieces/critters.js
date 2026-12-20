@@ -2,10 +2,11 @@
  * The cemetery's wildlife as layered paper cut-outs (facing right): crows and red squirrels.
  */
 import * as P2 from '../../../engine/print.js';
+import { imageCutout } from './cutout.js';
 
 const D = P2.draw2;
 
-export const crow = () => P2.drawnPiece((g, ink) => {
+export const crow = () => imageCutout('critter-crow', { w: 1.3, h: 0.7, name: 'crow' }) ?? P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#2f2d2e');
   D.ell(g, 0, 0.32, 0.36, 0.22); // body
   D.ell(g, 0.3, 0.52, 0.15, 0.14); // head
@@ -20,7 +21,7 @@ export const crow = () => P2.drawnPiece((g, ink) => {
   D.ell(g, 0.33, 0.55, 0.03, 0.03); // eye
 }, { w: 1.3, h: 0.7, name: 'crow' });
 
-export const squirrel = () => P2.drawnPiece((g, ink) => {
+export const squirrel = () => imageCutout('critter-squirrel', { w: 1.1, h: 1.15, name: 'squirrel' }) ?? P2.drawnPiece((g, ink) => {
   g.fillStyle = ink('#a5532c');
   D.ell(g, 0, 0.3, 0.22, 0.26); // body
   D.ell(g, 0.14, 0.58, 0.13, 0.12); // head

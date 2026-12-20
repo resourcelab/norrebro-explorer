@@ -37,12 +37,16 @@ import { createGuide } from './core/route.js';
 import { attachBigMap } from './ui/big-map.js';
 import { connectRoom, savedName, cleanName, roomFromSearch } from './net/room.js';
 import { attachMultiplayer } from './ui/multiplayer.js';
+import { preloadImages } from './assets/images.js';
 
 // the world: baked into the page (the offline file), or fetched tile by tile from beside it (the hosted game, dev)
 const worldUrl = new URL(document.querySelector('meta[name=world]')?.content ?? './world/', location.href);
 const loader = window.__WORLD__ ? inlineLoader(window.__WORLD__) : fetchLoader(worldUrl);
 // the neighbourhood (src/data/neighbourhoods.js): ?area=<id>, else the default
 const area = areaOf(new URLSearchParams(location.search).get('area') ?? undefined);
+
+// optional custom art (assets/img/): decode what the build listed, before the style prints its first textures
+await preloadImages();
 
 // the game and its style; if either can't start (no WebGL, the map didn't load), the page's start-failed card says so
 let game;

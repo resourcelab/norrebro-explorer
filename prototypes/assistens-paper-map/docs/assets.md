@@ -1,8 +1,9 @@
 # How the assets are made
 
-Everything in the papercraft style is **paper drawn in code**. There are no image files or 3D models. Each piece is
-a small JavaScript function that draws on a 2D canvas, and our engine (`src/engine/`) turns that drawing into a thin
-card in the 3D scene. The newer pieces are plain data in `src/assets/` (the Copenhagen bench, the play pieces, the
+Everything in the papercraft style is **paper drawn in code**. Each piece is a small JavaScript function that draws
+on a 2D canvas, and our engine (`src/engine/`) turns that drawing into a thin card in the 3D scene. Optional `.webp`
+or `.png` art in `assets/img/` can override matching textures on build (`assets/img/README.md`); a missing slot keeps
+the procedural drawing. The newer pieces are plain data in `src/assets/` (the Copenhagen bench, the play pieces, the
 bikes, the trees' looks): parts, sizes and colours that `pieces/model.js` builds out of paper. `src/assets/README.md`
 has the format, and new pieces should be written that way.
 

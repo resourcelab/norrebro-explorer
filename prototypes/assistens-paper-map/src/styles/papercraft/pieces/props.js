@@ -6,6 +6,7 @@ import { prismFold } from '../../../engine/cards.js';
 import { lidPaint } from './walls.js';
 import { snowy } from '../settings.js';
 import { centroid } from '../../../core/map/math.js';
+import { imageCutout } from './cutout.js';
 
 const D = P2.draw2;
 
@@ -59,7 +60,7 @@ export function parkBench() {
 }
 
 export function createPropPrints(H) {
-  const [benchPts, benchPaint] = parkBench();
+  const [benchPts, benchPaint] = imageCutout('bench', { w: 2.4, h: 1.18, res: 120, name: 'bench' }) ?? parkBench();
   const bench = { pts: benchPts, mat: H.printed(benchPts, benchPaint) };
 
   const [lampPts, lampPaint] = P2.drawnPiece((g, ink) => {
